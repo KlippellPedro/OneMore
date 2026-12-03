@@ -31,6 +31,18 @@ export interface Exercicio {
    */
   familia?: string
   favorito?: boolean
+  /**
+   * Anotacao da pessoa sobre o exercicio: regulagem da maquina, pegada, "ombro
+   * reclamou, ir mais leve". Fica no exercicio e nao no treino, porque e la que
+   * ela serve - aparece toda vez que ele entra numa sessao, de qualquer rotina.
+   *
+   * Nao confundir com ItemRotina.obs, que e a instrucao da rotina (quem montou o
+   * treino, as vezes o personal). E pessoal: nao vai junto quando o treino e
+   * mandado pra alguem (ver paraCopia em lib/semana.ts).
+   */
+  nota?: string
+  /** Quando a nota foi escrita pela ultima vez - "anotado em ...". */
+  notaEm?: number
   atualizadoEm: number
 }
 

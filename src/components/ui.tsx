@@ -394,9 +394,16 @@ export function Vazio({ icone, titulo, texto, acao }: {
  * duas vezes. A trava e um ref, nao estado: dois cliques no mesmo quadro veem
  * o mesmo estado antigo, mas o ref ja mudou.
  */
-export function Confirmar({ aberto, titulo, texto, onSim, onNao, perigo }: {
+export function Confirmar({
+  aberto, titulo, texto, onSim, onNao, perigo, sim: rotuloSim = 'Confirmar', nao: rotuloNao = 'Cancelar',
+}: {
   aberto: boolean; titulo: string; texto?: string
   onSim: () => unknown; onNao: () => void; perigo?: boolean
+  /**
+   * Rotulos dos botoes. Troque quando a pergunta ja usa a palavra: em
+   * "Cancelar o treino?", um botao "Cancelar" que NAO cancela confunde.
+   */
+  sim?: string; nao?: string
 }) {
   const painel = useRef<HTMLDivElement>(null)
   const trava = useRef(false)
@@ -424,10 +431,10 @@ export function Confirmar({ aberto, titulo, texto, onSim, onNao, perigo }: {
         {texto && <p id={idTexto} className="text-[13px] text-muted leading-relaxed mb-5">{texto}</p>}
         <div className="flex gap-2">
           {/* o foco comeca no caminho que nao estraga nada: Cancelar quando e perigoso */}
-          <Btn variant="ghost" className="flex-1" onClick={onNao} disabled={rodando} focoInicial={perigo}>Cancelar</Btn>
+          <Btn variant="ghost" className="flex-1" onClick={onNao} disabled={rodando} focoInicial={perigo}>{rotuloNao}</Btn>
           <Btn variant={perigo ? 'danger' : 'primary'} className="flex-1" onClick={sim} disabled={rodando}
             focoInicial={!perigo}>
-            {rodando ? 'Um instante...' : 'Confirmar'}
+            {rodando ? 'Um instante...' : rotuloSim}
           </Btn>
         </div>
       </div>

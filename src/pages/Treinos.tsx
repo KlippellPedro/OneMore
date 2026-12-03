@@ -13,6 +13,7 @@ import { diaCurto, diaLongo, pl } from '../lib/format'
 import { Icone } from '../components/Icone'
 import { SemanasSalvas } from '../components/SemanasSalvas'
 import { Recebidos } from '../components/Recebidos'
+import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { SheetEnviar } from '../components/SheetEnviar'
 import { pacoteDaSemanaAtual } from '../lib/envios'
 import { VolumeSemanal } from '../components/VolumeSemanal'
@@ -109,15 +110,7 @@ export default function Treinos() {
       <div className="px-4">
         <Recebidos tipo="treino" />
 
-        {sessaoAtiva && (
-          <Card className="p-4 mb-4 border-accent/40" onClick={() => nav(`/sessao/${sessaoAtiva.id}`)}>
-            <div className="flex items-center gap-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse" />
-              <p className="flex-1 text-[14px] font-bold truncate">{sessaoAtiva.nome}</p>
-              <span className="text-accent text-sm font-bold">Continuar</span>
-            </div>
-          </Card>
-        )}
+        {sessaoAtiva && <CartaoTreinoEmAndamento sessao={sessaoAtiva} className="mb-4" />}
 
         {/* -------- biblioteca de programas -------- */}
         <Card className="p-4 mb-6 border-accent/25" onClick={() => nav('/treinos/programas')}>

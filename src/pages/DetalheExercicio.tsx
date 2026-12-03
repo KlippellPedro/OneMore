@@ -10,6 +10,7 @@ import { Grafico } from '../components/Grafico'
 import { useUI } from '../state/ui'
 import { youtubeId, dataNumerica, n0, peso, pl, linkSeguro, imagemSegura } from '../lib/format'
 import { Icone, BotaoFavorito } from '../components/Icone'
+import { NotaExercicio } from '../components/NotaExercicio'
 import { ImagemExercicio } from '../components/ImagemExercicio'
 import { CardVariacoes } from '../components/Variacoes'
 import { FormExercicio } from '../components/FormExercicio'
@@ -96,6 +97,8 @@ export default function DetalheExercicio() {
             {nomeEquip(ex.equipamento)}
           </span>
         </div>
+
+        <NotaExercicio ex={ex} variante="ficha" />
 
         {/* -------- ilustracao da execucao -------- */}
         {temIlustracao && (

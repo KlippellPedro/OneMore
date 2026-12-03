@@ -36,14 +36,21 @@ function copiarRotina(r: Rotina | RotinaSalva): RotinaSalva {
 }
 
 /**
- * Foto tirada do celular vira data URL de centenas de KB. Repetida em cada
- * semana salva, e sincronizada, isso pesaria mais que todo o resto junto - o
- * exercicio volta sem a foto, com nome, musculo, execucao e video.
+ * O exercicio como ele vai numa copia - semana salva, arquivo, treino mandado
+ * pra amigo ou pro aluno. Sai:
+ *
+ * - foto tirada do celular: vira data URL de centenas de KB. Repetida em cada
+ *   semana salva, e sincronizada, pesaria mais que todo o resto junto - o
+ *   exercicio volta sem a foto, com nome, musculo, execucao e video;
+ * - a anotacao (`nota`): e da pessoa, nao do exercicio. "Ombro reclamou" nao
+ *   tem que chegar no celular do amigo, e restaurar uma semana nao pode trocar
+ *   a nota de hoje pela de quando ela foi salva.
  */
-function semFotoEmbutida(e: Exercicio): Exercicio {
-  if (!e.imagemUrl?.startsWith('data:')) return { ...e }
-  const { imagemUrl: _, ...resto } = e
-  return resto
+function paraCopia(e: Exercicio): Exercicio {
+  const { nota: _n, notaEm: _e, ...resto } = e
+  if (!resto.imagemUrl?.startsWith('data:')) return resto
+  const { imagemUrl: _, ...semFoto } = resto
+  return semFoto
 }
 
 /** O que esta valendo agora: as rotinas ativas e os exercicios criados pela pessoa que elas usam. */
@@ -52,7 +59,7 @@ export function retratoDaSemana(rotinas: Rotina[], exercicios: Exercicio[]): Req
   const usados = new Set(ativas.flatMap(r => r.itens.map(i => i.exercicioId)))
   return {
     rotinas: ativas.map(copiarRotina),
-    exercicios: exercicios.filter(e => e.custom && usados.has(e.id)).map(semFotoEmbutida),
+    exercicios: exercicios.filter(e => e.custom && usados.has(e.id)).map(paraCopia),
   }
 }
 
@@ -157,7 +164,7 @@ export interface ArquivoSemana {
 export function paraArquivo(nome: string, s: ConteudoSemana, agora = new Date()): ArquivoSemana {
   return {
     app: 'onemore', tipo: TIPO_ARQUIVO, versao: 1, criadoEm: agora.toISOString(),
-    nome, rotinas: s.rotinas.map(copiarRotina), exercicios: (s.exercicios ?? []).map(semFotoEmbutida),
+    nome, rotinas: s.rotinas.map(copiarRotina), exercicios: (s.exercicios ?? []).map(paraCopia),
   }
 }
 

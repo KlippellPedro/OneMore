@@ -14,6 +14,7 @@ import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
 import { SECOES } from '../lib/secoes'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
+import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { n0, n1, pl, peso, dataCurta, duracao, clamp } from '../lib/format'
 
 interface Missao {
@@ -182,18 +183,7 @@ export default function Home() {
         <Link to="/treinos" className="toque text-[12px] font-semibold text-accent">Ver todos</Link>
       }>
         {sessaoAtiva ? (
-          <Card className="p-4" onClick={() => nav(`/sessao/${sessaoAtiva.id}`)}>
-            <div className="flex items-center gap-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-[15px] truncate">{sessaoAtiva.nome}</p>
-                <p className="text-[12px] text-muted">
-                  Em andamento - {sessaoAtiva.series.filter(s => s.feito).length}/{sessaoAtiva.series.length} séries
-                </p>
-              </div>
-              <span className="text-accent font-bold text-sm">Continuar</span>
-            </div>
-          </Card>
+          <CartaoTreinoEmAndamento sessao={sessaoAtiva} />
         ) : sugerida ? (
           <Card className="p-4">
             <div className="flex items-start gap-3 mb-4">

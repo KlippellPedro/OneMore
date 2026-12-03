@@ -1,4 +1,4 @@
-import { db, uid, hoje, getPerfil, salvarPerfil, apagarLinha, apagarLinhas } from '../db'
+import { db, uid, hoje, getPerfil, salvarPerfil, apagarLinha, apagarLinhas, restaurarLinhas } from '../db'
 import { calcularMelhores, dobrarSessao, porExercicio, type SerieAnterior } from '../db/melhores'
 import type {
   Rotina, Sessao, SerieLog, Alimento, MomentoGlicemia, EventoXP, SemanaSalva, RegistroDieta, RegistroGlicemia,
@@ -226,8 +226,42 @@ export async function concluirSessao(id: string): Promise<ResumoSessao | null> {
   return { series: feitas.length, volume, duracaoMs: fim - s.inicio, prs, ganho }
 }
 
-export async function descartarSessao(id: string) {
-  await apagarLinha('sessoes', id)
+/**
+ * Joga fora um treino que nao foi finalizado - o "Cancelar treino" de quem
+ * tocou em Comecar sem querer. Treino concluido nao passa por aqui (e o
+ * apagarSessao, que leva o XP junto).
+ *
+ * Devolve o que apagou, pro "Desfazer" do aviso pôr de volta (restaurarSessao):
+ * com series ja marcadas, um toque errado custaria o treino do dia.
+ */
+export async function descartarSessao(id: string): Promise<Sessao | null> {
+  return db.transaction('rw', db.sessoes, db.apagados, async () => {
+    const s = await db.sessoes.get(id)
+    if (!s || s.concluida) return null
+    await apagarLinha('sessoes', id)
+    return s
+  })
+}
+
+/** Desfaz o descartarSessao: o treino volta em andamento, como estava. */
+export async function restaurarSessao(s: Sessao) {
+  await restaurarLinhas('sessoes', [{ ...s, concluida: 0 as const }])
+}
+
+/** Tamanho maximo da anotacao de um exercicio - e lembrete, nao diario. */
+export const NOTA_MAX = 500
+
+/**
+ * Grava (ou apaga, com texto vazio) a anotacao pessoal de um exercicio. Vale
+ * dali pra frente, em todo treino em que ele aparecer - ver Exercicio.nota.
+ */
+export async function anotarExercicio(exercicioId: string, texto: string) {
+  const nota = texto.trim().slice(0, NOTA_MAX)
+  const agora = Date.now()
+  // undefined apaga o campo no Dexie - exercicio sem nota fica como era antes
+  await db.exercicios.update(exercicioId, {
+    nota: nota || undefined, notaEm: nota ? agora : undefined, atualizadoEm: agora,
+  })
 }
 
 /**

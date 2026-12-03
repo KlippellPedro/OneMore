@@ -35,7 +35,7 @@ export function resetarCacheSeed() {
 /**
  * Popula o catalogo na primeira execucao e atualiza os itens de catalogo
  * em versoes futuras SEM apagar o que o usuario personalizou
- * (video, imagem, favorito) nem tocar nos itens criados por ele.
+ * (video, imagem, favorito, anotacao) nem tocar nos itens criados por ele.
  */
 async function executarSeed() {
   await migrarDeForja()
@@ -55,6 +55,7 @@ async function executarSeed() {
     // Apagar tudo da conta (ver apagarTudoNaConta) nao sobrevivia a reabertura
     return {
       ...s, videoUrl: atual.videoUrl, imagemUrl: atual.imagemUrl, favorito: atual.favorito,
+      nota: atual.nota, notaEm: atual.notaEm,
       atualizadoEm: atual.atualizadoEm ?? s.atualizadoEm,
     }
   }))

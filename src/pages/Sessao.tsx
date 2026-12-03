@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { useMapaExercicios } from '../state/hooks'
 import {
-  concluirSessao, descartarSessao, ultimasSeries, serieAnterior, recordeDe, volumeSessao,
+  concluirSessao, ultimasSeries, serieAnterior, recordeDe, volumeSessao,
   renumerarSeries, type ResumoSessao, type Recorde,
 } from '../lib/acoes'
 import type { SerieAnterior } from '../db/melhores'
@@ -15,6 +15,8 @@ import { Btn, Sheet, Confirmar, Textarea, Card } from '../components/ui'
 import { Icone } from '../components/Icone'
 import { ImagemExercicio } from '../components/ImagemExercicio'
 import { CalculadoraAnilhas } from '../components/Anilhas'
+import { NotaExercicio } from '../components/NotaExercicio'
+import { useCancelarTreino } from '../components/CancelarTreino'
 import { useUI, vibrar } from '../state/ui'
 import { tempo, duracao, peso, n0, nq, dataCurta, clamp } from '../lib/format'
 import { sugerirCarga, faixaDeReps, textoDoTreino } from '../lib/treino'
@@ -138,7 +140,8 @@ export default function Sessao() {
   const fecharTroca = () => { setTrocando(null); setTrocaPeloCatalogo(false) }
   const [removerEx, setRemoverEx] = useState<string | null>(null)
   const [confirmarFim, setConfirmarFim] = useState(false)
-  const [confirmarSair, setConfirmarSair] = useState(false)
+  /** Folha do X: sair e continuar depois, ou cancelar o treino. */
+  const [sair, setSair] = useState(false)
   const [resumo, setResumo] = useState<ResumoSessao | null>(null)
   const [notas, setNotas] = useState(false)
   const [recordes, setRecordes] = useState<Record<string, Recorde>>({})
@@ -162,6 +165,12 @@ export default function Sessao() {
     const i = setInterval(() => setAgora(Date.now()), 1000)
     return () => clearInterval(i)
   }, [])
+
+  // cancelado: volta pro inicio. Desfazer reabre o treino aqui, como estava.
+  const cancelar = useCancelarTreino({
+    aoCancelar: () => { descanso.parar(); nav('/') },
+    aoDesfazer: sid => nav(`/sessao/${sid}`),
+  })
 
   // carrega recordes e ultima carga de cada exercicio da sessao
   const idsEx = useMemo(
@@ -374,7 +383,7 @@ export default function Sessao() {
       {/* -------- cabecalho fixo -------- */}
       <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur-lg border-b border-line safe-t">
         <div className="flex items-center gap-2 px-3 h-14">
-          <button onClick={() => setConfirmarSair(true)} aria-label="Sair do treino"
+          <button onClick={() => setSair(true)} aria-label="Sair do treino"
             className="toque w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-muted active:bg-surface-2 text-lg">
             <span aria-hidden="true">×</span>
           </button>
@@ -430,12 +439,16 @@ export default function Sessao() {
                     {rec.carga > 0 && <span className="text-xp">recorde {rec.carga} kg</span>}
                   </div>
                   {item?.obs && <p className="text-[11.5px] text-accent/90 mt-1">{item.obs}</p>}
-                  {ex?.equipamento === 'barra' && (
-                    <button onClick={() => setAnilhas(g.exercicioId)}
-                      className="toque mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-accent">
-                      <Icone nome="anilha" tamanho={13} /> Anilhas na barra
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-x-4">
+                    {ex?.equipamento === 'barra' && (
+                      <button onClick={() => setAnilhas(g.exercicioId)}
+                        className="toque mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-accent">
+                        <Icone nome="anilha" tamanho={13} /> Anilhas na barra
+                      </button>
+                    )}
+                    {/* sem nota, so o botao "Anotar" aqui; a nota escrita vai pra largura toda, abaixo */}
+                    {ex && !ex.nota && <NotaExercicio ex={ex} variante="treino" />}
+                  </div>
                 </div>
                 <button onClick={() => setTrocando(g.exercicioId)}
                   aria-label={`Trocar ${ex?.nome ?? 'exercicio'} por uma variação`}
@@ -448,6 +461,8 @@ export default function Sessao() {
                   <Icone nome="lixeira" tamanho={16} />
                 </button>
               </div>
+
+              {ex?.nota && <NotaExercicio ex={ex} variante="treino" />}
 
               {(() => {
                 const sug = sugerirCarga(ant, item?.repsAlvo, ex?.equipamento)
@@ -507,8 +522,12 @@ export default function Sessao() {
           <Btn className="w-full" onClick={() => setSeletor(true)}>+ Adicionar exercício</Btn>
         )}
         <Btn variant="ghost" className="w-full" onClick={() => setNotas(true)}>
-          {sessao.notas ? 'Editar anotações' : 'Adicionar anotação'}
+          {sessao.notas ? 'Editar anotação do treino' : 'Anotação do treino'}
         </Btn>
+        <button onClick={() => cancelar.pedir(sessao)}
+          className="w-full h-11 rounded-xl text-[13px] font-semibold text-bad/85 active:bg-bad/10">
+          Cancelar treino
+        </button>
       </div>
 
       {/* -------- descanso -------- */}
@@ -609,21 +628,34 @@ export default function Sessao() {
           onNao={() => setConfirmarFim(false)}
           onSim={async () => {
             setConfirmarFim(false)
-            descanso.parar()
-            await descartarSessao(id)
-            nav('/')
+            await cancelar.executar(sessao)
           }} />
       )}
 
-      <Confirmar aberto={confirmarSair} titulo="Sair do treino?"
-        texto={feitas > 0
-          ? 'O treino continua em andamento e você pode voltar depois pela tela inicial.'
-          : 'Nada foi registrado ainda. O treino será descartado.'}
-        onNao={() => setConfirmarSair(false)}
-        onSim={async () => {
-          if (feitas === 0) await descartarSessao(id)
-          nav('/')
-        }} />
+      {/*
+        O X tinha uma pergunta so ("Sair do treino?") que descartava ou nao
+        conforme houvesse serie marcada - quem entrou sem querer nao sabia que
+        sair ja cancelava, e quem marcou uma serie nao tinha como cancelar.
+        Agora as duas saidas estao escritas.
+      */}
+      <Sheet aberto={sair} fechar={() => setSair(false)} titulo="Sair do treino">
+        <p className="text-[12.5px] text-muted mb-4 px-1">
+          {feitas > 0
+            ? `${feitas} de ${totalSeries} séries marcadas até agora.`
+            : 'Nenhuma série marcada ainda.'}
+        </p>
+        <Btn className="w-full" onClick={() => nav('/')}>Continuar depois</Btn>
+        <p className="text-[11.5px] text-muted mt-1.5 mb-4 px-1 leading-relaxed">
+          O treino fica em andamento. Volte por ele na tela inicial.
+        </p>
+        <Btn variant="danger" className="w-full" onClick={() => { setSair(false); cancelar.pedir(sessao) }}>
+          Cancelar treino
+        </Btn>
+        <p className="text-[11.5px] text-muted mt-1.5 px-1 leading-relaxed">
+          Descarta o treino: nada fica salvo nem conta XP. Dá pra desfazer logo em seguida.
+        </p>
+      </Sheet>
+      {cancelar.dialogo}
 
       {resumo && <TelaResumo resumo={resumo} sessao={sessao} onFechar={() => nav('/')} mapaEx={mapaEx} />}
     </div>

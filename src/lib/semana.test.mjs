@@ -41,6 +41,25 @@ test('retrato leva os exercicios criados pela pessoa que as rotinas usam, sem fo
   assert.equal(r.exercicios[0].imagemUrl, undefined)
 })
 
+/**
+ * O retrato e o que viaja: semana salva, arquivo, treino mandado pro amigo e
+ * pro aluno. A anotacao e da pessoa - "ombro reclamou" nao vai junto, e
+ * restaurar a semana nao troca a nota de hoje pela de quando ela foi salva.
+ */
+test('retrato nao leva a anotacao pessoal do exercicio', () => {
+  const ex = {
+    id: 'usr_1', nome: 'Meu', grupo: 'peito', equipamento: 'maquina', execucao: [], custom: true,
+    nota: 'banco no furo 4', notaEm: 5, videoUrl: 'https://youtu.be/x', atualizadoEm: 1,
+  }
+  const r = retratoDaSemana([rotina('a', { itens: [item('usr_1')] })], [ex])
+  assert.equal('nota' in r.exercicios[0], false)
+  assert.equal('notaEm' in r.exercicios[0], false)
+  assert.equal(r.exercicios[0].videoUrl, 'https://youtu.be/x')
+  assert.equal(ex.nota, 'banco no furo 4', 'o exercicio original continua com a nota')
+  const arq = paraArquivo('Semana', { rotinas: r.rotinas, exercicios: [ex] })
+  assert.equal('nota' in arq.exercicios[0], false)
+})
+
 test('mesmaSemana ignora carimbo e ordem do array, mas ve qualquer mudanca de treino', () => {
   const a = retratoDaSemana([rotina('a', { ordem: 0 }), rotina('b', { ordem: 1 })], [])
   const b = { rotinas: [...a.rotinas].reverse() }
