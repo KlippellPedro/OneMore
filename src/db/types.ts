@@ -284,6 +284,18 @@ export interface Lembrete {
   disparadoEm?: number
 }
 
+/** Liga/desliga do que aparece pros amigos. Ausente = ligado. */
+export interface PrefsSocial {
+  /** Mostrar que estou online e "visto por ultimo". */
+  online?: boolean
+  /** Deixar os amigos acompanharem o treino em andamento, serie por serie. */
+  aoVivo?: boolean
+  /** Mostrar a minha foto no cartao. */
+  foto?: boolean
+  /** Receber mensagens de amigos. */
+  mensagens?: boolean
+}
+
 export interface Perfil {
   id: 'me'
   nome: string
@@ -323,6 +335,11 @@ export interface Perfil {
   foto?: string
   /** A mesma foto em 96 px (menos de 8 KB): a que vai no cartao dos amigos. */
   fotoMini?: string
+  /**
+   * O que os amigos podem ver (Configuracoes > O que os amigos veem). Campo
+   * ausente conta como ligado: so um `false` explicito desliga.
+   */
+  social?: PrefsSocial
   xp: number
   streak: number
   melhorStreak: number

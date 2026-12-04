@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   montarCartao, treinosNaSemana, gradeDeDias, segundaDe, quandoFoi, haQuanto, codigoDoTexto, paraIso,
+  MAX_CHARS_FOTO_CARTAO,
 } from './cartao.ts'
-import { validarCartao } from '../../servidor/amigos.js'
+import { validarCartao, MAX_CHARS_FOTO } from '../../servidor/amigos.js'
 
 const HOJE = '2026-11-27' // sexta
 const ts = (iso, hora = 18) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d, hora).getTime() }
@@ -102,6 +103,47 @@ test('montarCartao -> validarCartao do servidor: passa intacto', () => {
 
 test('montarCartao: sem nome vira Jogador', () => {
   assert.equal(montarCartao(entrada({ perfil: { ...entrada().perfil, nome: '   ' } })).nome, 'Jogador')
+})
+
+/* ---------- foto no cartao ---------- */
+
+const MINI = 'data:image/webp;base64,' + 'A'.repeat(4000)
+const comFoto = (extra = {}) => entrada({ perfil: { ...entrada().perfil, fotoMini: MINI, ...extra } })
+
+test('montarCartao: leva a miniatura da foto, e so ela', () => {
+  const c = montarCartao(comFoto({ foto: 'data:image/webp;base64,' + 'B'.repeat(9000) }))
+  assert.equal(c.foto, MINI)
+})
+
+test('montarCartao: sem foto no perfil, o cartao nem tem o campo', () => {
+  assert.ok(!('foto' in montarCartao(entrada())))
+})
+
+test('montarCartao: social.foto desligada tira a foto; ausente ou ligada leva', () => {
+  assert.ok(!('foto' in montarCartao(comFoto({ social: { foto: false } }))))
+  assert.equal(montarCartao(comFoto({ social: { foto: true } })).foto, MINI)
+  assert.equal(montarCartao(comFoto({ social: { online: false } })).foto, MINI)
+})
+
+test('montarCartao: foto que nao e imagem segura ou que passa do teto do servidor nao vai', () => {
+  const ruins = [
+    'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+    'data:text/html;base64,PGgxPmE8L2gxPg==',
+    'javascript:alert(1)',
+    'https://exemplo.com/eu.png',
+    'data:image/png;base64,' + 'A'.repeat(MAX_CHARS_FOTO_CARTAO),
+    '',
+  ]
+  for (const fotoMini of ruins) assert.ok(!('foto' in montarCartao(comFoto({ fotoMini }))), fotoMini.slice(0, 30))
+})
+
+test('montarCartao com foto -> validarCartao do servidor: passa intacto', () => {
+  const c = montarCartao(comFoto())
+  assert.deepEqual(validarCartao(JSON.parse(JSON.stringify(c))), c)
+})
+
+test('o teto da foto e o mesmo nos dois lados', () => {
+  assert.equal(MAX_CHARS_FOTO_CARTAO, MAX_CHARS_FOTO)
 })
 
 /* ---------- leitura ---------- */

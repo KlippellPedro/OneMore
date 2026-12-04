@@ -84,8 +84,8 @@ export const SENHA_MAXIMA = 128
 export const CODIGO_MAXIMO = 32
 /** Agenda de push: ate 200 avisos de ~300 bytes cada. */
 const LIMITE_CORPO_AGENDA = 128 * 1024
-/** Cartao de amigos: o cheio (40 dias, 5 treinos, 3 recordes) tem ~2 KB. */
-const LIMITE_CORPO_CARTAO = 16 * 1024
+/** Cartao de amigos: o cheio (40 dias, 5 treinos, 3 recordes) tem ~2 KB, mais a foto de ate 16 mil caracteres. */
+const LIMITE_CORPO_CARTAO = 32 * 1024
 
 /* ------------------------------------------------------------------ */
 /* HELPERS                                                             */

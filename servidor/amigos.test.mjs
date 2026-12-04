@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   gerarConvite, normalizarConvite, formatarConvite, uuidValido, validarCartao,
-  TAMANHO_CONVITE, MAX_DIAS, MAX_ULTIMOS, MAX_RECORDES,
+  TAMANHO_CONVITE, MAX_DIAS, MAX_ULTIMOS, MAX_RECORDES, MAX_CHARS_FOTO,
 } from './amigos.js'
 import { freadoNoConvite, freadoPorIp, MAX_CONVITE } from './api.js'
 
@@ -129,6 +129,67 @@ test('validarCartao: listas tem teto', () => {
   assert.equal(r.dias.length, MAX_DIAS)
   assert.equal(r.ultimos.length, MAX_ULTIMOS)
   assert.equal(r.recordes.length, MAX_RECORDES)
+})
+
+/* ---------- foto no cartao ---------- */
+
+const FOTO_BOA = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vuUAAA='
+
+test('validarCartao: aceita foto webp, jpeg e png em base64', () => {
+  for (const tipo of ['webp', 'jpeg', 'png']) {
+    const foto = `data:image/${tipo};base64,AAAA/+=`
+    assert.equal(validarCartao(cartaoBom({ foto })).foto, foto, tipo)
+  }
+  assert.equal(validarCartao(cartaoBom({ foto: FOTO_BOA })).foto, FOTO_BOA)
+})
+
+test('validarCartao: sem foto, o cartao nao ganha o campo', () => {
+  assert.ok(!('foto' in validarCartao(cartaoBom())))
+})
+
+/**
+ * Foto ruim some, o cartao fica: um app com bug nao pode deixar a pessoa sem
+ * aparecer pros amigos. E nada que nao seja imagem rasterizada passa - SVG pode
+ * carregar script.
+ */
+test('validarCartao: descarta foto que nao e webp/jpeg/png - SVG, html, javascript:, link', () => {
+  const ruins = [
+    'data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+',
+    'data:image/svg+xml;utf8,<svg onload=alert(1)>',
+    'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==',
+    'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
+    'javascript:alert(1)',
+    'https://exemplo.com/eu.png',
+    '//exemplo.com/eu.png',
+    'data:image/png;base64,',
+    'data:image/png;base64,AAAA"onerror="alert(1)',
+    'data:image/png;base64,AAAA onerror=alert(1)',
+    'data:image/png;base64,AAAA\n<script>',
+    'data:image/png;base64,AA=A',
+    ' data:image/png;base64,AAAA',
+    42, {}, [FOTO_BOA], null, true,
+  ]
+  for (const foto of ruins) {
+    const r = validarCartao(cartaoBom({ foto }))
+    assert.ok(r, 'o cartao em si continua valendo')
+    assert.ok(!('foto' in r), String(foto).slice(0, 40))
+    assert.equal(r.nome, 'Pedro')
+  }
+})
+
+test('validarCartao: foto acima do teto some; no teto passa', () => {
+  const cabecalho = 'data:image/jpeg;base64,'
+  const noTeto = cabecalho + 'A'.repeat(MAX_CHARS_FOTO - cabecalho.length)
+  assert.equal(noTeto.length, MAX_CHARS_FOTO)
+  assert.equal(validarCartao(cartaoBom({ foto: noTeto })).foto, noTeto)
+  assert.ok(!('foto' in validarCartao(cartaoBom({ foto: noTeto + 'A' }))))
+  assert.ok(!('foto' in validarCartao(cartaoBom({ foto: cabecalho + 'A'.repeat(500_000) }))))
+})
+
+test('validarCartao: foto de 16 mil caracteres confere em tempo curto (sem regex que trava)', () => {
+  const t0 = Date.now()
+  validarCartao(cartaoBom({ foto: 'data:image/png;base64,' + 'A'.repeat(15_000) + '!' }))
+  assert.ok(Date.now() - t0 < 200)
 })
 
 test('validarCartao: o que nem objeto e, recusa', () => {

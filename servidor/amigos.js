@@ -10,7 +10,7 @@
  * e descartado, mesmo que um aparelho com bug (ou mal-intencionado) mande.
  *
  * O e-mail tambem nunca vai pro amigo. Quem aparece na lista e o `nome` do
- * cartao, que a pessoa escolhe no app.
+ * cartao, que a pessoa escolhe no app, junto com a foto (miniatura) se ela deixou.
  */
 import { randomInt } from 'node:crypto'
 import { consultar } from './banco.js'
@@ -60,6 +60,11 @@ export const VERSAO_CARTAO = 1
 export const MAX_DIAS = 40
 export const MAX_ULTIMOS = 5
 export const MAX_RECORDES = 3
+/**
+ * Foto do cartao: a miniatura de 96 px que o aparelho manda (uns 8 KB, ~11 mil
+ * caracteres em base64). Teto de 16 mil caracteres.
+ */
+export const MAX_CHARS_FOTO = 16_000
 
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const inteiro = (v, max) => {
@@ -70,6 +75,12 @@ const decimal = (v, max) => {
   const n = Number(v)
   return Number.isFinite(n) ? Math.min(Math.max(Math.round(n * 10) / 10, 0), max) : 0
 }
+/**
+ * So webp, jpeg e png em base64. SVG NAO entra de proposito: pode carregar
+ * script, e e um formato a menos pra se preocupar. Foto ruim some; o cartao fica.
+ */
+const FOTO = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/
+const foto = v => (typeof v === 'string' && v.length <= MAX_CHARS_FOTO && FOTO.test(v) ? v : null)
 const DIA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 const dia = v => (typeof v === 'string' && DIA.test(v) ? v : null)
 
@@ -102,9 +113,12 @@ export function validarCartao(c) {
     .slice(0, MAX_RECORDES)
     .map(r => ({ nome: texto(r.nome, 60), carga: decimal(r.carga, 2000), reps: inteiro(r.reps, 1000) }))
 
+  const fotoOk = foto(c.foto)
+
   return {
     v: VERSAO_CARTAO,
     nome: texto(c.nome, 40) || 'Jogador',
+    ...(fotoOk ? { foto: fotoOk } : {}),
     xp: inteiro(c.xp, 1_000_000_000),
     streak: inteiro(c.streak, 100_000),
     melhorStreak: inteiro(c.melhorStreak, 100_000),

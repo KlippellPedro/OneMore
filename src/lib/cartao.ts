@@ -1,5 +1,6 @@
 import type { Sessao } from '../db/types'
 import type { MelhorExercicio } from '../db/melhores'
+import { ehFotoValida } from './imagem.ts'
 
 /**
  * O cartao de amigos: o resumo que as pessoas que voce adicionou conseguem ver.
@@ -25,6 +26,11 @@ export interface RecordeCartao { nome: string; carga: number; reps: number }
 export interface Cartao {
   v: 1
   nome: string
+  /**
+   * A foto de 96 px (data URL webp/jpeg/png), so se a pessoa deixou
+   * (perfil.social.foto) e se cabe no limite do servidor. Nunca SVG.
+   */
+  foto?: string
   xp: number
   /** Como estava no perfil; quem le aplica streakVivo, porque o cartao envelhece. */
   streak: number
@@ -38,6 +44,9 @@ export interface Cartao {
   ultimos: TreinoCartao[]
   recordes: RecordeCartao[]
 }
+
+/** O teto do servidor pra foto do cartao (servidor/amigos.js): acima disso ele a descarta. */
+export const MAX_CHARS_FOTO_CARTAO = 16_000
 
 /** Janela dos `dias`: 5 semanas cobrem a grade de 4 com folga de fuso. */
 export const DIAS_NO_CARTAO = 35
@@ -55,6 +64,8 @@ export interface EntradaCartao {
   perfil: {
     nome: string; xp: number; streak: number; melhorStreak: number
     ultimoDiaAtivo?: string; metaTreinosSemana: number
+    fotoMini?: string
+    social?: { foto?: boolean }
   }
   /** Sessoes recentes (concluidas ou nao - as abertas sao ignoradas aqui). */
   sessoes: Sessao[]
@@ -95,9 +106,14 @@ export function montarCartao(e: EntradaCartao): Cartao {
     .slice(0, RECORDES)
     .map(({ m, nome }) => ({ nome: nome.slice(0, 60), carga: um(m.recordeCarga), reps: m.recordeReps }))
 
+  const mini = e.perfil.fotoMini
+  const foto = e.perfil.social?.foto !== false && ehFotoValida(mini) && mini.length <= MAX_CHARS_FOTO_CARTAO
+    ? mini : undefined
+
   return {
     v: 1,
     nome: e.perfil.nome.trim().slice(0, 40) || 'Jogador',
+    ...(foto ? { foto } : {}),
     xp: Math.max(0, Math.floor(e.perfil.xp)),
     streak: e.perfil.streak,
     melhorStreak: e.perfil.melhorStreak,
