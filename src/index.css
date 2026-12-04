@@ -360,3 +360,18 @@ body.arrastando, body.arrastando * {
 
 /* teclado do celular aberto: as barras de baixo saem da frente do campo de texto (useEsconderComTeclado) */
 body.teclado-aberto [data-barra-inferior] { display: none; }
+
+/*
+ * Barra de acao fixa no pe de um formulario (Salvar). No celular ela fica
+ * acima das abas de baixo; no PC nao ha abas, entao cola no fim da tela. Com o
+ * teclado aberto as abas somem, e a barra desce junto.
+ */
+.acima-das-abas {
+  position: sticky;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  z-index: 30;
+}
+@media (min-width: 1024px) {
+  .acima-das-abas { bottom: 0; }
+}
+body.teclado-aberto .acima-das-abas { bottom: 0; }

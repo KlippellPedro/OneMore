@@ -4,13 +4,19 @@ import { paiDe } from '../lib/layout'
 import { BarraTopo } from './BarraTopo'
 
 /** Cabecalho de pagina interna, com voltar. A tela de cima (sem historico) vem de `paiDe`, em lib/layout.ts. */
-export function Cabecalho({ titulo, sub, acao, voltarPara }: {
+export function Cabecalho({ titulo, sub, acao, voltarPara, antesDeVoltar }: {
   titulo: string; sub?: string; acao?: ReactNode; voltarPara?: string
+  /**
+   * Chamado antes de voltar. Devolva true pra SEGURAR a volta (a tela esta com
+   * alteracao nao salva e vai perguntar antes) - quem segurou chama nav depois.
+   */
+  antesDeVoltar?: () => boolean
 }) {
   const nav = useNavigate()
   const loc = useLocation()
 
   function voltar() {
+    if (antesDeVoltar?.()) return
     if (voltarPara) return nav(voltarPara)
     /**
      * O roteador guarda a posicao no historico em `idx`. Zero = esta e a

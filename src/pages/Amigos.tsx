@@ -86,7 +86,7 @@ export default function Amigos() {
   async function compartilhar() {
     if (!dados.convite) return
     const res = await compartilharTexto('OneMore',
-      `Me adiciona como amigo no OneMore: ${linkDeConvite(dados.convite)}\nOu digite o código ${dados.convite} em Perfil > Amigos.`)
+      `Me adiciona como amigo no OneMore: ${linkDeConvite(dados.convite)}\nOu digite o código ${dados.convite} na aba Social.`)
     if (res === 'copiado') toast('Convite copiado', 'ok', 'Cole no WhatsApp ou onde quiser')
     else if (res === 'falhou') toast('Não deu pra compartilhar daqui', 'erro')
   }
@@ -134,8 +134,8 @@ export default function Amigos() {
       <div>
         <Titulo titulo="Social" />
         <Vazio icone="pessoa" titulo="Entre na sua conta"
-          texto="Amigos liga a sua conta à de outra pessoa, então precisa de conta e internet. Entre em Perfil > Sua conta e sincronização."
-          acao={<Btn variant="primary" onClick={() => nav('/perfil')}>Ir pro Perfil</Btn>} />
+          texto="Amigos liga a sua conta à de outra pessoa, então precisa de conta e internet. Entre em Conta e segurança."
+          acao={<Btn variant="primary" onClick={() => nav('/conta')}>Entrar na conta</Btn>} />
       </div>
     )
   }

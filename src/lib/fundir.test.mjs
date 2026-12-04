@@ -343,3 +343,33 @@ test('semRestosDeFabrica: nuvem sem perfil mantem o perfil local inteiro', () =>
   const r = semRestosDeFabrica({ perfil, rotinas: [], planos: [] }, 500, false)
   assert.equal(r.perfil, perfil)
 })
+
+/* ---------- foto de perfil: campos novos no perfil ---------- */
+
+test('fundirPerfil: foto trocada no celular chega no PC, sem apagar o que o PC editou', () => {
+  const pc = [{ id: 'me', nome: 'Novo nome', foto: 'data:image/webp;base64,AAAA', atualizadoEm: 500,
+    camposEm: { nome: 500, foto: 100 } }]
+  const celular = [{ id: 'me', nome: 'Velho', foto: 'data:image/webp;base64,BBBB', fotoMini: 'data:image/webp;base64,bb',
+    atualizadoEm: 400, camposEm: { nome: 50, foto: 400, fotoMini: 400 } }]
+  const [r] = fundirPerfil(pc, celular)
+  assert.equal(r.foto, 'data:image/webp;base64,BBBB', 'a foto mais nova vence')
+  assert.equal(r.fotoMini, 'data:image/webp;base64,bb', 'a mini vem junto')
+  assert.equal(r.nome, 'Novo nome', 'o nome editado no PC nao pode voltar atras')
+})
+
+test('fundirPerfil: foto removida (mais nova) apaga a foto velha do outro aparelho', () => {
+  // o JSON do backup nao leva chave com undefined, entao o lado que removeu chega SEM o campo
+  const celular = [{ id: 'me', nome: 'A', atualizadoEm: 600, camposEm: { nome: 10, foto: 600, fotoMini: 600 } }]
+  const pc = [{ id: 'me', nome: 'A', foto: 'data:image/webp;base64,AAAA', fotoMini: 'data:image/webp;base64,aa',
+    atualizadoEm: 100, camposEm: { nome: 10, foto: 100, fotoMini: 100 } }]
+  const [r] = fundirPerfil(pc, celular)
+  assert.equal(r.foto, undefined)
+  assert.equal(r.fotoMini, undefined)
+})
+
+test('fundirPerfil: foto velha da nuvem nao desfaz a que acabou de ser escolhida aqui', () => {
+  const local = [{ id: 'me', foto: 'data:image/webp;base64,NOVA', atualizadoEm: 900, camposEm: { foto: 900 } }]
+  const nuvem = [{ id: 'me', foto: 'data:image/webp;base64,VELHA', atualizadoEm: 100, camposEm: { foto: 100 } }]
+  const [r] = fundirPerfil(local, nuvem)
+  assert.equal(r.foto, 'data:image/webp;base64,NOVA')
+})

@@ -11,7 +11,11 @@ import { useGestos } from '../lib/ponteiro'
  * `motivo` e a frase de por que instalar AQUI - na tela de lembretes e
  * "receber com o app fechado", que e o que a pessoa foi buscar la.
  */
-export function CardInstalar({ motivo, className = '' }: { motivo: string; className?: string }) {
+export function CardInstalar({ motivo, className = '', aoDispensar }: {
+  motivo: string; className?: string
+  /** Mostra um "Agora nao". Quem decide por quanto tempo calar e quem usa (a Home guarda 30 dias). */
+  aoDispensar?: () => void
+}) {
   const g = useGestos()
   const pode = usePodeInstalar()
   const { toast } = useUI()
@@ -36,9 +40,15 @@ export function CardInstalar({ motivo, className = '' }: { motivo: string; class
               <li>Abra o OneMore pelo ícone novo</li>
             </ol>
           ) : (
-            <Btn variant="primary" size="sm" className="mt-3" onClick={async () => {
-              if (await instalar()) toast('Instalado', 'ok', 'Abra pelo ícone na tela de início')
-            }}>Instalar</Btn>
+            <div className="flex items-center gap-1 mt-3">
+              <Btn variant="primary" size="sm" onClick={async () => {
+                if (await instalar()) toast('Instalado', 'ok', 'Abra pelo ícone na tela de início')
+              }}>Instalar</Btn>
+              {aoDispensar && <Btn variant="ghost" size="sm" onClick={aoDispensar}>Agora não</Btn>}
+            </div>
+          )}
+          {ios && aoDispensar && (
+            <Btn variant="ghost" size="sm" className="mt-2 -ml-3" onClick={aoDispensar}>Agora não</Btn>
           )}
         </div>
       </div>

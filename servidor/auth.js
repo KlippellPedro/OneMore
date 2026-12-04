@@ -202,6 +202,30 @@ export async function trocarSenha(usuarioId, novaSenha) {
   return codigo
 }
 
+/**
+ * Fecha as sessoes da conta menos a de quem pediu (o aparelho em maos). Serve
+ * pra "sair dos outros aparelhos" e pra trocar a senha estando logado: quem
+ * troca quer expulsar quem mais estiver dentro, nao ser expulso junto.
+ * Devolve quantas sessoes cairam.
+ */
+export async function encerrarOutras(usuarioId, tokenAtual) {
+  const { rowCount } = await consultar(
+    'delete from sessoes where usuario_id = $1 and token_hash <> $2',
+    [usuarioId, hashToken(String(tokenAtual ?? ''))],
+  )
+  return rowCount ?? 0
+}
+
+/**
+ * Troca so a senha de quem esta logado e acabou de provar a atual. Diferente
+ * de trocarSenha (recuperacao por codigo): o codigo de recuperacao continua
+ * valendo - a pessoa nao esqueceu nada - e a sessao deste aparelho fica.
+ */
+export async function mudarSenha(usuarioId, novaSenha, tokenAtual) {
+  await consultar('update usuarios set senha_hash = $2 where id = $1', [usuarioId, await hashSenha(novaSenha)])
+  return encerrarOutras(usuarioId, tokenAtual)
+}
+
 /* ------------------------------------------------------------------ */
 /* COOKIE                                                              */
 /* ------------------------------------------------------------------ */

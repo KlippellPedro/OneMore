@@ -253,7 +253,7 @@ export default function Treinos() {
         {sessaoAtiva && <CartaoTreinoEmAndamento sessao={sessaoAtiva} className="mb-4 lg:max-w-[520px]" />}
 
         {/* -------- biblioteca de programas -------- */}
-        <Card className="p-4 mb-6 border-accent/25 lg:max-w-[520px]" onClick={() => nav('/treinos/programas')}>
+        <Card className="p-4 mb-3 border-accent/25 lg:max-w-[520px]" onClick={() => nav('/treinos/programas')}>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 shrink-0 rounded-xl grad-accent flex items-center justify-center text-white">
               <Icone nome="prancheta" tamanho={20} />
@@ -265,6 +265,20 @@ export default function Treinos() {
               </p>
             </div>
             <span className="text-accent shrink-0">›</span>
+          </div>
+        </Card>
+
+        {/* o catalogo de exercicios saiu do Perfil: a porta dele agora e aqui (no PC tambem esta na barra lateral) */}
+        <Card className="p-3.5 mb-6 lg:max-w-[520px] lg:hidden" onClick={() => nav('/exercicios')}>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-surface-2 flex items-center justify-center text-muted">
+              <Icone nome="halter" tamanho={20} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[14px] font-bold">Exercícios</p>
+              <p className="text-[11.5px] text-muted mt-0.5">Ver, favoritar, adicionar vídeo e criar novos</p>
+            </div>
+            <span className="text-muted shrink-0">›</span>
           </div>
         </Card>
 

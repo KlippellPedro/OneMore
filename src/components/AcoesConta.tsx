@@ -65,6 +65,7 @@ export function BotaoConta({ lado, rodape }: { lado: 'baixo-direita' | 'cima-esq
   const [ancora, setAncora] = useState<HTMLElement | null>(null)
   const [saindo, setSaindo] = useState(false)
   const { estado: estadoConta, email, atualizar, limpar } = useConta()
+  const sync = useEstadoSync()
   const naoLidas = useSocial(s => s.naoLidas)
   const { toast } = useUI()
   const nav = useNavigate()
@@ -93,7 +94,7 @@ export function BotaoConta({ lado, rodape }: { lado: 'baixo-direita' | 'cima-esq
         <button ref={setAncora} type="button" onClick={() => setAberto(a => !a)}
           aria-haspopup="menu" aria-expanded={aberto}
           className="w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left transition-colors hover:bg-surface-2">
-          <Avatar nome={perfil.nome} semente="eu" tamanho="sm" />
+          <Avatar nome={perfil.nome} foto={perfil.fotoMini ?? perfil.foto} semente="eu" tamanho="sm" />
           <span className="flex-1 min-w-0 texto-apoio font-semibold text-txt truncate">{perfil.nome}</span>
           <Icone nome="chevron-cima" tamanho={16} className="text-muted shrink-0" />
         </button>
@@ -101,24 +102,27 @@ export function BotaoConta({ lado, rodape }: { lado: 'baixo-direita' | 'cima-esq
         <button ref={setAncora} type="button" onClick={() => setAberto(a => !a)}
           aria-label={`Conta de ${perfil.nome}`} aria-haspopup="menu" aria-expanded={aberto}
           className="relative w-11 h-11 shrink-0 rounded-xl flex items-center justify-center transition-colors hover:bg-surface-2">
-          <Avatar nome={perfil.nome} semente="eu" tamanho="sm" />
+          <Avatar nome={perfil.nome} foto={perfil.fotoMini ?? perfil.foto} semente="eu" tamanho="sm" />
         </button>
       )}
 
       <Menu aberto={aberto} onFechar={() => setAberto(false)} ancora={ancora} lado={lado} rotulo="Menu da conta">
         <CabecalhoDoMenu />
+        {logada && sync.estado === 'falhou' && (
+          <MenuItem icone="nuvem-erro" to="/conta" perigo>A última sincronização falhou</MenuItem>
+        )}
         <MenuItem icone="pessoa" to="/perfil">Meu perfil</MenuItem>
         <MenuItem icone="pessoas" to="/social" contador={naoLidas}>Social</MenuItem>
         <MenuItem icone="apito" to="/equipe">Equipe e treinador</MenuItem>
         <MenuDivisor />
-        <MenuItem icone="cadeado" to="/perfil">Conta e segurança</MenuItem>
-        <MenuItem icone="engrenagem" to="/perfil">Configurações</MenuItem>
+        <MenuItem icone="cadeado" to="/conta">Conta e segurança</MenuItem>
+        <MenuItem icone="engrenagem" to="/configuracoes">Configurações</MenuItem>
         <MenuItem icone="sino" to="/lembretes">Lembretes</MenuItem>
         <MenuDivisor />
         {logada ? (
           <MenuItem icone="sair" perigo onClick={() => setSaindo(true)}>Sair</MenuItem>
         ) : (
-          <MenuItem icone="pessoa-mais" onClick={() => nav('/perfil')}>Entrar ou criar conta</MenuItem>
+          <MenuItem icone="pessoa-mais" onClick={() => nav('/conta')}>Entrar ou criar conta</MenuItem>
         )}
       </Menu>
 
@@ -138,7 +142,7 @@ function CabecalhoDoMenu() {
   return (
     <MenuCabecalho>
       <div className="flex items-center gap-3">
-        <Avatar nome={perfil.nome} semente="eu" tamanho="lg" anel={rank.cor} />
+        <Avatar nome={perfil.nome} foto={perfil.foto} semente="eu" tamanho="lg" anel={rank.cor} />
         <div className="min-w-0 flex-1">
           <p className="texto-subtitulo truncate">{perfil.nome}</p>
           <p className="texto-apoio text-muted truncate">

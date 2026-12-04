@@ -46,7 +46,7 @@ export default function Equipe() {
   if (estado === 'carregando') {
     return (
       <div>
-        <Cabecalho titulo="Equipe" voltarPara="/perfil" />
+        <Cabecalho titulo="Equipe" voltarPara="/social" />
         <div className="flex justify-center py-16">
           <div className="w-8 h-8 rounded-full border-2 border-line border-t-accent animate-spin" />
         </div>
@@ -56,11 +56,11 @@ export default function Equipe() {
   if (estado === 'sem-conta' || estado === 'offline') {
     return (
       <div>
-        <Cabecalho titulo="Equipe" voltarPara="/perfil" />
+        <Cabecalho titulo="Equipe" voltarPara="/social" />
         {estado === 'sem-conta'
           ? <Vazio icone="prancheta" titulo="Entre na sua conta"
               texto="A equipe liga a sua conta à do treinador (ou dos alunos), então precisa de conta e internet."
-              acao={<Btn variant="primary" onClick={() => nav('/perfil')}>Ir pro Perfil</Btn>} />
+              acao={<Btn variant="primary" onClick={() => nav('/conta')}>Entrar na conta</Btn>} />
           : <Vazio icone="alerta" titulo="Sem conexão com o servidor"
               texto="A equipe vem da internet. Seus treinos continuam aqui normalmente."
               acao={<Btn onClick={() => { setEstado('carregando'); carregar() }}>Tentar de novo</Btn>} />}
@@ -73,7 +73,7 @@ export default function Equipe() {
     <div>
       <Cabecalho titulo={minha ? minha.nome : 'Equipe'}
         sub={minha ? `${pl(minha.alunos.length, 'aluno')} - treinador ${minha.treinador}` : participo ? `Treinador: ${participo.treinador}` : 'Treinador e alunos'}
-        voltarPara="/perfil" />
+        voltarPara="/social" />
       <div className="px-4 pt-4">
         {minha && <PainelTreinador equipe={minha} mudou={carregar} />}
         {participo && <MeuTreinador participo={participo} mudou={carregar} />}
@@ -121,7 +121,7 @@ function PainelTreinador({ equipe, mudou }: { equipe: MinhaEquipe; mudou: () => 
 
   async function convidar() {
     const res = await compartilharTexto('OneMore',
-      `Entra na minha equipe no OneMore: ${linkDaEquipe(equipe.codigo)}\nOu digite o código ${equipe.codigo} em Perfil > Equipe.`)
+      `Entra na minha equipe no OneMore: ${linkDaEquipe(equipe.codigo)}\nOu digite o código ${equipe.codigo} no menu da conta, em Equipe e treinador.`)
     if (res === 'copiado') toast('Convite copiado', 'ok', 'Cole no WhatsApp ou onde quiser')
     else if (res === 'falhou') toast('Não deu pra compartilhar daqui', 'erro')
   }

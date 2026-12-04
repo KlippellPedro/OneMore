@@ -31,7 +31,6 @@ const LARGAS = [
   /^\/dieta(\/plano)?$/,
   /^\/alimentos$/,
   /^\/progresso$/,
-  /^\/perfil$/,
   /^\/social$/,
   // lista de conversas e a conversa, lado a lado
   /^\/social\/conversa$/,

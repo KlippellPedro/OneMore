@@ -315,6 +315,14 @@ export interface Perfil {
   lembretes?: ConfigLembretes
   /** Cor e fundo do app. Ausente = roxo padrao - ver lib/tema.ts. */
   tema?: Tema
+  /**
+   * Foto de perfil: data URL de 256 px (webp ou jpeg, uns 20 KB). Viaja no
+   * backup como qualquer outro campo do perfil - a fusao decide por carimbo.
+   * Nunca SVG: ver lib/imagem.ts.
+   */
+  foto?: string
+  /** A mesma foto em 96 px (menos de 8 KB): a que vai no cartao dos amigos. */
+  fotoMini?: string
   xp: number
   streak: number
   melhorStreak: number

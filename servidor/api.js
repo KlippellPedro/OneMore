@@ -12,6 +12,8 @@
  *   GET    /api/eu       quem esta logado (204 se ninguem)
  *   POST   /api/recuperacao  gera um codigo de recuperacao novo (logado)
  *   POST   /api/senha        troca a senha usando o codigo (sem estar logado)
+ *   PUT    /api/senha        troca a senha sabendo a atual (logado); fecha as OUTRAS sessoes
+ *   DELETE /api/sessoes/outras  sai de todos os outros aparelhos, menos este (logado)
  *   GET    /api/dados    baixa o backup da conta (204 se ainda nao enviou nada)
  *   PUT    /api/dados    sobe o backup da conta
  *   GET    /api/push/chave      chave VAPID publica, pro navegador se inscrever
@@ -60,7 +62,7 @@ import {
 import {
   COOKIE, hashSenha, conferirSenha, criarSessao, usuarioDaSessao, encerrarSessao,
   criarUsuario, acharPorEmail, normalizarEmail, emailCanonico, emailValido, problemaNaSenha,
-  gerarCodigo, hashCodigo, conferirCodigo, trocarSenha,
+  gerarCodigo, hashCodigo, conferirCodigo, trocarSenha, mudarSenha, encerrarOutras,
   lerCookie, cookieSessao, cookieLimpo,
 } from './auth.js'
 
@@ -400,6 +402,53 @@ async function postSenha(req, res) {
   desfrear(req, email)
   responder(res, 200, { email: usuario.email, codigo: novoCodigo },
     { 'Set-Cookie': cookieSessao(req, token, expira) })
+}
+
+/**
+ * Troca a senha de quem JA esta logado. Exige a senha atual: um celular
+ * desbloqueado e esquecido por ai nao pode ser o bastante pra trancar o dono
+ * pra fora da propria conta. A atual esta sendo adivinhada aqui, entao passa
+ * pelo mesmo freio por conta do login.
+ *
+ * Fecha as outras sessoes (nao a deste aparelho) e mantem o codigo de
+ * recuperacao: a pessoa nao esqueceu nada, so quis uma senha nova.
+ */
+async function putSenha(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  const corpo = await lerCorpo(req, LIMITE_CORPO_CONTA)
+  const nova = String(corpo.nova ?? '')
+  const atual = String(corpo.atual ?? '').slice(0, SENHA_MAXIMA)
+
+  if (nova.length < SENHA_MINIMA) {
+    return erro(res, 400, `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`)
+  }
+  if (nova.length > SENHA_MAXIMA) {
+    return erro(res, 400, `A senha pode ter no máximo ${SENHA_MAXIMA} caracteres.`)
+  }
+  const ruim = problemaNaSenha(nova, u.email)
+  if (ruim) return erro(res, 400, ruim)
+
+  const { rows } = await consultar('select senha_hash from usuarios where id = $1', [u.id])
+  if (!rows.length) return erro(res, 401, 'Entre na sua conta.')
+  // conta que entrou so pelo Google ainda nao tem senha: nao ha atual pra conferir
+  const temSenha = !!rows[0].senha_hash
+  if (temSenha) {
+    if (freadoPorConta(u.email)) return erro(res, 429, 'Muitas tentativas. Espere uns minutos.')
+    if (!(await conferirSenha(atual, rows[0].senha_hash))) return erro(res, 401, 'A senha atual está incorreta.')
+    if (nova === atual) return erro(res, 400, 'A nova senha precisa ser diferente da atual.')
+  }
+
+  await mudarSenha(u.id, nova, lerCookie(req, COOKIE))
+  desfrear(req, u.email)
+  responder(res, 204)
+}
+
+/** "Sair dos outros aparelhos": derruba toda sessao da conta menos a deste aparelho. */
+async function deleteSessoesOutras(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  responder(res, 200, { encerradas: await encerrarOutras(u.id, lerCookie(req, COOKIE)) })
 }
 
 async function postSessao(req, res) {
@@ -788,6 +837,8 @@ const ROTAS = {
   'GET /api/eu': getEu,
   'POST /api/recuperacao': postRecuperacao,
   'POST /api/senha': postSenha,
+  'PUT /api/senha': putSenha,
+  'DELETE /api/sessoes/outras': deleteSessoesOutras,
   'GET /api/dados': getDados,
   'GET /api/dados/versao': getVersao,
   'PUT /api/dados': putDados,

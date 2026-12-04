@@ -48,7 +48,7 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
 
       {lista.length === 0 ? (
         <p className="text-center text-[13px] text-muted py-10">
-          Nada encontrado. Cadastre em Perfil {'>'} Alimentos.
+          Nada encontrado. Cadastre em Dieta {'>'} Alimentos.
         </p>
       ) : (
         <div className="space-y-1.5">
@@ -187,7 +187,7 @@ function AvisoRestricaoAlimento({ alimentoId }: { alimentoId: string }) {
       <span className="text-warn shrink-0 mt-0.5"><Icone nome="alerta" tamanho={16} /></span>
       <p className="text-[12px] leading-relaxed text-txt/85">
         <b className="text-warn">Este {textoConflito(bate)}</b> - você marcou pra evitar
-        em Perfil {'>'} Saúde. Dá pra lançar assim mesmo, ou voltar e escolher outro.
+        em Configurações {'>'} Saúde. Dá pra lançar assim mesmo, ou voltar e escolher outro.
       </p>
     </div>
   )

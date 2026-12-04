@@ -90,7 +90,7 @@ export function SheetSubstituir({ alvo, fechar, onEscolher, onManter, manterText
           {eq.alvo <= 0
             ? 'Esse alimento não tem macro suficiente pra calcular uma troca.'
             : ampliar
-              ? 'Não achei nada equivalente. Cadastre mais alimentos em Perfil > Alimentos.'
+              ? 'Não achei nada equivalente. Cadastre mais alimentos em Dieta > Alimentos.'
               : 'Nada parecido na mesma categoria. Tente "Qualquer alimento".'}
         </p>
       ) : (

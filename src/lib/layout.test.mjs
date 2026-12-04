@@ -9,8 +9,8 @@ test('as telas de treino usam a largura toda do PC', () => {
   assert.equal(larguraDe('/equipe/aluno/u1/treino'), 'larga')
 })
 
-test('perfil, social, amigos e a equipe (painel, ficha e montar treino/dieta do aluno) usam a largura toda', () => {
-  for (const c of ['/perfil', '/social', '/amigos', '/equipe', '/equipe/aluno/u1', '/equipe/aluno/u1/treino', '/equipe/aluno/u1/dieta']) {
+test('social, amigos e a equipe (painel, ficha e montar treino/dieta do aluno) usam a largura toda', () => {
+  for (const c of ['/social', '/amigos', '/equipe', '/equipe/aluno/u1', '/equipe/aluno/u1/treino', '/equipe/aluno/u1/dieta']) {
     assert.equal(larguraDe(c), 'larga', c)
   }
 })
@@ -34,7 +34,7 @@ test('a sessao continua na coluna do celular, mesmo no PC', () => {
 
 test('tela que ninguem desenhou pro PC fica estreita, nao esticada', () => {
   for (const c of ['/diario', '/lembretes', '/privacidade', '/historico/h1', '/equipe/aluno', '/equipe/aluno/u1/outra',
-    '/conta', '/configuracoes', '/configuracoes/dados', '/perfil/editar']) {
+    '/perfil', '/conta', '/configuracoes', '/configuracoes/dados', '/perfil/editar']) {
     assert.equal(larguraDe(c), 'estreita', c)
   }
 })

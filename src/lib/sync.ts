@@ -318,6 +318,17 @@ export const entrar = (email: string, senha: string) =>
   chamar<Usuario>('/sessao', { method: 'POST', body: JSON.stringify({ email, senha }) })
 
 /**
+ * Troca a senha de quem ja esta logado (precisa da atual). Fecha as sessoes dos
+ * OUTROS aparelhos; este continua. O codigo de recuperacao nao muda.
+ */
+export const trocarSenha = (atual: string, nova: string) =>
+  chamar('/senha', { method: 'PUT', body: JSON.stringify({ atual, nova }) })
+
+/** Sai de todos os outros aparelhos, menos este. Devolve quantas sessoes cairam. */
+export const sairDosOutrosAparelhos = () =>
+  chamar<{ encerradas: number }>('/sessoes/outras', { method: 'DELETE' })
+
+/**
  * Sai e esquece as marcas de sincronizacao deste aparelho. "Ja sincronizou
  * aqui" e o que o Apagar tudo usa, sem internet, pra saber se o aparelho esta
  * ligado a uma conta - quem saiu nao esta mais.
@@ -400,7 +411,7 @@ export class ErroOutraConta extends Error {
   dono: string
   conta: string
   constructor(dono: string, conta: string) {
-    super(`Este aparelho tem os dados de ${dono}. Escolha em Perfil > Sua conta o que fazer com eles antes de sincronizar ${conta}.`)
+    super(`Este aparelho tem os dados de ${dono}. Escolha em Conta e segurança o que fazer com eles antes de sincronizar ${conta}.`)
     this.dono = dono
     this.conta = conta
   }

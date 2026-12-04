@@ -184,7 +184,7 @@ export default function Entrada({ pronto }: { pronto: () => void }) {
       <p className="text-[11.5px] text-muted leading-relaxed mt-3 text-center">
         Tudo funciona sem conta e sem internet - os dados ficam neste aparelho.
         A conta serve pra ter backup e usar o mesmo perfil no celular e no PC.
-        Dá pra criar depois em Perfil.
+        Dá pra criar depois em Conta e segurança.
       </p>
     </div>
   )

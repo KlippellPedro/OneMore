@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, isoDia, diaMais } from '../db'
 import { usePerfil, useNivel } from '../state/hooks'
@@ -17,13 +17,16 @@ import { useMapaExercicios } from '../state/hooks'
 import { ResumoSemana } from '../components/ResumoSemana'
 
 type Aba = 'treino' | 'corpo' | 'conquistas'
+const ABAS: Aba[] = ['treino', 'corpo', 'conquistas']
 
 export default function Progresso() {
   const nav = useNavigate()
   const { celebrar, toast } = useUI()
   const perfil = usePerfil()
   const { nivel, rank, progresso, xpNoNivel, xpParaProximo } = useNivel()
-  const [aba, setAba] = useState<Aba>('treino')
+  // o Perfil aponta pra cá com ?aba=conquistas
+  const [params] = useSearchParams()
+  const [aba, setAba] = useState<Aba>(() => ABAS.find(a => a === params.get('aba')) ?? 'treino')
   const [registrarPeso, setRegistrarPeso] = useState(false)
 
   const stats = useLiveQuery(() => coletarStats(perfil), [perfil.xp, perfil.conquistas.length])

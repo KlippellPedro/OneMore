@@ -70,6 +70,42 @@ checar(errado.s === 401 && inexistente.s === 401 && errado.j.erro === inexistent
 await req('DELETE', '/sessao', undefined, A2)
 checar((await req('GET', '/eu', undefined, A2)).s === 204, 'logout invalida o token no servidor')
 
+console.log('# trocar senha e sair dos outros aparelhos')
+{
+  const D = await conta('d')
+  const entrar = async senha => req('POST', '/sessao', { email: D.email, senha })
+  const D2 = ck(await entrar('Senha-forte-d'))
+  const nova = { atual: 'Senha-forte-d', nova: 'Nova-senha-d1' }
+  checar((await req('PUT', '/senha', nova)).s === 401, 'trocar a senha sem login = 401')
+  checar((await req('PUT', '/senha', { nova: nova.nova }, D.cookie)).s === 401, 'trocar a senha sem informar a atual = 401')
+  checar((await req('PUT', '/senha', { atual: 'errada-errada', nova: nova.nova }, D.cookie)).s === 401, 'senha atual errada = 401')
+  checar((await req('PUT', '/senha', { ...nova, nova: 'curta' }, D.cookie)).s === 400, 'senha nova curta = 400')
+  checar((await req('PUT', '/senha', { ...nova, nova: '12345678' }, D.cookie)).s === 400, 'senha nova comum = 400')
+  checar((await req('PUT', '/senha', { ...nova, nova: nova.atual }, D.cookie)).s === 400, 'senha nova igual a atual = 400')
+  checar((await req('PUT', '/senha', nova, D.cookie, { 'sec-fetch-site': 'cross-site' })).s === 403, 'trocar a senha cross-site = 403')
+  checar((await req('GET', '/eu', undefined, D2)).s === 200, 'nenhuma tentativa barrada derrubou sessao')
+
+  checar((await req('PUT', '/senha', nova, D.cookie)).s === 204, 'troca a senha com a atual certa')
+  checar((await req('GET', '/eu', undefined, D.cookie)).s === 200, 'a sessao que trocou a senha continua')
+  checar((await req('GET', '/eu', undefined, D2)).s === 204, 'as outras sessoes da conta caem na troca de senha')
+  checar((await entrar('Senha-forte-d')).s === 401, 'a senha antiga nao entra mais')
+  const D3 = ck(await entrar(nova.nova))
+  checar(D3.startsWith('onemore_sessao='), 'a senha nova entra')
+
+  // sair dos outros aparelhos: so este fica
+  const D4 = ck(await entrar(nova.nova))
+  checar((await req('DELETE', '/sessoes/outras')).s === 401, 'sair dos outros sem login = 401')
+  checar((await req('DELETE', '/sessoes/outras', undefined, D3, { 'sec-fetch-site': 'cross-site' })).s === 403, 'sair dos outros cross-site = 403')
+  const fora = await req('DELETE', '/sessoes/outras', undefined, D3)
+  checar(fora.s === 200 && fora.j?.encerradas >= 2, 'encerra as outras sessoes e diz quantas', `${fora.s} ${fora.t}`)
+  checar((await req('GET', '/eu', undefined, D3)).s === 200, 'a sessao que pediu continua')
+  checar((await req('GET', '/eu', undefined, D4)).s === 204 && (await req('GET', '/eu', undefined, D.cookie)).s === 204,
+    'as outras sessoes morreram')
+  checar((await req('GET', '/eu', undefined, A.cookie)).s === 200, 'sessao de OUTRA conta nao e tocada')
+  const vazio = await req('DELETE', '/sessoes/outras', undefined, D3)
+  checar(vazio.s === 200 && vazio.j?.encerradas === 0, 'sem outras sessoes, encerra 0')
+}
+
 console.log('# CSRF')
 const csrf = await req('PUT', '/dados', { payload: { app: 'onemore', dados: {} } }, A.cookie, { 'sec-fetch-site': 'cross-site' })
 checar(csrf.s === 403, 'escrita cross-site bloqueada')

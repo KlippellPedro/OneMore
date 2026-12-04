@@ -37,7 +37,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             <li>Não há anúncios, rastreadores nem análise de uso. <b>Não vendemos nem compartilhamos</b> seus dados para marketing.</li>
             <li>Se você usar <b>Amigos</b>, quem você adicionou vê só um <b>resumo de treino</b> seu. Nunca dieta, peso, medidas, glicemia ou e-mail.</li>
             <li>Se você entrar na <b>equipe de um treinador</b>, ele vê seus treinos e, <b>só se você ligar</b>, suas medidas e sua dieta. Glicemia e dados de saúde nunca.</li>
-            <li>Você pode baixar tudo e <b>excluir a conta</b> quando quiser, no Perfil.</li>
+            <li>Você pode baixar tudo (em Configurações &gt; Seus dados) e <b>excluir a conta</b> (em Conta e segurança) quando quiser.</li>
           </ul>
         </Card>
 
@@ -55,7 +55,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             Perfil, treinos, histórico, dieta, água, medidas, glicemia, XP e preferências ficam
             no armazenamento do próprio navegador (IndexedDB e localStorage). Se você usa o app
             sem conta, <b>é só isso</b>: nenhum desses dados é enviado a nós. Apagar os dados do
-            navegador ou usar &quot;Apagar tudo&quot; no Perfil remove tudo.
+            navegador ou usar &quot;Apagar tudo&quot; em Configurações &gt; Seus dados remove tudo.
           </p>
         </Secao>
 
@@ -64,7 +64,8 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             <li><b>E-mail.</b> Serve para identificar a conta. Cada e-mail só pode ter uma conta.</li>
             <li><b>Senha e código de recuperação.</b> Guardamos apenas um <i>hash</i> (scrypt), nunca o texto. Nem nós conseguimos ver sua senha. Por isso, se você perder a senha e o código de recuperação, não há como recuperar a conta.</li>
             <li>
-              <b>Backup dos seus dados</b>, enviado pelo app ao sincronizar: nome, sexo, data de
+              <b>Backup dos seus dados</b>, enviado pelo app ao sincronizar: nome, foto de perfil
+              (se você escolher uma; fica reduzida a um quadradinho de 256 px), sexo, data de
               nascimento ou idade, altura, peso, objetivo e metas, treinos e histórico, dieta e
               alimentos, água, medidas corporais, XP e conquistas. Se você ativar, também{' '}
               <b>dados de saúde</b>: diabetes tipo 1 e registros de glicemia, hipertensão e
@@ -73,7 +74,8 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             <li><b>Sessão.</b> Um cookie essencial (<code>onemore_sessao</code>), inacessível a scripts da página, mantém você conectado por até 90 dias. No servidor guardamos só um hash dele.</li>
             <li>
               <b>Amigos</b>, se você criar um código de convite ou adicionar alguém: o código, quem
-              são seus amigos e o seu <b>cartão</b>, um resumo montado pelo app com nome, XP,
+              são seus amigos e o seu <b>cartão</b>, um resumo montado pelo app com nome, a
+              miniatura da sua foto (se houver), XP,
               sequência de dias, dias em que você treinou nas últimas 5 semanas, os últimos 5
               treinos (nome, data, séries, volume e duração), quantos treinos e recordes você tem
               e suas 3 maiores cargas. O cartão só fica guardado enquanto você tiver código ou amigo.
@@ -117,7 +119,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
               <b>Seus amigos no app.</b> Só se você criar um código ou adicionar alguém: as contas
               ligadas à sua veem o seu cartão (descrito na seção 3), e mais nada. Seu e-mail, sua
               dieta, peso, medidas, glicemia e dados de saúde nunca vão para eles. Quem tiver o seu
-              código pode te adicionar, então mande só para quem você quer; em Perfil &gt; Amigos você
+              código pode te adicionar, então mande só para quem você quer; na aba Social você
               troca o código, desliga e desfaz amizades, e o cartão some do servidor quando você
               fica sem código e sem amigos.
             </li>
@@ -166,7 +168,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
         <Secao n={8} titulo="Seus direitos">
           <p className="mb-2">Pela LGPD (art. 18), você pode:</p>
           <ul className="list-disc pl-4 space-y-1.5">
-            <li><b>Acessar e levar seus dados</b>: Perfil &gt; Baixar backup gera um arquivo JSON com tudo.</li>
+            <li><b>Acessar e levar seus dados</b>: Configurações &gt; Seus dados &gt; Exportar meus dados gera um arquivo JSON com tudo.</li>
             <li><b>Corrigir</b>: edite no próprio app; a sincronização leva a correção para a conta.</li>
             <li><b>Eliminar</b>: &quot;Apagar tudo&quot; zera o conteúdo e &quot;Excluir minha conta&quot; remove a conta.</li>
             <li><b>Retirar o consentimento</b> e pedir informações sobre o tratamento e o compartilhamento.</li>
@@ -203,8 +205,8 @@ function Secao({ n, titulo, children }: { n: number; titulo: string; children: R
   )
 }
 
-/** A rota /privacidade: volta pro Perfil, de onde a pessoa veio. */
+/** A rota /privacidade: volta pras Configuracoes, de onde a pessoa veio. */
 export default function Privacidade() {
   const ir = useNavigate()
-  return <Politica onVoltar={() => ir('/perfil')} rotulo="Perfil" />
+  return <Politica onVoltar={() => ir('/configuracoes')} rotulo="Configurações" />
 }

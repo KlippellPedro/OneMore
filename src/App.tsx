@@ -43,6 +43,10 @@ const PAGINAS = {
   ListaCompras: () => import('./pages/ListaCompras'),
   Progresso: () => import('./pages/Progresso'),
   Perfil: () => import('./pages/Perfil'),
+  EditarPerfil: () => import('./pages/EditarPerfil'),
+  Conta: () => import('./pages/Conta'),
+  Configuracoes: () => import('./pages/Configuracoes'),
+  SeusDados: () => import('./pages/SeusDados'),
   Lembretes: () => import('./pages/Lembretes'),
   Privacidade: () => import('./pages/Privacidade'),
   Amigos: () => import('./pages/Amigos'),
@@ -69,6 +73,10 @@ const ImprimirDieta = lazy(PAGINAS.ImprimirDieta)
 const ListaCompras = lazy(PAGINAS.ListaCompras)
 const Progresso = lazy(PAGINAS.Progresso)
 const Perfil = lazy(PAGINAS.Perfil)
+const EditarPerfil = lazy(PAGINAS.EditarPerfil)
+const Conta = lazy(PAGINAS.Conta)
+const Configuracoes = lazy(PAGINAS.Configuracoes)
+const SeusDados = lazy(PAGINAS.SeusDados)
 const Lembretes = lazy(PAGINAS.Lembretes)
 const Privacidade = lazy(PAGINAS.Privacidade)
 const Amigos = lazy(PAGINAS.Amigos)
@@ -290,6 +298,10 @@ export default function App() {
           <Route path="/diario/imprimir" element={<SoDiabetes><ImprimirDiario /></SoDiabetes>} />
           <Route path="/progresso" element={<Progresso />} />
           <Route path="/perfil" element={<Perfil />} />
+          <Route path="/perfil/editar" element={<EditarPerfil />} />
+          <Route path="/conta" element={<Conta />} />
+          <Route path="/configuracoes" element={<Configuracoes />} />
+          <Route path="/configuracoes/dados" element={<SeusDados />} />
           <Route path="/lembretes" element={<Lembretes />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/social" element={<Amigos />} />

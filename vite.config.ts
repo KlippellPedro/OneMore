@@ -12,6 +12,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 const PORTA_API = process.env.API_PORT ?? '8099'
 
 export default defineConfig({
+  // quando esta copia do app foi montada: aparece em Configuracoes > Sobre,
+  // pra quem relata um problema dizer qual versao esta usando
+  define: { __COMPILADO_EM__: JSON.stringify(new Date().toISOString()) },
   // host: true expoe o dev server na rede local, pra abrir no celular
   server: {
     host: true,

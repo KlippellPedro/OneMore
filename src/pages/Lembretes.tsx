@@ -106,7 +106,7 @@ export default function Lembretes() {
 
   return (
     <div>
-      <Cabecalho titulo="Lembretes" voltarPara="/perfil"
+      <Cabecalho titulo="Lembretes" voltarPara="/configuracoes"
         sub={perfil.diabetesTipo1
           ? 'Avisos de água, refeição, treino e glicemia'
           : 'Avisos de água, refeição e treino'} />
@@ -185,7 +185,7 @@ export default function Lembretes() {
                 servidor manda cada aviso na hora - no Android e no iPhone (iOS 16.4+, com o app
                 instalado na Tela de Início).
                 {push === 'sem-conta' && (
-                  <span className="text-warn"> Entre na sua conta em Perfil pra ligar isso.</span>
+                  <span className="text-warn"> Entre na sua conta (em Conta e segurança) pra ligar isso.</span>
                 )}
               </li>
               <li>

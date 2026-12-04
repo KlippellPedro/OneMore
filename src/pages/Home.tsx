@@ -17,6 +17,7 @@ import { Icone } from '../components/Icone'
 import { BarraTopo } from '../components/BarraTopo'
 import { useTelaLarga } from '../lib/telaLarga'
 import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
+import { AvisosDaHome } from '../components/AvisosDaHome'
 import { n0, n1, pl, peso, dataCurta, duracao, clamp } from '../lib/format'
 
 interface Missao {
@@ -376,6 +377,8 @@ export default function Home() {
 
       {/* celular: uma fila. PC: treino e missoes de um lado, dieta e agua do outro,
           e os ultimos treinos embaixo, de ponta a ponta. */}
+      <AvisosDaHome />
+
       {larga ? (
         <>
           <div className="grid grid-cols-2 gap-x-8 items-start">
