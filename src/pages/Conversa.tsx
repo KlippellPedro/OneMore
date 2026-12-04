@@ -436,7 +436,7 @@ function ConversaAberta({ id, nomeDica }: { id: string; nomeDica: string }) {
                   onChange={e => setTexto(e.target.value)} onKeyDown={aoTeclar}
                   placeholder="Escreva uma mensagem" aria-label={`Mensagem para ${rotulo}`}
                   enterKeyHint="enter" autoCapitalize="sentences"
-                  className="flex-1 min-w-0 resize-none rounded-2xl bg-surface border border-line/70 px-3.5 py-2 text-[15px] leading-[22px] outline-none focus:border-accent/60 placeholder:text-muted/70 max-h-[126px]" />
+                  className="flex-1 min-w-0 resize-none rounded-2xl bg-surface border border-line/70 px-3.5 py-2 text-[15px] leading-[22px] outline-none focus:border-accent/60 placeholder:text-muted/75 max-h-[126px]" />
                 <button type="button" onPointerDown={e => e.preventDefault()} onClick={enviarDoCampo}
                   disabled={!texto.trim()} aria-label="Enviar"
                   className="w-10 h-10 shrink-0 rounded-full grad-accent text-white flex items-center justify-center active:opacity-80 disabled:opacity-35 transition-opacity">

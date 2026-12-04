@@ -248,7 +248,7 @@ function Treinando({ t, agora, atualizadoEm, rede }: {
                 </p>
                 <p className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5 text-[13px] tabular-nums">
                   {e.series.map((s, k) => (
-                    <span key={k} className={s.feita ? 'text-txt' : 'text-muted/60'}>{s.feita ? textoDaSerie(s) : '·'}</span>
+                    <span key={k} className={s.feita ? 'text-txt' : 'text-muted/80'}>{s.feita ? textoDaSerie(s) : '·'}</span>
                   ))}
                 </p>
               </div>

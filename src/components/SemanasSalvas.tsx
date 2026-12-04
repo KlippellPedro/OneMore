@@ -221,7 +221,7 @@ function DetalheSemana({ semana, usando, restaurar, atualizar, apagar, baixar, m
                   </div>
                 </>
               ) : (
-                <span className="flex-1 text-[12.5px] text-muted/60">Descanso</span>
+                <span className="flex-1 text-[12.5px] text-muted/80">Descanso</span>
               )}
             </div>
           )

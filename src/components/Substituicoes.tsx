@@ -124,7 +124,7 @@ function LinhaSubstituto({ s, chave, onClick }: {
         <p className="text-[13.5px] font-semibold truncate">{s.alimento.nome}</p>
         <p className="text-[11px] text-muted truncate">
           {nq(s.qtd)} {medidaPlural(s.medida, s.qtd)}{emGramas ? '' : ` (${n0(s.gramas)} g)`}
-          {!s.mesmaFamilia && <span className="text-muted/70"> · {s.alimento.categoria}</span>}
+          {!s.mesmaFamilia && <span className="text-muted/80"> · {s.alimento.categoria}</span>}
         </p>
       </div>
       <div className="text-right shrink-0">

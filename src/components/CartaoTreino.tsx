@@ -70,7 +70,7 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
         <div className="flex items-end gap-4">
           <div className="grid gap-[3px] shrink-0" style={{ gridTemplateColumns: 'repeat(7, 18px)' }}>
             {INICIAIS.map((l, i) => (
-              <span key={i} className="text-[9px] text-muted/70 text-center leading-none pb-0.5">{l}</span>
+              <span key={i} className="text-[9px] text-muted/80 text-center leading-none pb-0.5">{l}</span>
             ))}
             {grade.flat().map(d => (
               <div key={d.dia} title={d.dia}
@@ -117,7 +117,7 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
         <p className="text-[12px] text-muted">Nenhum treino nas últimas semanas.</p>
       )}
 
-      {atualizado && <p className="text-[10.5px] text-muted/70 mt-3">Atualizado {atualizado}</p>}
+      {atualizado && <p className="text-[10.5px] text-muted/80 mt-3">Atualizado {atualizado}</p>}
     </Card>
   )
 }

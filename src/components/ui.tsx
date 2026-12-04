@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { clamp } from '../lib/format'
 import { Icone } from './Icone'
+import { useSobreposicao } from './useSobreposicao'
 
 /* ------------------------------------------------------------------ */
 /* CARD / SECAO                                                        */
@@ -112,7 +113,7 @@ export function Campo({ label, hint, children }: { label: string; hint?: string;
     <label className="block mb-3.5" onClick={aoClicarNoRotulo}>
       <span className="block text-[12px] font-medium text-muted mb-1.5">{label}</span>
       {children}
-      {hint && <span className="block text-[11px] text-muted/70 mt-1.5">{hint}</span>}
+      {hint && <span className="block text-[11px] text-muted/80 mt-1.5">{hint}</span>}
     </label>
   )
 }
@@ -121,7 +122,7 @@ export function Campo({ label, hint, children }: { label: string; hint?: string;
 // pagina inteira ao tocar no campo - e nao desfaz quando sai dele
 const inputBase =
   'w-full h-11 px-3.5 rounded-xl bg-bg-soft border border-line text-txt text-base ' +
-  'outline-none focus:border-accent/60 transition-colors placeholder:text-muted/50'
+  'outline-none focus:border-accent/60 transition-colors placeholder:text-muted/75'
 
 export function Input(props: React.ComponentProps<'input'>) {
   const { className = '', ...rest } = props
@@ -218,6 +219,8 @@ if (typeof document !== 'undefined') {
  * volta pra quem abriu. No toque nada disso aparece - so o teclado ve.
  */
 function useDialogo(aberto: boolean, painel: React.RefObject<HTMLElement | null>, aoEsc: () => void) {
+  // Voltar do celular fecha o dialogo (e o que vem de volta serve pra Confirmar)
+  const voltar = useSobreposicao(aberto, aoEsc)
   // ref e nao dependencia: quem usa passa `() => setX(null)` novo a cada
   // render, e o efeito rodando de novo a cada render perderia quem abriu
   const esc = useRef(aoEsc)
@@ -252,6 +255,7 @@ function useDialogo(aberto: boolean, painel: React.RefObject<HTMLElement | null>
       if (antes?.isConnected) antes.focus({ preventScroll: true })
     }
   }, [aberto, painel])
+  return voltar
 }
 
 export function Sheet({ aberto, fechar, titulo, children, alto }: {
@@ -410,7 +414,7 @@ export function Confirmar({
   const [rodando, setRodando] = useState(false)
   const idTitulo = useId()
   const idTexto = useId()
-  useDialogo(aberto, painel, () => { if (!trava.current) onNao() })
+  const voltar = useDialogo(aberto, painel, () => { if (!trava.current) onNao() })
 
   if (!aberto) return null
 
@@ -418,7 +422,16 @@ export function Confirmar({
     if (trava.current) return
     trava.current = true
     setRodando(true)
-    try { await onSim() } finally { trava.current = false; setRodando(false) }
+    try {
+      // quem confirma costuma navegar (apagou a pagina onde esta): com a entrada do
+      // dialogo ainda no historico, um replace deixaria a pagina apagada embaixo
+      await voltar.liberar()
+      await onSim()
+    } finally {
+      trava.current = false
+      setRodando(false)
+      voltar.retomar()
+    }
   }
 
   return (

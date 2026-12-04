@@ -35,7 +35,8 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             <li>Sem conta, <b>nada sai do seu aparelho</b>. O app funciona inteiro assim.</li>
             <li>Com conta, guardamos seu e-mail e um <b>backup dos seus dados</b> (inclusive de saúde, se você preencher) para você usar em mais de um aparelho.</li>
             <li>Não há anúncios, rastreadores nem análise de uso. <b>Não vendemos nem compartilhamos</b> seus dados para marketing.</li>
-            <li>Se você usar <b>Amigos</b>, quem você adicionou vê só um <b>resumo de treino</b> seu. Nunca dieta, peso, medidas, glicemia ou e-mail.</li>
+            <li>Se você usar o <b>Social</b>, quem você adicionou vê um <b>resumo de treino</b> seu, se você está online e, se você deixar, o treino em andamento. Nunca dieta, peso, medidas, glicemia ou e-mail. Tudo isso dá para desligar em Configurações &gt; Privacidade no social.</li>
+            <li>As <b>mensagens</b> não têm criptografia de ponta a ponta e são apagadas depois de 180 dias.</li>
             <li>Se você entrar na <b>equipe de um treinador</b>, ele vê seus treinos e, <b>só se você ligar</b>, suas medidas e sua dieta. Glicemia e dados de saúde nunca.</li>
             <li>Você pode baixar tudo (em Configurações &gt; Seus dados) e <b>excluir a conta</b> (em Conta e segurança) quando quiser.</li>
           </ul>
@@ -83,10 +84,26 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             <li>
               <b>Amigos</b>, se você criar um código de convite ou adicionar alguém: o código, quem
               são seus amigos e o seu <b>cartão</b>, um resumo montado pelo app com nome, a
-              miniatura da sua foto (se houver), XP,
+              miniatura da sua foto (se houver e se você deixar), XP,
               sequência de dias, dias em que você treinou nas últimas 5 semanas, os últimos 5
               treinos (nome, data, séries, volume e duração), quantos treinos e recordes você tem
               e suas 3 maiores cargas. O cartão só fica guardado enquanto você tiver código ou amigo.
+            </li>
+            <li>
+              <b>Presença e treino ao vivo</b>, para os seus amigos: se você está online ou
+              treinando, quando foi visto pela última vez e, durante o treino, uma &quot;foto do
+              momento&quot; com o nome da rotina, os exercícios, as cargas e as repetições. Isso fica
+              na <b>memória do servidor</b> e some em poucos minutos sem sinal do aparelho; só o
+              &quot;visto por último&quot; é guardado no banco. Nada de dieta, peso, medidas, glicemia, saúde ou
+              e-mail. Você desliga o online, o ao vivo e a foto em Configurações &gt; Privacidade no social.
+            </li>
+            <li>
+              <b>Mensagens</b> entre amigos e entre treinador e aluno: o texto, reações, convites
+              para treinar e treinos compartilhados. Ficam no banco <b>sem criptografia de ponta a
+              ponta</b> (quem administra o banco tecnicamente poderia lê-las, e esse acesso é
+              restrito) e são apagadas <b>depois de 180 dias</b>, quando a amizade é desfeita ou
+              quando uma das contas é excluída. O aviso no celular leva o começo do texto e viaja
+              criptografado até o aparelho; o serviço de notificação do navegador não vê o conteúdo.
             </li>
             <li>
               <b>Equipe</b>, se você criar uma ou entrar numa: o nome da equipe e do treinador, o
@@ -167,10 +184,11 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
 
         <Secao n={7} titulo="Por quanto tempo guardamos">
           <p>
-            Enquanto a conta existir. Ao <b>excluir a conta</b> (Perfil &gt; Sua conta e sincronização &gt;
+            Enquanto a conta existir. Ao <b>excluir a conta</b> (menu da sua foto &gt; Conta e segurança &gt;
             Excluir minha conta), apagamos na hora a conta, o backup, as sessões, as inscrições de
-            notificação, o código de convite, as amizades, o cartão, a sua equipe (se você é
-            treinador), o vínculo com o seu treinador e os envios pendentes. As sessões também vencem sozinhas em 90 dias. Os dados que estão no seu
+            notificação, o código de convite, as amizades, o cartão, as mensagens, a sua equipe (se você é
+            treinador), o vínculo com o seu treinador e os envios pendentes. As mensagens também
+            somem sozinhas depois de 180 dias, e a presença some em minutos. As sessões também vencem sozinhas em 90 dias. Os dados que estão no seu
             aparelho continuam nele até você apagá-los.
           </p>
         </Secao>

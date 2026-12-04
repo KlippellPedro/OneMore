@@ -331,7 +331,7 @@ export default function Treinos() {
                         )}
                       </>
                     ) : (
-                      <span className="text-[13px] text-muted/60 mt-2">Descanso</span>
+                      <span className="text-[13px] text-muted/80 mt-2">Descanso</span>
                     )}
                   </div>
                 )
@@ -369,7 +369,7 @@ export default function Treinos() {
                       )}
                     </>
                   ) : (
-                    <span className="flex-1 text-[13px] text-muted/60">Descanso</span>
+                    <span className="flex-1 text-[13px] text-muted/80">Descanso</span>
                   )}
                 </div>
               )
@@ -565,7 +565,7 @@ export default function Treinos() {
             onClick={async () => { await atribuirDia(diaAberto!, null); setDiaAberto(null) }}
             className="w-full p-3 rounded-xl border border-line bg-surface text-left">
             <p className="text-[14px] font-semibold text-muted">Descanso</p>
-            <p className="text-[11.5px] text-muted/70">Nenhum treino nesse dia</p>
+            <p className="text-[11.5px] text-muted/80">Nenhum treino nesse dia</p>
           </button>
         </div>
       </Sheet>

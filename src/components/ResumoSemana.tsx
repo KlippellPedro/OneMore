@@ -60,7 +60,7 @@ export function ResumoSemana({ sessoes, eventos, hoje, nivel }: {
                 {it.dias && <span className="text-[11px] font-semibold text-muted">/{r.dias} dias</span>}
               </p>
               <p className={`text-[10.5px] font-semibold tabular-nums ${
-                dif > 0 ? 'text-good' : dif < 0 ? 'text-warn' : 'text-muted/70'
+                dif > 0 ? 'text-good' : dif < 0 ? 'text-warn' : 'text-muted/80'
               }`}>
                 {it.atual === 0 && it.antes === 0 ? '-'
                   : dif === 0 ? 'igual'

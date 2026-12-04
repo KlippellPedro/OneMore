@@ -383,3 +383,13 @@ body.teclado-aberto [data-barra-inferior] { display: none; }
   .acima-das-abas { bottom: 0; }
 }
 body.teclado-aberto .acima-das-abas { bottom: 0; }
+
+/*
+ * Troca de aba (lib/transicao.ts): a pagina esmaece rapido e as barras fixas
+ * (abas de baixo e lateral) ficam paradas por cima, com nome proprio na
+ * transicao. Sem suporte do navegador, ou com "menos movimento", nada disso roda.
+ */
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: .14s;
+  animation-timing-function: ease-out;
+}

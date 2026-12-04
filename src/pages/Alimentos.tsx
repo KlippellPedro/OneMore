@@ -303,7 +303,7 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
           </div>
         ))}
         {medidas.length === 0 && (
-          <p className="text-[12px] text-muted/70 text-center py-3">Nenhuma medida cadastrada.</p>
+          <p className="text-[12px] text-muted/80 text-center py-3">Nenhuma medida cadastrada.</p>
         )}
       </div>
 

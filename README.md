@@ -62,9 +62,9 @@ produção. Suba o Postgres descartável acima e o `npm run servidor:local` ante
 
 O app é um PWA. Depois de publicado (ou rodando com `--host`):
 
-- **Android/Chrome**: botão **Instalar** no Perfil (ou menu ⋮ → *Instalar app*)
-- **iPhone/Safari**: botão compartilhar → *Adicionar à Tela de Início* — o Perfil mostra
-  o passo a passo
+- **Android/Chrome**: botão **Instalar** em Configurações (ou menu ⋮ → *Instalar app*)
+- **iPhone/Safari**: botão compartilhar → *Adicionar à Tela de Início* — o app mostra
+  o passo a passo em Configurações
 
 Instalado, ele abre em tela cheia, sem barra de navegador, funciona sem internet e
 recebe os lembretes com ele fechado (no iPhone, só instalado). No Android, segurar o
@@ -105,7 +105,7 @@ dedo no ícone mostra atalhos: **Beber água (+250 ml)**, **Treinos** e **Dieta 
 - **Semanas salvas**: guarda a semana inteira — treinos, exercícios, séries e o dia de
   cada um — e restaura com um toque. Vai pra nuvem com a conta e sai em **arquivo**
   (`onemore-semana-*.json`), a cópia que sobrevive até a perder o celular. Abrir arquivo
-  aceita também o backup completo do Perfil, tirando dele só o treino. Antes de aplicar
+  aceita também o backup completo (Configurações → Seus dados), tirando dele só o treino. Antes de aplicar
   um programa por cima ou de restaurar outra semana, o app tira uma cópia automática
   (ficam as 5 mais novas), então dá pra desfazer
 - **Player de treino**: marca série por série, cronômetro de descanso automático
@@ -197,7 +197,7 @@ não é "mais um macro":
   em vez de concentrar tudo no almoço) — dose previsível vale mais do que otimizar timing
 - **Registro de glicemia** com contexto (jejum, pré-treino, pós-treino, hipo…), insulina
   aplicada e carboidrato da refeição, com histórico, gráfico e quanto ficou na faixa
-- Liga e desliga em **Perfil → Saúde**
+- Liga e desliga em **Configurações → Saúde**
 
 O app **não** calcula dose de insulina, razão carbo/insulina nem fator de correção, e
 não avalia se um valor está bom ou ruim. Ele anota e mostra. Dose é com o
@@ -228,7 +228,7 @@ antes de começar, porque superávit calórico muda a necessidade de insulina.
 - Histórico completo de treinos
 
 ### Aparência
-Em **Perfil → Aparência**:
+Em **Configurações → Aparência**:
 
 - **Cor do tema**, em três modos:
   - **Fixa** — uma cor só, das 12 da paleta ou qualquer outra pelo seletor do celular
@@ -243,13 +243,65 @@ mudam juntos, com a mesma luminosidade do roxo original — então o contraste n
 de uma cor pra outra, e o roxo padrão continua idêntico. O tema fica no perfil, então
 vai junto pros outros aparelhos da conta.
 
+### Social
+
+A quinta aba. Tudo aqui exige conta, e só funciona entre pessoas que se ligaram por um
+**código de convite** (ou pelo link `#/social/adicionar?convite=…`).
+
+- **Hub** — ranking da semana entre você e os amigos (treinos, XP, sequência) e a
+  atividade recente. A conta sem amigos vê um convite pra adicionar, nunca uma tela
+  vazia.
+- **Adicionar amigo** — por código ou link; o código dá pra trocar ou desligar.
+- **Perfil do amigo** — o **cartão**: nome, foto (miniatura), XP, sequência, dias que
+  treinou, últimos treinos e maiores cargas. Dieta, peso, medidas, glicemia, saúde e
+  e-mail **nunca** saem (o servidor descarta qualquer campo fora da lista).
+- **Treino ao vivo** — "Online" / "Treinando Pernas · 23 min · 8/18". Quem está
+  treinando publica uma foto do momento (rotina, exercícios, cargas, repetições) que só
+  os amigos leem, e o amigo acompanha em tempo quase real. Dá pra desligar em
+  **Configurações → Privacidade no social**. A presença mora na memória do servidor; só
+  o "visto por último" vai pro banco (no máximo a cada 5 minutos).
+- **Conversas** — entre amigos e entre treinador e aluno: texto (até 1000 caracteres),
+  reação com emoji a um treino, "Bora treinar?" (uma por amigo por hora) e treino
+  compartilhado. **Sem criptografia de ponta a ponta**: ficam no banco, em texto, por
+  até **180 dias** (ou até desfazer a amizade / excluir a conta) — a política de
+  privacidade diz isso.
+- **Sino** (`#/notificacoes`) — mensagens não lidas e treinos/dietas que mandaram pra
+  você. Com o app fechado, o push avisa de mensagem nova.
+- **Equipe** — o treinador cria uma equipe e passa o código; o aluno entra e escolhe o
+  que libera (treinos sempre; **medidas** e **dieta** só se ligar; glicemia nunca). O
+  treinador lê direto do backup do aluno, sem escrever nada: o treino e a dieta que ele
+  monta chegam como **envio**, e o aluno decide quando usar.
+
+O "pulso" (`lib/pulso.ts`) é uma requisição só a cada 20 s (10 s com o Social aberto)
+que avisa que você está online e traz de volta presença, versões dos cartões, envios e
+mensagens que esperam. **Com o app em segundo plano não há consulta nenhuma**; erro de
+rede é engolido e nunca atrapalha o treino.
+
+### Navegação, conta e configurações
+
+- **Cinco abas** — Início, Treino, Dieta, Progresso e Social. No celular são uma barra
+  flutuante (pílula) com a cor da seção na aba acesa; no PC, uma barra lateral que
+  também mostra Exercícios, Programas e Alimentos. Trocar de aba tem um esmaecer curto
+  (`lib/transicao.ts`, só onde o navegador suporta e sem "menos movimento").
+- **Avatar do topo** — abre o menu da conta: perfil, social, equipe, **Conta e
+  segurança**, **Configurações**, lembretes, entrar/sair.
+- **Perfil** — quem você é (nome, foto, nível, rank).
+- **Conta e segurança** (`#/conta`) — e-mail e como a conta entra (senha e/ou Google),
+  sincronização, trocar/criar senha, conectar/desconectar o Google, sair dos outros
+  aparelhos, sair, excluir a conta.
+- **Configurações** — Aparência, Lembretes, Metas de dieta, Saúde, Privacidade no
+  social, **Seus dados** (exportar, importar, apagar), política de privacidade e Sobre
+  (versão e créditos).
+- **Voltar do celular** fecha a janela ou o menu aberto em vez de sair da tela
+  (`components/useSobreposicao.ts` + `lib/pilhaVoltar.ts`).
+
 ---
 
 ## Conta e sincronização
 
 O app funciona 100% offline. A conta serve pra ter backup e usar o mesmo perfil no
-celular e no PC. Em **Perfil → Sua conta e sincronização** você cria a conta com
-e-mail e senha e toca em **Sincronizar agora**. Não há nada pra configurar: a API vem
+celular e no PC. Em **Conta e segurança** (menu do avatar) você cria a conta com
+Google ou com e-mail e senha e toca em **Sincronizar agora**. Não há nada pra configurar: a API vem
 junto com o site.
 
 Como funciona por dentro: a senha é guardada com `scrypt` (nunca em texto puro), a
@@ -376,7 +428,7 @@ sincronização daquele aparelho para sempre, calado.
 
 Erro de rede no caminho automático é engolido de propósito — quem está treinando não
 precisa de um alerta na cara —, mas a última falha fica registrada e aparece em
-**Perfil → Sua conta**, embaixo de "Última vez".
+**Conta e segurança**, embaixo de "Última vez".
 
 **Aparelho compartilhado.** O app lembra de qual conta são os dados do aparelho, mesmo
 depois de sair dela. Se outra conta entrar ali, nada sincroniza até a pessoa escolher:
@@ -386,7 +438,7 @@ isso, entrar no celular de outra pessoa levava os treinos, a dieta, o peso e a g
 dela pra sua conta. Sair da conta sincroniza antes, pra não deixar a última mudança só
 no aparelho.
 
-Sem nuvem, **Perfil → Baixar backup** gera um JSON com tudo, e **Restaurar backup**
+Sem nuvem, **Configurações → Seus dados** gera um JSON com tudo, e **Restaurar backup**
 traz de volta. A linha do backup mostra quando foi o último arquivo baixado naquele
 aparelho ("há 12 dias", "você ainda não baixou nenhum").
 
@@ -427,6 +479,20 @@ site. Pra rodar local noutra porta existe o `npm run servidor:local`.
 O app precisa de **Rede Privada (VLAN)** ligada em Configurações — o Postgres da
 Discloud não é exposto à internet e só aceita conexão de apps do mesmo cluster.
 
+**Variáveis do painel (Discloud → Variáveis).** Só `DATABASE_URL` e `PRODUCAO=1` são
+obrigatórias; o resto liga recursos:
+
+| Variável | Pra quê |
+|---|---|
+| `DATABASE_URL`, `PRODUCAO=1` | banco e modo produção (cookie `Secure`, HSTS, sem atalhos de teste) |
+| `URL_PUBLICA` | `https://seu-dominio`, sem barra no fim. **Obrigatória** pro Google e pros e-mails: é dela que saem o retorno do Google e o botão do e-mail |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ligam o "Continuar com o Google" (ver *Entrar com o Google*) |
+| `RESEND_API_KEY` **ou** `SMTP_*`, e `EMAIL_REMETENTE` | enviam o e-mail de redefinir senha (ver *Esqueci a senha*) |
+| `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO` | opcionais: fixam as chaves do push |
+
+Sem o Google e sem e-mail o app funciona inteiro; só some o botão do Google e o
+*Esqueci a senha* responde "serviço indisponível".
+
 As tabelas são criadas sozinhas na primeira subida (`create table if not exists`),
 então não há passo manual de migração.
 
@@ -461,16 +527,36 @@ src/
     acoes.ts            iniciar/concluir treino, registrar comida, água, peso, glicemia
     gerarPlano.ts       monta o cardápio a partir das metas
     nutricao.ts         macros, TMB, sugestão de metas
-    sync.ts             backup JSON + cliente da API de conta/nuvem
+    sync.ts             backup JSON + cliente da API de conta/nuvem (fusão registro a registro)
+    google.ts           cliente do login com Google (googleRetorno.ts = a parte pura, testada)
+    linkSenha.ts        o link de redefinir senha que chega por e-mail
+    pulso.ts            o "pulso": presença, versões dos cartões, mensagens (20 s, só com o app na tela)
+    cartao.ts, ranking.ts, aoVivo.ts, conversa.ts   o social: cartão do amigo, ranking, treino ao vivo, conversas
+    amigos.ts, equipe.ts, envios.ts, mensagens.ts   clientes da API social
     lembretes.ts        agenda de lembretes, disparo com o app aberto, agenda do push
     push.ts             inscrição deste aparelho no Web Push do servidor
+    pilhaVoltar.ts      regra do Voltar do celular com janela aberta (a parte pura)
+    transicao.ts        esmaecer ao trocar de aba (View Transitions)
+    layout.ts           quais telas têm abas/barra lateral e a que aba cada uma pertence
     instalar.ts         botão "Instalar o app" (Android) e detecção de iPhone
     tema.ts             paleta de cor do tema, calculada de uma cor só (OKLCH)
     format.ts           formatação pt-BR
   components/           UI compartilhada, gráficos SVG, seletores
+    ui.tsx              Card, Btn, Campo, Sheet, Confirmar... (diálogos com foco preso e Esc)
+    Menu.tsx, ListaItem.tsx, Avatar.tsx, Esqueleto.tsx, Navegacao.tsx   o design system novo
+    BotaoGoogle.tsx, VoltaDoGoogle.tsx   o login com Google
+    useSobreposicao.ts  Voltar do celular fecha a janela aberta
     Icone.tsx           todos os ícones do app, em SVG de traço (sem emoji)
   pages/                uma tela por arquivo
-  state/                hooks do Dexie + store de feedback (toast/level up)
+  state/                hooks do Dexie, conta, social, presença, feedback (toast/level up)
+servidor/               a API (Node puro, sem framework) + testes
+  api.js                a tabela de rotas e o que cada uma faz
+  auth.js, banco.js     contas, sessões, redefinição de senha; esquema do Postgres
+  google.js             OAuth 2.0 + OpenID Connect com PKCE (google-falso.mjs = um Google de mentira pros testes)
+  amigos.js, social.js, mensagens.js, equipe.js   cartões, presença/ao vivo, conversas, equipe e envios
+  correio.js, smtp.js, modelos-email.js           envio de e-mail (Resend ou SMTP) e os modelos
+  push.js, seguranca.js, env.js                   Web Push, cabeçalhos HTTP, leitura do .env
+  api.e2e.mjs           teste de ponta a ponta contra um servidor e Postgres de teste (npm run test:api)
 ```
 
 Toda concessão de XP passa por `darXP()` em `lib/xp.ts` — é o único lugar que mexe no
@@ -496,7 +582,7 @@ As figuras de execução são de **Bryl Lim**
 Ficam em `public/exercicios/<slug>-1.svg` e `-2.svg`, otimizadas com
 `svgo --precision=0` (de ~20 KB para ~5 KB cada, sem perda visível). Exercícios que
 compartilham o mesmo movimento apontam pro mesmo arquivo, então nada duplica.
-O crédito aparece no rodapé de **Perfil → Exercícios** — a licença exige.
+O crédito aparece em **Configurações → Sobre o OneMore** — a licença exige.
 
 ### Adicionar exercícios ou alimentos ao catálogo
 Edita `seedExercicios.ts` / `seedAlimentos.ts` e sobe o `VERSAO_SEED` em `seed.ts`.

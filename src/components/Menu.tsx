@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Icone } from './Icone'
 import { Badge } from './Badge'
+import { useSobreposicao } from './useSobreposicao'
 
 type Lado = 'baixo-direita' | 'cima-esquerda'
 
@@ -38,6 +39,8 @@ export function Menu({ aberto, onFechar, ancora, lado = 'baixo-direita', rotulo,
   const painel = useRef<HTMLDivElement>(null)
   const fechar = useRef(onFechar)
   useEffect(() => { fechar.current = onFechar })
+  // Voltar do celular fecha o menu
+  useSobreposicao(aberto, onFechar)
 
   // posicao no momento de abrir. Se a janela mudar de tamanho com o menu aberto
   // ele fecha (abaixo) em vez de ficar solto no lugar errado.
