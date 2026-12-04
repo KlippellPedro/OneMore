@@ -11,6 +11,7 @@ import { pacoteDeTreino } from '../lib/pacotes'
 import { useUI, vibrar } from '../state/ui'
 import { diaCurto, pl } from '../lib/format'
 import type { Rotina, SemanaSalva } from '../db/types'
+import { useGestos } from '../lib/ponteiro'
 
 /** Semana comecando na segunda, igual a tela de Treino. */
 const SEMANA = [1, 2, 3, 4, 5, 6, 0]
@@ -28,6 +29,7 @@ const nomePadrao = () => `Semana de ${new Date().toLocaleDateString('pt-BR', { d
  * sobrevive ate a perder o celular.
  */
 export function SemanasSalvas({ rotinas }: { rotinas: Rotina[] }) {
+  const g = useGestos()
   const { toast } = useUI()
   const semanas = useSemanas()
   const arquivo = useRef<HTMLInputElement>(null)
@@ -101,7 +103,7 @@ export function SemanasSalvas({ rotinas }: { rotinas: Rotina[] }) {
           <p className="px-4 py-4 text-[12.5px] text-muted leading-relaxed border-b border-line/40">
             Salve a semana do jeito que está - os treinos, os exercícios de cada um, as
             séries e os dias. Se você apagar algo sem querer ou aplicar um programa por
-            cima, ela volta com um toque.
+            cima, ela volta com um {g.toque}.
           </p>
         ) : (
           semanas.map(s => {

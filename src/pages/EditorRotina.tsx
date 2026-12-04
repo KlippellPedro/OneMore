@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
@@ -13,6 +13,9 @@ import { useUI, vibrar } from '../state/ui'
 import { diaCurto, tempo, pl } from '../lib/format'
 import { Icone } from '../components/Icone'
 import { duracaoEstimada } from '../lib/treino'
+import { useTelaLarga } from '../lib/telaLarga'
+import { useMouse, gestosDe } from '../lib/ponteiro'
+import { atalhoDoEditor, ONDE_O_TECLADO_NAO_E_ATALHO } from '../lib/atalhos'
 import type { Exercicio, GrupoMuscular, ItemRotina } from '../db/types'
 
 const CORES = ['#c96a4a', '#5a8cbf', '#4fa385', '#c9a049', '#9b7fc7', '#c25f70', '#4f9aad', '#8ba055']
@@ -42,6 +45,11 @@ export default function EditorRotina() {
   const rotina = useLiveQuery(() => db.rotinas.get(id).then(r => r ?? null), [id])
   const mapaEx = useMapaExercicios()
   const ativas = useRotinas()
+  // no PC a ficha do exercicio e um painel fixo ao lado da lista; no celular, uma janela
+  const larga = useTelaLarga()
+  // quem usa mouse tem atalhos de teclado no editor (e a legenda deles) e le "clique", nao "toque"
+  const mouse = useMouse()
+  const g = gestosDe(mouse)
 
   const [seletor, setSeletor] = useState(false)
   const [editando, setEditando] = useState<number | null>(null)
@@ -62,6 +70,15 @@ export default function EditorRotina() {
     soltar: () => void
     cancelar: () => void
   }>({ mover: () => {}, soltar: () => {}, cancelar: () => {} })
+
+  // O painel entrega aqui o que sabe gravar: o que foi mexido e ainda espera os 600ms do autosave.
+  const gravarPendente = useRef<() => void>(() => {})
+  // O teclado e escutado uma vez; quem decide o que a tecla faz le o render de agora por esta ref.
+  const aoTeclar = useRef<(e: KeyboardEvent) => void>(() => {})
+  // Subiu/desceu pelo teclado: a selecao so acompanha o exercicio quando a lista gravada ja mostra a ordem nova.
+  const seguir = useRef<{ id: string; indice: number } | null>(null)
+  // Escolheu pelo teclado: a lista rola ate o exercicio escolhido aparecer inteiro.
+  const rolarPara = useRef<string | null>(null)
 
   // rascunho do cabecalho (nome/cor/dias)
   const [nome, setNome] = useState('')
@@ -100,6 +117,44 @@ export default function EditorRotina() {
     }
   }, [arrastoId])
 
+  useEffect(() => {
+    if (!larga) return
+    const ouvir = (e: KeyboardEvent) => aoTeclar.current(e)
+    window.addEventListener('keydown', ouvir)
+    return () => window.removeEventListener('keydown', ouvir)
+  }, [larga])
+
+  // Layout effect: entre a lista nova chegar e a selecao acompanhar nao pode caber um render, senao
+  // uma tecla repetida (Alt+seta segurada) moveria o vizinho em vez do exercicio escolhido.
+  useLayoutEffect(() => {
+    const alvo = seguir.current
+    if (!alvo || !rotina) return
+    const k = rotina.itens.findIndex(i => i.exercicioId === alvo.id)
+    if (k === -1) seguir.current = null
+    else if (k === alvo.indice) { seguir.current = null; setEditando(k) }
+  }, [rotina?.itens])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // o treino e comprido: o exercicio escolhido pelo teclado tem que estar na tela
+  useEffect(() => {
+    const alvo = rolarPara.current
+    if (!alvo) return
+    const k = ordem.findIndex(i => i.exercicioId === alvo)
+    if (k === -1) { rolarPara.current = null; return }
+    if (k !== editando) return   // a lista ainda esta na ordem velha: roda de novo quando chegar a nova
+    rolarPara.current = null
+    cardRefs.current[alvo]?.scrollIntoView({ block: 'nearest' })
+  }, [editando, ordem])
+
+  // sem isso o painel abriria vazio. Fora do PC a ficha so abre por toque.
+  const qtdItens = rotina?.itens.length ?? 0
+  useEffect(() => { if (!larga) setEditando(null) }, [larga])
+  useEffect(() => {
+    if (!larga) return
+    // a lista encolheu por baixo (sincronizou de outro aparelho): nao fica apontando pro nada
+    if (editando != null && editando >= qtdItens) setEditando(null)
+    else if (editando == null && !troca && qtdItens > 0) setEditando(0)
+  }, [larga, editando, troca, qtdItens])
+
   if (rotina === undefined) {
     return <div className="p-10 text-center text-muted text-sm">Carregando...</div>
   }
@@ -116,6 +171,32 @@ export default function EditorRotina() {
 
   const salvarItens = (itens: ItemRotina[]) =>
     db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+
+  /**
+   * Grava UM exercicio, achado pelo id (nao pela posicao) em cima do que esta
+   * gravado agora. E o que o painel usa: ele grava sozinho, e uma gravacao
+   * atrasada com a posicao velha cairia no exercicio errado - ou apagaria uma
+   * troca de ordem feita no meio. Na transacao, nenhuma das duas se atropela.
+   */
+  const gravarItem = (novo: ItemRotina) => db.transaction('rw', db.rotinas, async () => {
+    const atual = await db.rotinas.get(id)
+    const k = atual?.itens.findIndex(i => i.exercicioId === novo.exercicioId) ?? -1
+    if (!atual || k === -1) return
+    const itens = [...atual.itens]
+    itens[k] = novo
+    await db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+  })
+
+  /** Nova ordem por id, sobre o que esta gravado - assim nao pisa numa edicao que acabou de chegar. */
+  const gravarOrdem = (ids: string[]) => db.transaction('rw', db.rotinas, async () => {
+    const atual = await db.rotinas.get(id)
+    if (!atual) return
+    const porId = new Map(atual.itens.map(i => [i.exercicioId, i]))
+    const itens = ids.flatMap(x => { const it = porId.get(x); porId.delete(x); return it ? [it] : [] })
+    // o que nao estava na lista do arrasto (chegou depois) vai pro fim, nunca some
+    itens.push(...porId.values())
+    await db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+  })
 
   async function salvarConfig() {
     if (!nome.trim()) return toast('O treino precisa de um nome', 'erro')
@@ -174,7 +255,12 @@ export default function EditorRotina() {
     dragInfo.current = null
     setArrastoId(null)
     setArrastoRect(null)
-    if (JSON.stringify(ordem) !== JSON.stringify(rotina!.itens)) salvarItens(ordem)
+    if (JSON.stringify(ordem.map(i => i.exercicioId)) !== JSON.stringify(rotina!.itens.map(i => i.exercicioId))) {
+      // a ficha aberta e do exercicio, nao da posicao: acompanha ele pro lugar novo
+      const aberto = editando != null ? rotina!.itens[editando]?.exercicioId : undefined
+      gravarOrdem(ordem.map(i => i.exercicioId))
+      if (aberto) setEditando(ordem.findIndex(i => i.exercicioId === aberto))
+    }
   }
 
   function cancelarArrasto() {
@@ -224,12 +310,96 @@ export default function EditorRotina() {
     setEditando(indice)
   }
 
+  /**
+   * Tira o exercicio e oferece o Desfazer. Serve ao botao (depois de confirmar) e
+   * ao Delete (direto: o Desfazer e a rede de seguranca). Tira por id, em cima do
+   * que esta gravado agora - nao do retrato do render.
+   */
+  async function tirarDoTreino(idx: number) {
+    const removido = rotina!.itens[idx]
+    if (!removido) return
+    const qtd = rotina!.itens.length
+    const fora = mapaEx.get(removido.exercicioId)?.nome
+    await db.transaction('rw', db.rotinas, async () => {
+      const atual = await db.rotinas.get(id)
+      if (!atual) return
+      await db.rotinas.update(id, {
+        itens: atual.itens.filter(i => i.exercicioId !== removido.exercicioId), atualizadoEm: Date.now(),
+      })
+    })
+    // o painel segue o exercicio aberto: se foi ele que saiu, fica no que ocupou o lugar dele; se era um antes, desce um
+    setEditando(e => {
+      if (e == null) return null
+      if (e === idx) return larga && qtd > 1 ? Math.min(idx, qtd - 2) : null
+      return e > idx ? e - 1 : e
+    })
+    toast(fora ? `${fora} saiu do treino` : 'Exercício removido', 'ok', undefined, {
+      rotulo: 'Desfazer',
+      // volta pro mesmo lugar, em cima do que estiver gravado agora - nao do retrato antigo
+      fazer: async () => {
+        const atual = await db.rotinas.get(id)
+        if (!atual || atual.itens.some(i => i.exercicioId === removido.exercicioId)) return
+        const itens = [...atual.itens]
+        itens.splice(Math.min(idx, itens.length), 0, removido)
+        await db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+      },
+    })
+  }
+
+  /** Alt+seta: troca o exercicio aberto de lugar com o vizinho, achado por id sobre o que esta gravado. */
+  async function moverPeloTeclado(delta: -1 | 1) {
+    const aberto = editando != null ? rotina!.itens[editando]?.exercicioId : undefined
+    if (!aberto) return
+    gravarPendente.current()   // o ajuste que ainda espera o autosave entra antes da troca de lugar
+    const novo = await db.transaction('rw', db.rotinas, async () => {
+      const atual = await db.rotinas.get(id)
+      const i = atual?.itens.findIndex(x => x.exercicioId === aberto) ?? -1
+      const j = i + delta
+      if (!atual || i === -1 || j < 0 || j >= atual.itens.length) return -1
+      const itens = [...atual.itens]
+      ;[itens[i], itens[j]] = [itens[j], itens[i]]
+      await db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+      return j
+    })
+    if (novo === -1) return
+    seguir.current = { id: aberto, indice: novo }
+    rolarPara.current = aberto
+    // se a lista gravada nunca chegar a mostrar essa ordem (mudou por baixo), larga de esperar
+    setTimeout(() => { if (seguir.current?.id === aberto) seguir.current = null }, 1500)
+  }
+
+  aoTeclar.current = (e: KeyboardEvent) => {
+    if (e.defaultPrevented) return
+    const acao = atalhoDoEditor(e)
+    if (!acao) return
+    // janela aberta ou campo de digitar: o teclado e deles
+    if (seletor || troca || config || apagarIdx != null) return
+    if (e.target instanceof Element && e.target.closest(ONDE_O_TECLADO_NAO_E_ATALHO)) return
+    const n = rotina.itens.length
+    if (acao === 'adicionar') { e.preventDefault(); setSeletor(true); return }
+    if (n === 0) return
+    e.preventDefault()
+    if (acao === 'escolher-cima' || acao === 'escolher-baixo') {
+      const cima = acao === 'escolher-cima'
+      const novo = editando == null ? (cima ? n - 1 : 0) : Math.min(n - 1, Math.max(0, editando + (cima ? -1 : 1)))
+      if (novo === editando) return
+      rolarPara.current = rotina.itens[novo].exercicioId
+      setEditando(novo)
+    } else if (acao === 'mover-cima' || acao === 'mover-baixo') {
+      moverPeloTeclado(acao === 'mover-cima' ? -1 : 1)
+    } else if (acao === 'tirar') {
+      if (editando != null) tirarDoTreino(editando)
+    }
+  }
+
   // dias que esta rotina vai tomar de outra - avisa antes, em vez de sumir com o treino do outro dia
   const tomados = dias.flatMap(d => {
     const dono = ativas.find(r => r.id !== id && r.dias?.includes(d))
     return dono ? [{ d, dono }] : []
   })
 
+  // `?? null`: o indice pode ter passado do fim se a lista encolheu por baixo
+  const itemAberto = editando != null ? rotina.itens[editando] ?? null : null
   const totalSeries = rotina.itens.reduce((t, i) => t + i.series, 0)
   const minutos = duracaoEstimada(rotina.itens)
   // series de cada musculo nesse treino - o que ele trabalha de fato, na ordem do que mais pesa
@@ -239,13 +409,54 @@ export default function EditorRotina() {
     return m
   }, new Map<GrupoMuscular, number>())].sort((a, b) => b[1] - a[1])
 
+  /** A ficha do exercicio aberto. Mesma ficha nos dois jeitos; so muda onde ela mora. */
+  const ficha = (painel: boolean) => (
+    <EditorItem
+      painel={painel}
+      indice={editando}
+      item={itemAberto}
+      nomeEx={itemAberto ? (mapaEx.get(itemAberto.exercicioId)?.nome ?? '') : ''}
+      grupoEx={itemAberto ? mapaEx.get(itemAberto.exercicioId)?.grupo : undefined}
+      fechar={() => setEditando(null)}
+      // no painel nada fecha: o exercicio fica selecionado e a ficha segue ao lado
+      remover={() => { const i = editando!; if (!painel) setEditando(null); setApagarIdx(i) }}
+      mover={async (delta, emEdicao) => {
+        // grava o que estava no formulario junto com a troca de lugar: a ficha
+        // e remontada no indice novo e perderia o que ainda nao foi salvo
+        const i = editando!
+        const j = i + delta
+        const itens = [...rotina.itens]
+        itens[i] = emEdicao
+        ;[itens[i], itens[j]] = [itens[j], itens[i]]
+        vibrar()
+        await salvarItens(itens)
+        setEditando(j)   // a ficha acompanha o exercicio que mudou de lugar
+      }}
+      podeSubir={editando != null && editando > 0}
+      podeDescer={editando != null && editando < rotina.itens.length - 1}
+      trocar={emEdicao => {
+        const i = editando!
+        setEditando(null)
+        setTroca({ indice: i, item: emEdicao, catalogo: false })
+      }}
+      gravar={gravarItem}
+      pendenteRef={gravarPendente}
+      salvar={async novo => {
+        const itens = [...rotina.itens]
+        itens[editando!] = novo
+        await salvarItens(itens)
+        setEditando(null)
+      }} />
+  )
+
   return (
     <div>
       <Cabecalho titulo={rotina.nome} voltarPara="/treinos"
         sub={`${pl(rotina.itens.length, 'exercício')} - ${pl(totalSeries, 'série')}`}
         acao={<Btn size="sm" onClick={() => setConfig(true)}>Ajustes</Btn>} />
 
-      <div className="px-4 pt-4">
+      <div className="px-4 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:gap-8 lg:items-start">
+      <div className="min-w-0">
         {rotina.descricao && (
           <p className="text-[13px] text-muted leading-relaxed mb-4 px-1">{rotina.descricao}</p>
         )}
@@ -273,6 +484,15 @@ export default function EditorRotina() {
               </div>
             )}
 
+            {mouse && larga && (
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-3 px-1 text-[11.5px] text-muted">
+                <span className="flex items-center gap-1"><Tecla><Icone nome="chevron-cima" tamanho={11} traco={2.6} /></Tecla><Tecla><Icone nome="chevron-baixo" tamanho={11} traco={2.6} /></Tecla><span className="ml-0.5">escolhe</span></span>
+                <span className="flex items-center gap-1"><Tecla>Alt</Tecla>+<Tecla><Icone nome="chevron-cima" tamanho={11} traco={2.6} /></Tecla><Tecla><Icone nome="chevron-baixo" tamanho={11} traco={2.6} /></Tecla><span className="ml-0.5">muda a ordem</span></span>
+                <span className="flex items-center gap-1"><Tecla>Del</Tecla><span className="ml-0.5">tira</span></span>
+                <span className="flex items-center gap-1"><Tecla>N</Tecla><span className="ml-0.5">adiciona</span></span>
+              </p>
+            )}
+
             <div className="space-y-2">
               {ordem.map((item, i) => {
                 const ex = mapaEx.get(item.exercicioId)
@@ -281,12 +501,15 @@ export default function EditorRotina() {
                   <div key={item.exercicioId}
                     ref={el => { cardRefs.current[item.exercicioId] = el }}
                     className={arrastando ? 'invisible' : ''}>
-                    <Card className="p-3">
+                    <Card className={`p-3 lg:hover:brightness-110 ${
+                      larga && editando === i ? 'outline outline-2 -outline-offset-2 outline-accent/80' : ''
+                    }`}>
                       <div className="flex items-start gap-3">
                         <span className="w-1 self-stretch rounded-full shrink-0 min-h-[44px]"
                           style={{ background: ex ? corGrupo(ex.grupo) : 'var(--color-muted)' }} />
 
-                        <button className="flex-1 min-w-0 text-left" onClick={() => setEditando(i)}>
+                        <button className="flex-1 min-w-0 text-left" onClick={() => setEditando(i)}
+                          aria-current={larga && editando === i ? 'true' : undefined}>
                           <p className="text-[14px] font-semibold leading-tight">
                             {ex?.nome ?? 'Exercício removido'}
                           </p>
@@ -360,6 +583,9 @@ export default function EditorRotina() {
         )}
       </div>
 
+      {larga && <aside className="lg:sticky lg:top-[72px]" aria-label="Ajustes do exercício">{ficha(true)}</aside>}
+      </div>
+
       {/* -------- adicionar exercicios (varios de uma vez) -------- */}
       <Seletor aberto={seletor} fechar={() => setSeletor(false)} titulo="Adicionar exercícios"
         jaEscolhidos={rotina.itens.map(i => i.exercicioId)}
@@ -370,42 +596,11 @@ export default function EditorRotina() {
           setSeletor(false)
           vibrar()
           toast(exs.length === 1 ? `${exs[0].nome} adicionado` : `${pl(exs.length, 'exercício')} adicionados`,
-            'ok', 'Toque em um pra ajustar séries, reps e carga')
+            'ok', `${g.Toque} em um pra ajustar séries, reps e carga`)
         }} />
 
-      {/* -------- editar item -------- */}
-      <EditorItem
-        indice={editando}
-        item={editando != null ? rotina.itens[editando] : null}
-        nomeEx={editando != null ? (mapaEx.get(rotina.itens[editando].exercicioId)?.nome ?? '') : ''}
-        grupoEx={editando != null ? mapaEx.get(rotina.itens[editando].exercicioId)?.grupo : undefined}
-        fechar={() => setEditando(null)}
-        remover={() => { const i = editando!; setEditando(null); setApagarIdx(i) }}
-        mover={async (delta, emEdicao) => {
-          // grava o que estava no formulario junto com a troca de lugar: a ficha
-          // e remontada no indice novo e perderia o que ainda nao foi salvo
-          const i = editando!
-          const j = i + delta
-          const itens = [...rotina.itens]
-          itens[i] = emEdicao
-          ;[itens[i], itens[j]] = [itens[j], itens[i]]
-          vibrar()
-          await salvarItens(itens)
-          setEditando(j)   // a ficha acompanha o exercicio que mudou de lugar
-        }}
-        podeSubir={editando != null && editando > 0}
-        podeDescer={editando != null && editando < rotina.itens.length - 1}
-        trocar={emEdicao => {
-          const i = editando!
-          setEditando(null)
-          setTroca({ indice: i, item: emEdicao, catalogo: false })
-        }}
-        salvar={async novo => {
-          const itens = [...rotina.itens]
-          itens[editando!] = novo
-          await salvarItens(itens)
-          setEditando(null)
-        }} />
+      {/* -------- editar item (celular: janela; PC: painel ao lado da lista) -------- */}
+      {!larga && ficha(false)}
 
       {/* -------- trocar o exercicio de uma posicao: variacoes primeiro, catalogo se nada servir -------- */}
       <TrocarExercicio exercicioId={troca && !troca.catalogo ? troca.item.exercicioId : null}
@@ -459,21 +654,8 @@ export default function EditorRotina() {
         onNao={() => setApagarIdx(null)}
         onSim={async () => {
           const idx = apagarIdx!
-          const removido = rotina.itens[idx]
-          const fora = mapaEx.get(removido?.exercicioId ?? '')?.nome
-          await salvarItens(rotina.itens.filter((_, i) => i !== idx))
+          await tirarDoTreino(idx)
           setApagarIdx(null)
-          toast(fora ? `${fora} saiu do treino` : 'Exercício removido', 'ok', undefined, removido && {
-            rotulo: 'Desfazer',
-            // volta pro mesmo lugar, em cima do que estiver gravado agora - nao do retrato antigo
-            fazer: async () => {
-              const atual = await db.rotinas.get(id)
-              if (!atual || atual.itens.some(i => i.exercicioId === removido.exercicioId)) return
-              const itens = [...atual.itens]
-              itens.splice(Math.min(idx, itens.length), 0, removido)
-              await db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
-            },
-          })
         }} />
     </div>
   )
@@ -490,14 +672,20 @@ const limpo = (i: ItemRotina) => JSON.stringify({
 })
 
 function EditorItem({
-  indice, item, nomeEx, grupoEx, fechar, salvar, remover, mover, trocar, podeSubir, podeDescer,
+  painel, indice, item, nomeEx, grupoEx, fechar, salvar, gravar, pendenteRef, remover, mover, trocar, podeSubir, podeDescer,
 }: {
+  /** No PC a ficha mora num painel ao lado da lista: nao fecha e grava sozinha. */
+  painel: boolean
   indice: number | null
   item: ItemRotina | null
   nomeEx: string
   grupoEx?: string
   fechar: () => void
   salvar: (i: ItemRotina) => void
+  /** Grava o exercicio (pelo id) sem fechar nada. So o painel usa. */
+  gravar: (i: ItemRotina) => void
+  /** Onde o painel deixa a funcao que grava o que ainda espera o autosave (pro teclado chamar antes de reordenar). */
+  pendenteRef?: MutableRefObject<() => void>
   remover: () => void
   mover: (delta: number, emEdicao: ItemRotina) => void
   /** Abre a troca do exercicio, levando o que esta no formulario. */
@@ -523,12 +711,63 @@ function EditorItem({
     () => (item ? ultimasSeries(item.exercicioId) : Promise.resolve([])), [item?.exercicioId],
   ) ?? []
 
-  if (indice == null || !item) return null
-
-  const doFormulario = (): ItemRotina => ({
-    ...item, series, repsAlvo: reps.trim() || '8-12',
+  const montar = (base: ItemRotina): ItemRotina => ({
+    ...base, series, repsAlvo: reps.trim() || '8-12',
     cargaAlvo: carga || undefined, descansoSeg: descanso, obs: obs.trim() || undefined,
   })
+
+  /*
+   * PAINEL: sem botao Salvar, entao tudo que se digita tem que chegar ao banco.
+   * Cada mudanca espera 600ms de calma e grava. E o que sobrou na espera e
+   * gravado na hora quando a pessoa clica em OUTRO exercicio, sai da tela ou
+   * fecha a aba - senao o gesto mais natural do PC (editar, clicar no proximo)
+   * perderia o ultimo ajuste. O que vai pro banco e sempre o ItemRotina inteiro
+   * do exercicio certo (`pendente` guarda o item, com o id dele), nunca "o que
+   * esta no formulario agora" - que ja pode ser o do exercicio seguinte.
+   */
+  const pendente = useRef<ItemRotina | null>(null)
+  const gravarRef = useRef(gravar)
+  useEffect(() => { gravarRef.current = gravar })
+
+  const descarregar = useRef(() => {
+    const p = pendente.current
+    if (!p) return
+    pendente.current = null
+    gravarRef.current(p)
+  }).current
+
+  useEffect(() => {
+    if (!painel || !item) return
+    const novo = montar(item)
+    if (limpo(novo) === limpo(item)) { pendente.current = null; return }
+    pendente.current = novo
+    const t = setTimeout(descarregar, 600)
+    return () => clearTimeout(t)
+  }, [series, reps, carga, descanso, obs])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // trocou de exercicio ou saiu da tela: grava o que ficou pendente (o cleanup roda antes do novo formulario carregar)
+  useEffect(() => () => descarregar(), [item?.exercicioId, descarregar])
+  useEffect(() => {
+    window.addEventListener('pagehide', descarregar)
+    return () => window.removeEventListener('pagehide', descarregar)
+  }, [descarregar])
+  useEffect(() => {
+    if (!pendenteRef) return
+    pendenteRef.current = descarregar
+    return () => { pendenteRef.current = () => {} }
+  }, [pendenteRef, descarregar])
+
+  if (indice == null || !item) {
+    return painel ? (
+      <div className="cartao rounded-2xl border border-line/70 p-6 text-center text-[13px] text-muted leading-relaxed">
+        Escolha um exercício da lista pra ajustar séries, repetições e carga.
+      </div>
+    ) : null
+  }
+
+  const doFormulario = (): ItemRotina => montar(item)
+  // o formulario ja vai inteiro junto com a mudanca: nao deixa o autosave gravar de novo por cima
+  const comFormulario = (fn: (i: ItemRotina) => void) => { pendente.current = null; fn(doFormulario()) }
 
   /**
    * Fechar (X, arrastar pra baixo, tocar fora) grava. Antes so o botao Salvar
@@ -541,15 +780,15 @@ function EditorItem({
     else fechar()
   }
 
-  return (
-    <Sheet aberto fechar={fecharGravando} titulo={nomeEx}>
+  const corpo = (
+    <>
       <div className="flex items-center gap-2 mb-4 -mt-1">
         {grupoEx && (
           <p className="flex-1 min-w-0 text-[11.5px] font-semibold" style={{ color: corGrupo(grupoEx as never) }}>
             {nomeGrupo(grupoEx as never)}
           </p>
         )}
-        <Btn size="sm" className="shrink-0 ml-auto" onClick={() => trocar(doFormulario())}>
+        <Btn size="sm" className="shrink-0 ml-auto" onClick={() => comFormulario(trocar)}>
           <Icone nome="trocar" tamanho={15} /> Trocar exercício
         </Btn>
       </div>
@@ -593,10 +832,10 @@ function EditorItem({
 
       <Campo label="Posição no treino">
         <div className="flex gap-2">
-          <Btn className="flex-1" disabled={!podeSubir} onClick={() => mover(-1, doFormulario())}>
+          <Btn className="flex-1" disabled={!podeSubir} onClick={() => comFormulario(f => mover(-1, f))}>
             <Icone nome="chevron-cima" tamanho={16} traco={2.2} /> Subir
           </Btn>
-          <Btn className="flex-1" disabled={!podeDescer} onClick={() => mover(1, doFormulario())}>
+          <Btn className="flex-1" disabled={!podeDescer} onClick={() => comFormulario(f => mover(1, f))}>
             <Icone nome="chevron-baixo" tamanho={16} traco={2.2} /> Descer
           </Btn>
         </div>
@@ -606,13 +845,36 @@ function EditorItem({
         <Input value={obs} onChange={e => setObs(e.target.value)} placeholder="Ex: pegada aberta, cadência 3-1-1" />
       </Campo>
 
-      <Btn variant="primary" size="lg" className="w-full mt-2" onClick={() => salvar(doFormulario())}>
-        Salvar
-      </Btn>
+      {painel ? (
+        <p className="text-[11.5px] text-muted mt-1 mb-3 text-center">As mudanças são salvas sozinhas.</p>
+      ) : (
+        <Btn variant="primary" size="lg" className="w-full mt-2" onClick={() => salvar(doFormulario())}>
+          Salvar
+        </Btn>
+      )}
 
       <Btn variant="danger" className="w-full mt-2" onClick={remover}>
         Tirar esse exercício do treino
       </Btn>
-    </Sheet>
+    </>
+  )
+
+  if (painel) {
+    return (
+      <div className="cartao rounded-2xl border border-line/70 p-5 max-h-[calc(100vh-96px)] overflow-y-auto">
+        <h2 className="text-base font-bold mb-3 truncate">{nomeEx}</h2>
+        {corpo}
+      </div>
+    )
+  }
+  return <Sheet aberto fechar={fecharGravando} titulo={nomeEx}>{corpo}</Sheet>
+}
+
+/** Uma tecla na legenda dos atalhos. */
+function Tecla({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-md border border-line/70 bg-surface-2 text-[10.5px] font-semibold text-txt/80 font-sans">
+      {children}
+    </kbd>
   )
 }

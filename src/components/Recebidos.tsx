@@ -12,6 +12,7 @@ import { lerPacoteTreino, lerPacoteDieta } from '../lib/pacotes'
 import { haQuanto } from '../lib/cartao'
 import { macrosDe, somaMacros, ZERO } from '../lib/nutricao'
 import { diaCurto, n0, pl } from '../lib/format'
+import { useGestos } from '../lib/ponteiro'
 
 /**
  * Treinos (ou dietas) que mandaram pra pessoa e ela ainda nao decidiu. Some
@@ -133,6 +134,7 @@ function DetalheTreino({ envio, ocupado, adicionar, guardar, usar, recusar }: {
   envio: Envio; ocupado: boolean
   adicionar: () => void; guardar: () => void; usar: () => void; recusar: () => void
 }) {
+  const g = useGestos()
   const mapa = useMapaExercicios()
   const lida = useMemo(() => {
     try { return lerPacoteTreino(envio.conteudo) } catch { return null }
@@ -179,7 +181,7 @@ function DetalheTreino({ envio, ocupado, adicionar, guardar, usar, recusar }: {
         <>
           <Btn variant="primary" size="lg" className="w-full mb-2" onClick={usar} disabled={ocupado}>Usar agora</Btn>
           <p className="text-[11.5px] text-muted leading-relaxed mb-3 px-1">
-            Vira a sua semana de treino. A semana de agora fica guardada em Semanas salvas e volta com um toque.
+            Vira a sua semana de treino. A semana de agora fica guardada em Semanas salvas e volta com um {g.toque}.
           </p>
         </>
       ) : (
@@ -203,6 +205,7 @@ function DetalheTreino({ envio, ocupado, adicionar, guardar, usar, recusar }: {
 function DetalheDieta({ envio, ocupado, usar, guardar, recusar }: {
   envio: Envio; ocupado: boolean; usar: () => void; guardar: () => void; recusar: () => void
 }) {
+  const g = useGestos()
   const mapa = useMapaAlimentos()
   const lida = useMemo(() => {
     try { return lerPacoteDieta(envio.conteudo) } catch { return null }
@@ -248,7 +251,7 @@ function DetalheDieta({ envio, ocupado, usar, guardar, recusar }: {
 
       <Btn variant="primary" size="lg" className="w-full mb-2" onClick={usar} disabled={ocupado}>Usar esta dieta</Btn>
       <p className="text-[11.5px] text-muted leading-relaxed mb-3 px-1">
-        Vira o seu plano alimentar. O de agora fica nas dietas salvas e volta com um toque.
+        Vira o seu plano alimentar. O de agora fica nas dietas salvas e volta com um {g.toque}.
         {lida.metas ? ` Suas metas passam a ser ${n0(lida.metas.kcal)} kcal, P ${lida.metas.prot} C ${lida.metas.carb} G ${lida.metas.gord}.` : ''}
       </p>
       <div className="grid grid-cols-2 gap-2">

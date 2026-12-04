@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { n0, n1, dataNumerica } from '../lib/format'
 
 export interface Ponto { x: string; y: number }
@@ -19,7 +19,18 @@ export function Grafico({ pontos, cor = 'var(--color-accent)', sufixo = '', altu
   // pontos e mesmo maximo - os dois passavam a usar o mesmo gradiente.
   // Fica aqui em cima porque abaixo tem um return antecipado.
   const gid = `grad${useId().replace(/:/g, '')}`
-  const W = 320
+  // A largura e a do proprio cartao. Com um viewBox fixo de 320 o grafico ficava
+  // desenhado em 320px no meio de um cartao de 1000 (so no PC: no celular o
+  // cartao tem quase isso mesmo).
+  const [W, setW] = useState(320)
+  const caixa = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = caixa.current
+    if (!el) return
+    const o = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))))
+    o.observe(el)
+    return () => o.disconnect()
+  }, [])
   const H = altura
   const padY = 18
   const padX = 6
@@ -42,11 +53,11 @@ export function Grafico({ pontos, cor = 'var(--color-accent)', sufixo = '', altu
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
     const area = `${d} L${pts[pts.length - 1].x.toFixed(1)} ${H - padY} L${pts[0].x.toFixed(1)} ${H - padY} Z`
     return { d, area, pts, min, max }
-  }, [pontos, H, minimoZero])
+  }, [pontos, W, H, minimoZero])
 
   if (pontos.length < 2) {
     return (
-      <div className="flex items-center justify-center text-[12px] text-muted" style={{ height: altura }}>
+      <div ref={caixa} className="flex items-center justify-center text-[12px] text-muted" style={{ height: altura }}>
         Poucos dados para o gráfico ainda.
       </div>
     )
@@ -55,7 +66,7 @@ export function Grafico({ pontos, cor = 'var(--color-accent)', sufixo = '', altu
   const fmt = (v: number) => (v >= 100 ? n0(v) : n1(v)) + sufixo
 
   return (
-    <div>
+    <div ref={caixa}>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" style={{ height: altura }}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">

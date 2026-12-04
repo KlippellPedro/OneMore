@@ -15,7 +15,7 @@ export function Card({ children, className = '', onClick, destaque }: {
   return (
     <Tag
       onClick={onClick}
-      className={`w-full rounded-2xl border ${destaque ? 'cartao-destaque border-accent/30' : 'cartao border-line/70'} ${onClick ? 'text-left active:scale-[.985] transition-transform' : ''} ${className}`}
+      className={`w-full rounded-2xl border ${destaque ? 'cartao-destaque border-accent/30' : 'cartao border-line/70'} ${onClick ? 'text-left active:scale-[.985] transition-transform hover:brightness-110' : ''} ${className}`}
     >
       {children}
     </Tag>
@@ -66,10 +66,10 @@ export function Btn({
   children, onClick, variant = 'surface', size = 'md', className = '', disabled, type = 'button', focoInicial,
 }: BtnProps) {
   const v = {
-    primary: 'grad-accent glow-accent text-white font-bold active:brightness-110',
-    ghost: 'bg-transparent text-muted active:bg-surface-2',
-    surface: 'bg-surface-2 text-txt border border-line active:bg-line',
-    danger: 'bg-bad/15 text-bad border border-bad/30 active:bg-bad/25',
+    primary: 'grad-accent glow-accent text-white font-bold hover:brightness-110 active:brightness-110',
+    ghost: 'bg-transparent text-muted hover:bg-surface-2 active:bg-surface-2',
+    surface: 'bg-surface-2 text-txt border border-line hover:bg-line/70 active:bg-line',
+    danger: 'bg-bad/15 text-bad border border-bad/30 hover:bg-bad/25 active:bg-bad/25',
   }[variant]
   const s = {
     sm: 'h-9 px-3 text-[13px] rounded-xl',
@@ -270,12 +270,12 @@ export function Sheet({ aberto, fechar, titulo, children, alto }: {
 
   if (!aberto) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-6">
       <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px]" onClick={fechar} aria-hidden="true" />
       <div ref={painel} role="dialog" aria-modal="true" tabIndex={-1}
         {...(titulo ? { 'aria-labelledby': idTitulo } : { 'aria-label': 'Painel' })}
-        className={`relative w-full max-w-[560px] bg-bg-soft border-t border-line rounded-t-3xl anim-up flex flex-col outline-none ${alto ? 'h-[88vh]' : 'max-h-[85vh]'}`}>
-        <div className="shrink-0 pt-2.5 pb-1 flex justify-center" onClick={fechar} aria-hidden="true">
+        className={`relative w-full max-w-[560px] bg-bg-soft border-t border-line rounded-t-3xl lg:border lg:rounded-3xl lg:shadow-2xl anim-up flex flex-col outline-none ${alto ? 'h-[88vh] lg:h-[min(780px,88vh)]' : 'max-h-[85vh] lg:max-h-[min(780px,88vh)]'}`}>
+        <div className="shrink-0 pt-2.5 pb-1 flex justify-center lg:hidden" onClick={fechar} aria-hidden="true">
           <div className="w-10 h-1 rounded-full bg-line" />
         </div>
         {titulo && (
@@ -345,7 +345,7 @@ export function Chip({ ativo, onClick, children, cor }: {
       className={`shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-medium border transition-colors ${
         ativo
           ? cor ? 'text-[#0a0714] font-semibold' : 'grad-accent text-white font-semibold border-transparent'
-          : 'bg-surface-2 border-line text-muted'
+          : 'bg-surface-2 border-line text-muted hover:text-txt hover:border-accent/40'
       }`}
       style={ativo && cor ? { background: cor, borderColor: cor } : undefined}>
       {children}

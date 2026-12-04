@@ -2,6 +2,7 @@ import { usePodeInstalar, instalar, ehIOS, instalado } from '../lib/instalar'
 import { useUI } from '../state/ui'
 import { Card, Btn } from './ui'
 import { Icone } from './Icone'
+import { useGestos } from '../lib/ponteiro'
 
 /**
  * Convite pra instalar. Some sozinho quando ja esta instalado ou quando o
@@ -11,6 +12,7 @@ import { Icone } from './Icone'
  * "receber com o app fechado", que e o que a pessoa foi buscar la.
  */
 export function CardInstalar({ motivo, className = '' }: { motivo: string; className?: string }) {
+  const g = useGestos()
   const pode = usePodeInstalar()
   const { toast } = useUI()
 
@@ -25,7 +27,7 @@ export function CardInstalar({ motivo, className = '' }: { motivo: string; class
           <Icone nome="casa" tamanho={20} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-bold">Instale o OneMore no celular</p>
+          <p className="text-[14px] font-bold">Instale o OneMore no {g.aparelho}</p>
           <p className="text-[12px] text-muted leading-relaxed mt-1">{motivo}</p>
           {ios ? (
             <ol className="text-[12px] text-muted leading-relaxed mt-2 space-y-0.5 list-decimal pl-4">

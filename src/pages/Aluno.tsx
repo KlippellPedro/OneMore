@@ -116,7 +116,10 @@ export default function Aluno() {
             Esse aluno ainda não sincronizou nada com a conta. Os números aparecem depois que o app for aberto com internet.
           </Card>
         ) : (
-          <>
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-8 lg:items-start">
+            {/* No PC: o painel (cartao, volume, cargas, semana) de um lado, o historico, o corpo e a
+                dieta do outro. E o mesmo corte nos dois: a ordem do celular nao muda. */}
+            <div className="min-w-0">
             {/* -------- resumo -------- */}
             <div className="grid grid-cols-3 gap-2 mb-5">
               <Mini valor={meta ? `${s.treinosSemana}/${meta}` : String(s.treinosSemana)} rotulo="nesta semana" />
@@ -185,6 +188,9 @@ export default function Aluno() {
               )}
             </Secao>
 
+            </div>
+
+            <div className="min-w-0">
             <Secao titulo="Histórico">
               {feitos.length === 0 ? (
                 <Card className="p-4 text-[13px] text-muted">Nenhum treino registrado ainda.</Card>
@@ -278,7 +284,8 @@ export default function Aluno() {
                 </Card>
               )}
             </Secao>
-          </>
+            </div>
+          </div>
         )}
 
         <button onClick={() => setRemover(true)} className="w-full text-center text-[12.5px] font-semibold text-bad py-3 mb-6">

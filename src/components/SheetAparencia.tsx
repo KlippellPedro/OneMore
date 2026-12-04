@@ -16,7 +16,7 @@ const MODOS: { id: ModoTema; nome: string; desc: string }[] = [
     id: 'treino', nome: 'Do treino do dia',
     desc: 'A cor da rotina marcada pra cada dia na Minha semana - e a do treino em andamento, se você começar outro. Em dia de descanso, vale a cor escolhida abaixo.',
   },
-  { id: 'semana', nome: 'Uma por dia', desc: 'Toque num dia e escolha a cor dele.' },
+  { id: 'semana', nome: 'Uma por dia', desc: 'Escolha um dia e a cor dele.' },
 ]
 
 const FUNDOS: { id: FundoTema; nome: string; desc: string }[] = [

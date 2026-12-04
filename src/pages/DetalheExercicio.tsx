@@ -82,7 +82,8 @@ export default function DetalheExercicio() {
             onClick={() => db.exercicios.update(id, { favorito: !ex.favorito, atualizadoEm: Date.now() })} />
         } />
 
-      <div className="px-4 pt-4">
+      {/* no PC os cartoes correm em duas colunas; nenhum cartao parte no meio */}
+      <div className="px-4 pt-4 lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid">
         <div className="flex flex-wrap gap-1.5 mb-4">
           <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
             style={{ background: corGrupo(ex.grupo) + '22', color: corGrupo(ex.grupo) }}>

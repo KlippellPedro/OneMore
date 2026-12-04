@@ -103,6 +103,14 @@ input[type=number] { -moz-appearance: textfield; }
   min-height: 44px;
 }
 
+/*
+ * O Tailwind 4 deixou o cursor de botao como seta (o padrao do navegador), o
+ * que no celular nao aparece e no PC faz o app parecer morto. So onde ha mouse.
+ */
+@media (hover: hover) {
+  button:not(:disabled), [role="button"], a[href], summary, select, label[for] { cursor: pointer; }
+}
+
 @utility safe-b { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 @utility safe-t { padding-top: max(env(safe-area-inset-top), 0px); }
 
@@ -276,4 +284,11 @@ input[type=number] { -moz-appearance: textfield; }
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Arrastando uma rotina pra um dia (Treinos, no PC): o cursor de "pegando" vale pra tela inteira,
+   inclusive em cima de botoes, e o texto nao fica selecionando pelo caminho. */
+body.arrastando, body.arrastando * {
+  cursor: grabbing !important;
+  user-select: none !important;
 }

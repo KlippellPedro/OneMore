@@ -156,9 +156,9 @@ export default function Amigos() {
       <Cabecalho titulo="Amigos" sub={dados.amigos.length ? pl(dados.amigos.length, 'amigo') : 'Veja como seus amigos estão treinando'}
         voltarPara="/perfil" />
 
-      <div className="px-4 pt-4">
+      <div className="px-4 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-8 lg:items-start">
         {doLink && (
-          <Card className="p-4 mb-5" destaque>
+          <Card className="p-4 mb-5 lg:col-span-2" destaque>
             <p className="text-[14px] font-bold mb-1">Você abriu um convite</p>
             <p className="text-[12.5px] text-muted mb-3 leading-relaxed">
               Adicionando, vocês dois passam a ver o cartão um do outro: nível, sequência e treinos.
@@ -172,6 +172,8 @@ export default function Amigos() {
           </Card>
         )}
 
+        {/* No PC: os amigos na coluna larga (dois por linha quando cabe), o resto ao lado. */}
+        <div className="min-w-0 lg:col-start-1">
         <Secao titulo="Seus amigos">
           {dados.amigos.length === 0 ? (
             <Card className="p-0">
@@ -179,7 +181,7 @@ export default function Amigos() {
                 texto="Mande o seu código pra alguém que usa o OneMore, ou digite o código de um amigo aqui embaixo." />
             </Card>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 min-[1400px]:space-y-0 min-[1400px]:grid min-[1400px]:grid-cols-2 min-[1400px]:gap-4 min-[1400px]:items-start">
               {dados.amigos.map(a => a.cartao
                 ? <CartaoTreino key={a.id} cartao={a.cartao} hoje={hj}
                     atualizado={a.atualizadoEm ? haQuanto(new Date(a.atualizadoEm).getTime()) : null}
@@ -199,7 +201,9 @@ export default function Amigos() {
             </div>
           )}
         </Secao>
+        </div>
 
+        <div className="min-w-0 lg:col-start-2">
         <Secao titulo="Adicionar amigo">
           <Card className="p-4">
             <p className="text-[12.5px] text-muted mb-3 leading-relaxed">
@@ -260,6 +264,7 @@ export default function Amigos() {
           </Card>
           {meu && <CartaoTreino cartao={meu} hoje={hj} proprio />}
         </Secao>
+        </div>
       </div>
 
       <Confirmar aberto={remover != null} perigo titulo="Desfazer amizade?"

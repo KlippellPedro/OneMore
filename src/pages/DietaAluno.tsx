@@ -146,7 +146,7 @@ export default function DietaAluno() {
 
       <div className="px-4 pt-4 pb-28">
         {!plano ? (
-          <>
+          <div className="lg:max-w-[560px] lg:mx-auto">
             <p className="text-[13px] text-muted mb-3 px-1">Por onde começar?</p>
             <div className="space-y-2">
               {(d?.dados?.planos?.length ?? 0) > 0 && (
@@ -163,9 +163,11 @@ export default function DietaAluno() {
               <Opcao titulo="Do zero" texto="Café, almoço, lanche e jantar vazios pra preencher"
                 onClick={() => comecar(REFEICOES_PADRAO, [], 'Plano alimentar')} />
             </div>
-          </>
+          </div>
         ) : (
-          <>
+          /* No PC: as refeicoes (onde se mexe) na coluna larga, o nome e os totais fixos ao lado. */
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-8">
+            <div className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-6 lg:self-start">
             <Campo label="Nome da dieta (o aluno vê)">
               <Input value={plano.nome} maxLength={80} onChange={e => mudar(p => ({ ...p, nome: e.target.value }))} />
             </Campo>
@@ -205,7 +207,9 @@ export default function DietaAluno() {
               })}
               {!plano.metas && metasDoAluno && <p className="text-[11px] text-muted mt-2">Comparando com as metas atuais do aluno.</p>}
             </Card>
+            </div>
 
+            <div className="lg:col-start-1 lg:row-start-1 min-w-0">
             <div className="space-y-3 mb-4">
               {plano.refeicoes.map((r, ri) => (
                 <Card key={ri} className="overflow-hidden">
@@ -246,13 +250,14 @@ export default function DietaAluno() {
                 Descartar rascunho
               </button>
             )}
-          </>
+            </div>
+          </div>
         )}
       </div>
 
       {plano && (
-        <div className="fixed left-0 right-0 bottom-[64px] z-30 px-4 pb-3 pt-2 bg-gradient-to-t from-bg via-bg/95 to-transparent">
-          <div className="max-w-[528px] mx-auto">
+        <div className="fixed left-0 right-0 bottom-[64px] z-30 px-4 pb-3 pt-2 bg-gradient-to-t from-bg via-bg/95 to-transparent lg:left-[232px] lg:bottom-0">
+          <div className="max-w-[528px] mx-auto lg:max-w-[420px]">
             <Btn variant="primary" size="lg" className="w-full" onClick={enviar} disabled={enviando}>
               <Icone nome="compartilhar" tamanho={18} /> Mandar pra {nomeAluno}
             </Btn>

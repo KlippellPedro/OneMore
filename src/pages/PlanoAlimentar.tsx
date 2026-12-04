@@ -16,11 +16,13 @@ import { useUI } from '../state/ui'
 import { n0, nq, clamp } from '../lib/format'
 import { Icone } from '../components/Icone'
 import type { Alimento, ItemRefeicao, PlanoRefeicao, DietaSalva } from '../db/types'
+import { useGestos } from '../lib/ponteiro'
 
 /** "27/11" - entra no nome da copia automatica, pra distinguir uma da outra. */
 const diaMes = () => new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
 export default function PlanoAlimentar() {
+  const g = useGestos()
   const { toast } = useUI()
   const perfil = usePerfil()
   const evitar = restricoesDoPerfil(perfil)
@@ -187,10 +189,13 @@ export default function PlanoAlimentar() {
   return (
     <div>
       <Cabecalho titulo="Plano alimentar" voltarPara="/dieta"
-        sub="O cardápio padrão que você lança com um toque"
+        sub={`O cardápio padrão que você lança com um ${g.toque}`}
         acao={<Btn size="sm" variant="primary" onClick={() => setNovaRef(true)}>+ Refeição</Btn>} />
 
-      <div className="px-4 pt-4">
+      {/* No PC: as refeicoes (onde se mexe) na coluna larga, e o resto ao lado - o total e as
+          dietas salvas no alto, as prontas e o gerador embaixo. No celular e uma fila so. */}
+      <div className="px-4 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:gap-x-6 xl:gap-x-8">
+        <div className="lg:col-start-2 lg:row-start-1">
         {/* -------- total do plano vs metas -------- */}
         <Card className="p-4 mb-4">
           <div className="flex items-baseline justify-between mb-3">
@@ -245,7 +250,7 @@ export default function PlanoAlimentar() {
         <Card className="overflow-hidden mb-6">
           {dietas.length === 0 ? (
             <p className="px-4 py-4 text-[12.5px] text-muted leading-relaxed">
-              Monte o cardápio do seu jeito nas refeições abaixo e toque em
+              Monte o cardápio do seu jeito nas refeições abaixo e {g.toque} em
               <span className="text-accent font-semibold"> Salvar esta</span> pra guardar
               como uma dieta sua. Dá pra ter várias e alternar entre elas. Antes de gerar
               um cardápio ou trocar de dieta, o app guarda o plano atual aqui sozinho.
@@ -280,7 +285,9 @@ export default function PlanoAlimentar() {
             ))
           )}
         </Card>
+        </div>
 
+        <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2 min-w-0">
         {/* -------- refeicoes -------- */}
         <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1">
           Refeições do plano
@@ -342,9 +349,11 @@ export default function PlanoAlimentar() {
             </div>
           )
         })}
+        </div>
 
+        <div className="lg:col-start-2 lg:row-start-2">
         {/* -------- dietas prontas do app -------- */}
-        <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1 mt-6">
+        <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1 mt-6 lg:mt-0">
           Dietas prontas
         </h2>
         {DIETAS_PRONTAS.map(d => {
@@ -397,6 +406,7 @@ export default function PlanoAlimentar() {
             </div>
           </div>
         </Card>
+        </div>
       </div>
 
       {/* -------- sheets -------- */}
@@ -457,7 +467,7 @@ export default function PlanoAlimentar() {
 
       <SheetSubstituir alvo={trocar?.alvo ?? null} fechar={() => setTrocar(null)}
         priorizarCarbo={perfil.diabetesTipo1 === true}
-        acaoTexto="Toque num equivalente pra trocar no cardápio"
+        acaoTexto={`${g.Toque} num equivalente pra trocar no cardápio`}
         onEscolher={sub => {
           if (trocar) trocarItem(trocar.plano, trocar.idx, sub.alimento, sub.qtd, sub.medida)
         }} />
@@ -522,7 +532,7 @@ export default function PlanoAlimentar() {
         </Campo>
         <p className="text-[11.5px] text-muted mb-4 leading-relaxed">
           Guarda as {planos.length} refeições do plano atual do jeito que estão. Depois e
-          só tocar nela pra voltar a usar esse cardápio.
+          só {g.Tocar.toLowerCase()} nela pra voltar a usar esse cardápio.
         </p>
         <Btn variant="primary" size="lg" className="w-full"
           onClick={() => salvarDieta(salvarNome ?? '')}>Salvar dieta</Btn>

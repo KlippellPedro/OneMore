@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTelaLarga } from '../lib/telaLarga'
 import { db, uid, apagarLinha, restaurarLinhas } from '../db'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 import { useAlimentos, usePerfil } from '../state/hooks'
@@ -10,8 +11,10 @@ import { BotaoFavorito, Icone } from '../components/Icone'
 import { useUI } from '../state/ui'
 import { n0, n1, mesmoTexto } from '../lib/format'
 import type { Alimento, Medida } from '../db/types'
+import { useGestos } from '../lib/ponteiro'
 
 export default function Alimentos() {
+  const g = useGestos()
   const todos = useAlimentos()
   const evitar = restricoesDoPerfil(usePerfil())
   const { toast } = useUI()
@@ -19,6 +22,7 @@ export default function Alimentos() {
   const [cat, setCat] = useState('todos')
   const [editar, setEditar] = useState<Alimento | 'novo' | null>(null)
   const [apagar, setApagar] = useState<string | null>(null)
+  const larga = useTelaLarga()
 
   const lista = useMemo(() => {
     const q = normalizar(busca.trim())
@@ -42,8 +46,8 @@ export default function Alimentos() {
         acao={<Btn size="sm" variant="primary" onClick={() => setEditar('novo')}>+ Criar</Btn>} />
 
       <div className="px-4 pt-3">
-        <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar..." aria-label="Buscar alimento" type="search" className="mb-3" />
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-3">
+        <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar..." aria-label="Buscar alimento" type="search" className="mb-3 lg:max-w-[420px]" />
+        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-3 lg:flex-wrap lg:overflow-visible lg:mx-0 lg:px-0">
           <Chip ativo={cat === 'todos'} onClick={() => setCat('todos')}>Todos</Chip>
           <Chip ativo={cat === 'favoritos'} onClick={() => setCat('favoritos')}>Favoritos</Chip>
           <Chip ativo={cat === 'meus'} onClick={() => setCat('meus')}>Meus</Chip>
@@ -53,9 +57,60 @@ export default function Alimentos() {
         </div>
 
         <p className="text-[11.5px] text-muted mb-3 px-1">
-          Valores por 100 g (ou 100 ml). Toque para editar ou ver as medidas caseiras.
+          Valores por 100 g (ou 100 ml). {g.Toque} para editar ou ver as medidas caseiras.
         </p>
 
+        {/* No PC e uma tabela: da pra comparar as calorias e os macros de varios alimentos de
+            uma vez, o que numa fila de cartoes estreitos nao dava. */}
+        {larga ? (
+          <div className="cartao rounded-2xl border border-line/60 overflow-hidden mb-4">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="text-[10.5px] uppercase tracking-wider text-muted text-left border-b border-line/50">
+                  <th className="font-bold px-4 py-2.5">Alimento</th>
+                  <th className="font-bold px-3 py-2.5">Categoria</th>
+                  <th className="font-bold px-3 py-2.5 text-right">kcal</th>
+                  <th className="font-bold px-3 py-2.5 text-right">Prot</th>
+                  <th className="font-bold px-3 py-2.5 text-right">Carb</th>
+                  <th className="font-bold px-3 py-2.5 text-right">Gord</th>
+                  <th className="w-12"><span className="sr-only">Favorito</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {lista.map(a => {
+                  const bate = conflitos(a.id, evitar)
+                  return (
+                    <tr key={a.id} onClick={() => setEditar(a)}
+                      className="border-b border-line/30 last:border-0 cursor-pointer hover:bg-surface-2 transition-colors">
+                      <td className="px-4 py-2 max-w-[340px]">
+                        <button onClick={e => { e.stopPropagation(); setEditar(a) }}
+                          className="block max-w-full text-left font-semibold truncate">
+                          {a.nome}
+                          {a.custom && <span className="text-[10px] text-accent font-bold ml-1.5">MEU</span>}
+                        </button>
+                        {bate.length > 0 && (
+                          <p className="text-[10.5px] font-semibold text-warn mt-0.5 truncate">{textoConflito(bate)}</p>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-muted whitespace-nowrap">{a.categoria}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-semibold">{n0(a.kcal)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-muted">{n1(a.prot)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-muted">{n1(a.carb)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-muted">{n1(a.gord)}</td>
+                      <td className="px-1 py-0.5 text-center" onClick={e => e.stopPropagation()}>
+                        <BotaoFavorito ativo={a.favorito} className="toque w-10 h-10 rounded-xl"
+                          onClick={() => db.alimentos.update(a.id, { favorito: !a.favorito, atualizadoEm: Date.now() })} />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            {lista.length === 0 && (
+              <p className="text-center text-[13px] text-muted py-10">Nada encontrado.</p>
+            )}
+          </div>
+        ) : (
         <div className="space-y-1.5 pb-4">
           {lista.map(a => (
             <div key={a.id} className="flex items-center gap-2">
@@ -88,6 +143,7 @@ export default function Alimentos() {
             <p className="text-center text-[13px] text-muted py-10">Nada encontrado.</p>
           )}
         </div>
+        )}
       </div>
 
       <EditorAlimento alvo={editar} fechar={() => setEditar(null)}

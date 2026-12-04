@@ -29,6 +29,7 @@ import type { Substituto } from '../lib/substituicoes'
 import { LIMITE_SODIO_OMS } from '../lib/nutricao'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 import type { Marcador } from '../db/marcadores'
+import { useGestos } from '../lib/ponteiro'
 
 /**
  * De onde a troca partiu: de um item ja lancado no diario (troca substitui o
@@ -39,6 +40,7 @@ type ContextoTroca =
   | { tipo: 'plano'; refeicao: string; item: ItemRefeicao }
 
 export default function Dieta() {
+  const g = useGestos()
   const { toast, celebrar } = useUI()
   const perfil = usePerfil()
   const mapa = useMapaAlimentos()
@@ -228,6 +230,10 @@ export default function Dieta() {
 
       <div className="px-4">
         <Recebidos tipo="dieta" />
+        {/* No PC: as refeicoes (onde se mexe) na coluna larga, e o dia (navegacao, resumo,
+            glicemia e agua) fixo ao lado. No celular e uma fila so, o dia primeiro. */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-6 xl:gap-x-8">
+        <div className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-6 lg:self-start">
         {/* -------- navegacao de dia -------- */}
         <div className="flex items-center gap-2 mb-4">
           <button onClick={() => setData(d => diaMais(d, -1))} aria-label="Dia anterior"
@@ -331,7 +337,9 @@ export default function Dieta() {
             <Btn size="sm" onClick={() => beberAgua(250)}>+250</Btn>
           </div>
         </Card>
+        </div>
 
+        <div className="lg:col-start-1 lg:row-start-1 min-w-0">
         {/* -------- refeicoes -------- */}
         <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1">
           Refeições do dia
@@ -380,6 +388,8 @@ export default function Dieta() {
         <Link to="/alimentos" className="block text-center text-[12.5px] text-muted py-3">
           Gerenciar alimentos ›
         </Link>
+        </div>
+        </div>
       </div>
 
       {/* -------- sheets -------- */}
@@ -397,8 +407,8 @@ export default function Dieta() {
       <SheetSubstituir alvo={troca && !confirmarTroca ? troca.alvo : null}
         fechar={() => setTroca(null)} priorizarCarbo={diabetes}
         acaoTexto={troca?.ctx.tipo === 'plano'
-          ? 'Toque num equivalente pra lançar no lugar'
-          : 'Toque num equivalente pra trocar no diário'}
+          ? `${g.Toque} num equivalente pra lançar no lugar`
+          : `${g.Toque} num equivalente pra trocar no diário`}
         manterTexto="Comi esse mesmo"
         onManter={troca?.ctx.tipo === 'plano'
           ? () => {

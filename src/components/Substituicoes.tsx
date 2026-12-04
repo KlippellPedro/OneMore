@@ -7,6 +7,7 @@ import { Sheet, Chip, Card } from './ui'
 import { n0, n1, nq, medidaPlural } from '../lib/format'
 import type { Alimento } from '../db/types'
 import { semConflito, restricoesDoPerfil } from '../lib/restricoes'
+import { useGestos } from '../lib/ponteiro'
 
 /** O que está na mesa e vai ser trocado. */
 export interface AlvoTroca {
@@ -20,7 +21,7 @@ export interface AlvoTroca {
  * Lista o que da pra comer no lugar de um alimento, com a porcao ja ajustada
  * pra entregar o mesmo tanto do macro que importa.
  */
-export function SheetSubstituir({ alvo, fechar, onEscolher, onManter, manterTexto = 'Comi esse mesmo', priorizarCarbo, acaoTexto = 'Toque pra trocar' }: {
+export function SheetSubstituir({ alvo, fechar, onEscolher, onManter, manterTexto = 'Comi esse mesmo', priorizarCarbo, acaoTexto }: {
   alvo: AlvoTroca | null
   fechar: () => void
   onEscolher: (s: Substituto) => void
@@ -33,6 +34,7 @@ export function SheetSubstituir({ alvo, fechar, onEscolher, onManter, manterText
   const todos = useAlimentos()
   const perfil = usePerfil()
   const [ampliar, setAmpliar] = useState(false)
+  const g = useGestos()
 
   const eq = useMemo(
     () => {
@@ -99,7 +101,7 @@ export function SheetSubstituir({ alvo, fechar, onEscolher, onManter, manterText
                 onClick={() => onEscolher(s)} />
             ))}
           </div>
-          <p className="text-[11px] text-muted/80 text-center mt-3">{acaoTexto}</p>
+          <p className="text-[11px] text-muted/80 text-center mt-3">{acaoTexto ?? `${g.Toque} pra trocar`}</p>
         </>
       )}
     </Sheet>

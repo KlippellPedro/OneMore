@@ -4,10 +4,12 @@ import { usePerfil, useMapaAlimentos, usePlanos, useAlimentos } from '../state/h
 import { totalDoPlano } from '../lib/nutricao'
 import { listaDeCompras, pesoCompra } from '../lib/compras'
 import { n0, pl } from '../lib/format'
+import { useGestos } from '../lib/ponteiro'
 
 const DIAS = [1, 3, 7, 15, 30]
 
 export default function ListaCompras() {
+  const g = useGestos()
   const perfil = usePerfil()
   const mapa = useMapaAlimentos()
   const planos = usePlanos()
@@ -71,7 +73,7 @@ export default function ListaCompras() {
           </div>
           {quantos > 0 && (
             <p className="text-[12px] text-gray-500 mt-3 leading-relaxed">
-              Toque num item pra marcar o que você <strong>já tem em casa</strong> - ele sai riscado
+              {g.Toque} num item pra marcar o que você <strong>já tem em casa</strong> - ele sai riscado
               no PDF. As quantidades saem do seu plano alimentar
               ({n0(totalDia.kcal)} kcal e {n0(totalDia.carb)} g de carbo por dia).
             </p>

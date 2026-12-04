@@ -49,8 +49,8 @@ export default function Exercicios() {
         acao={<Btn size="sm" variant="primary" onClick={() => setNovo(true)}>+ Criar</Btn>} />
 
       <div className="px-4 pt-3">
-        <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar..." aria-label="Buscar exercício" type="search" className="mb-3" />
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-3">
+        <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar..." aria-label="Buscar exercício" type="search" className="mb-3 lg:max-w-[420px]" />
+        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-3 lg:mx-0 lg:px-0 lg:flex-wrap">
           <Chip ativo={grupo === 'todos'} onClick={() => setGrupo('todos')}>Todos</Chip>
           <Chip ativo={grupo === 'favoritos'} onClick={() => setGrupo('favoritos')}>Favoritos</Chip>
           {GRUPOS.map(g => (
@@ -73,11 +73,11 @@ export default function Exercicios() {
               style={{ color: corGrupo(g) }}>
               {nomeGrupo(g)} <span className="text-muted font-medium">({itens.length})</span>
             </h2>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-2">
               {itens.map(e => (
                 <div key={e.id} className="flex items-center gap-2">
                   <Link to={`/exercicios/${e.id}`}
-                    className="flex-1 min-w-0 flex items-center gap-3 p-3 rounded-xl bg-surface border border-line/60 active:bg-surface-2">
+                    className="flex-1 min-w-0 flex items-center gap-3 p-3 rounded-xl bg-surface border border-line/60 hover:bg-surface-2 active:bg-surface-2">
                     <span className="w-1 h-9 rounded-full shrink-0" style={{ background: corGrupo(e.grupo) }} />
                     {/* sem animar: sao 126 na lista, animando todas trava a rolagem */}
                     <ImagemExercicio exercicioId={e.id} tamanho="mini" animar={false} />

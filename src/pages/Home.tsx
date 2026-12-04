@@ -14,6 +14,7 @@ import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
 import { SECOES } from '../lib/secoes'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
+import { useTelaLarga } from '../lib/telaLarga'
 import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { n0, n1, pl, peso, dataCurta, duracao, clamp } from '../lib/format'
 
@@ -125,6 +126,197 @@ export default function Home() {
     atenderPedido(pedido)
   }, [pedido])
 
+  /* ---------------- secoes ----------------
+   * Montadas aqui e so depois colocadas: no celular seguem numa fila so, no PC
+   * se espalham em duas colunas. A ordem delas muda entre os dois, entao nao
+   * da pra ser so CSS sem deixar buraco entre colunas de alturas diferentes. */
+  const secTreino = (
+    <Secao titulo="Treino de hoje" cor={SECOES.treino.cor} acao={
+      <Link to="/treinos" className="toque text-[12px] font-semibold text-accent">Ver todos</Link>
+    }>
+      {sessaoAtiva ? (
+        <CartaoTreinoEmAndamento sessao={sessaoAtiva} />
+      ) : sugerida ? (
+        <Card className="p-4">
+          <div className="flex items-start gap-3 mb-4">
+            <span className="w-1.5 h-12 rounded-full shrink-0" style={{ background: sugerida.cor }} />
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-[15px] leading-tight">{sugerida.nome}</p>
+              <p className="text-[12px] text-muted mt-1">
+                {pl(sugerida.itens.length, 'exercício')} - {pl(sugerida.itens.reduce((t, i) => t + i.series, 0), 'série')}
+              </p>
+            </div>
+            {treinouHoje && (
+              <span className="shrink-0 text-[10px] font-bold px-2 py-1 rounded-full bg-good/15 text-good">
+                JÁ TREINOU
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {sugerida.itens.slice(0, 4).map((it, i) => (
+              <span key={i} className="text-[11px] px-2 py-1 rounded-lg bg-surface-2 text-muted truncate max-w-[46%]">
+                {mapaEx.get(it.exercicioId)?.nome ?? 'Exercício'}
+              </span>
+            ))}
+            {sugerida.itens.length > 4 && (
+              <span className="text-[11px] px-2 py-1 rounded-lg bg-surface-2 text-muted">
+                +{sugerida.itens.length - 4}
+              </span>
+            )}
+          </div>
+          <Btn variant="primary" size="lg" className="w-full" onClick={comecar}>
+            Começar treino
+          </Btn>
+        </Card>
+      ) : (
+        <Card className="p-5 text-center">
+          <p className="text-[13px] text-muted mb-3">Você ainda não tem nenhuma rotina.</p>
+          <Btn variant="primary" onClick={() => nav('/treinos')}>Criar meu primeiro treino</Btn>
+        </Card>
+      )}
+    </Secao>
+  )
+
+  const secDieta = (
+    <Secao titulo="Dieta de hoje" cor={SECOES.dieta.cor} acao={
+      <Link to="/dieta" className="toque text-[12px] font-semibold text-accent">Abrir</Link>
+    }>
+      <Card className="p-4" onClick={() => nav('/dieta')}>
+        <div className="flex items-center gap-4 mb-4">
+          <Anel valor={total.kcal / perfil.metaKcal} cor="var(--color-accent)" tamanho={76} espessura={7}>
+            <span className="text-[17px] font-black leading-none">{n0(total.kcal)}</span>
+            <span className="text-[9px] text-muted mt-0.5">de {n0(perfil.metaKcal)}</span>
+          </Anel>
+          <div className="flex-1 min-w-0">
+            <p className={`text-[13px] font-bold ${restante < -100 ? 'text-bad' : 'text-txt'}`}>
+              {restante >= 0
+                ? `Faltam ${n0(restante)} kcal`
+                : `${n0(-restante)} kcal acima da meta`}
+            </p>
+            <p className="text-[11.5px] text-muted mt-0.5">{dataCurta(hj)}</p>
+            {registros.length === 0 && (
+              <p className="text-[11.5px] text-accent mt-1.5 font-semibold">Nada registrado ainda hoje</p>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <MacroMini nome="Proteína" atual={total.prot} meta={perfil.metaProt} cor="var(--color-good)" />
+          <MacroMini nome="Carbo" atual={total.carb} meta={perfil.metaCarb} cor="var(--color-warn)" />
+          <MacroMini nome="Gordura" atual={total.gord} meta={perfil.metaGord} cor="#9b7fc7" />
+        </div>
+      </Card>
+    </Secao>
+  )
+
+  const secGlicemia = perfil.diabetesTipo1 === true && (
+    <Secao titulo="Glicemia de hoje" cor={SECOES.diario.cor} acao={<Link to="/diario" className="toque text-[12.5px] font-semibold text-accent">Ver diário</Link>}>
+      <Card className="overflow-hidden">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <div className="flex-1 min-w-0">
+            {glicemias.length ? (
+              <>
+                <p className="text-[15px] font-black tabular-nums">
+                  {n0(glicemias[0].valor)}
+                  <span className="text-[11px] text-muted font-medium ml-1">mg/dL agora</span>
+                </p>
+                <p className="text-[11.5px] text-muted">
+                  {glicemias.length} medic{glicemias.length === 1 ? 'ao' : 'oes'} - média{' '}
+                  {n0(glicemias.reduce((t, g) => t + g.valor, 0) / glicemias.length)}
+                </p>
+              </>
+            ) : (
+              <p className="text-[13px] text-muted">Nenhuma medição registrada hoje</p>
+            )}
+          </div>
+          <Btn size="sm" variant="primary" onClick={() => setMedir(true)}>+ Medir</Btn>
+        </div>
+        {glicemias.slice(0, 3).map(g => <LinhaGlicemia key={g.id} r={g} />)}
+      </Card>
+    </Secao>
+  )
+
+  const secAgua = (
+    <Secao titulo="Água" cor="var(--color-accent-2)">
+      <Card className="p-4">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-[15px] font-bold">
+            {n1(mlAgua / 1000)} <span className="text-muted text-[13px] font-medium">/ {n1(perfil.metaAgua / 1000)} L</span>
+          </p>
+          <div className="flex gap-1.5">
+            {[200, 500].map(v => (
+              <Btn key={v} size="sm" onClick={() => beber(v)}>+{v}ml</Btn>
+            ))}
+            {mlAgua > 0 && (
+              <Btn size="sm" variant="ghost" onClick={() => beber(-200)}>-</Btn>
+            )}
+          </div>
+        </div>
+        <Barra valor={mlAgua / perfil.metaAgua} cor="var(--color-accent-2)" altura={9} />
+      </Card>
+    </Secao>
+  )
+
+  const secMissoes = (
+    <Secao titulo={`Missões de hoje - ${feitas}/${missoes.length}`} cor={SECOES.progresso.cor}>
+      {feitas === missoes.length && (
+        <div className="flex items-center gap-2.5 mb-2.5 px-3.5 py-2.5 rounded-2xl bg-xp/12 border border-xp/30 anim-pop">
+          <Icone nome="trofeu" tamanho={18} className="text-xp shrink-0" />
+          <p className="text-[12.5px] font-bold text-xp">Dia perfeito! Todas as missões concluídas.</p>
+        </div>
+      )}
+      <Card className={`p-2 ${feitas === missoes.length ? 'border-xp/30' : ''}`}>
+        {missoes.map(m => (
+          <div key={m.id} className="flex items-center gap-3 px-2.5 py-2.5">
+            <div className={`w-8 h-8 shrink-0 rounded-xl flex items-center justify-center ${
+              m.ok ? 'bg-good/15 text-good' : 'bg-surface-2 text-muted'
+            }`}>
+              <Icone nome={m.ok ? 'check' : m.icone} tamanho={16} traco={m.ok ? 2.4 : 1.8} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={`text-[13.5px] font-medium truncate ${m.ok ? 'text-muted line-through' : 'text-txt'}`}>
+                {m.nome}
+              </p>
+              {m.prog != null && !m.ok && (
+                <div className="mt-1.5"><Barra valor={m.prog} altura={4} cor="var(--color-muted)" /></div>
+              )}
+            </div>
+            <span className={`text-[12px] font-bold shrink-0 ${m.ok ? 'text-good' : 'text-muted'}`}>
+              +{m.xp}{m.aPartirDe ? '+' : ''} XP
+            </span>
+          </div>
+        ))}
+      </Card>
+    </Secao>
+  )
+
+  const secHistorico = recentes.length > 0 && (
+    <Secao titulo="Últimos treinos" cor={SECOES.treino.cor} acao={
+      <Link to="/progresso" className="toque text-[12px] font-semibold text-accent">Histórico</Link>
+    }>
+      <div className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-3">
+        {recentes.map(s => (
+          <Card key={s.id} className="p-3.5 flex items-center gap-3"
+            onClick={() => nav(`/historico/${s.id}`)}>
+            <div className="flex-1 min-w-0">
+              <p className="text-[13.5px] font-semibold truncate">{s.nome}</p>
+              <p className="text-[11.5px] text-muted">
+                {dataCurta(isoDia(new Date(s.inicio)))}
+                {s.fim ? ` - ${duracao(s.fim - s.inicio)}` : ''}
+              </p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-[13px] font-bold">{peso(volumeSessao(s))}</p>
+              <p className="text-[11px] text-xp font-semibold">+{s.xpGanho ?? 0} XP</p>
+            </div>
+            <span className="text-muted shrink-0">›</span>
+          </Card>
+        ))}
+      </div>
+    </Secao>
+  )
+
+  const larga = useTelaLarga()
+
   return (
     <div className="px-4 pt-4 safe-t">
       {/* -------- cabecalho -------- */}
@@ -178,187 +370,18 @@ export default function Home() {
         <Barra valor={progresso} cor={rank.cor} altura={10} brilho />
       </Card>
 
-      {/* -------- treino -------- */}
-      <Secao titulo="Treino de hoje" cor={SECOES.treino.cor} acao={
-        <Link to="/treinos" className="toque text-[12px] font-semibold text-accent">Ver todos</Link>
-      }>
-        {sessaoAtiva ? (
-          <CartaoTreinoEmAndamento sessao={sessaoAtiva} />
-        ) : sugerida ? (
-          <Card className="p-4">
-            <div className="flex items-start gap-3 mb-4">
-              <span className="w-1.5 h-12 rounded-full shrink-0" style={{ background: sugerida.cor }} />
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-[15px] leading-tight">{sugerida.nome}</p>
-                <p className="text-[12px] text-muted mt-1">
-                  {pl(sugerida.itens.length, 'exercício')} - {pl(sugerida.itens.reduce((t, i) => t + i.series, 0), 'série')}
-                </p>
-              </div>
-              {treinouHoje && (
-                <span className="shrink-0 text-[10px] font-bold px-2 py-1 rounded-full bg-good/15 text-good">
-                  JÁ TREINOU
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5 mb-4">
-              {sugerida.itens.slice(0, 4).map((it, i) => (
-                <span key={i} className="text-[11px] px-2 py-1 rounded-lg bg-surface-2 text-muted truncate max-w-[46%]">
-                  {mapaEx.get(it.exercicioId)?.nome ?? 'Exercício'}
-                </span>
-              ))}
-              {sugerida.itens.length > 4 && (
-                <span className="text-[11px] px-2 py-1 rounded-lg bg-surface-2 text-muted">
-                  +{sugerida.itens.length - 4}
-                </span>
-              )}
-            </div>
-            <Btn variant="primary" size="lg" className="w-full" onClick={comecar}>
-              Começar treino
-            </Btn>
-          </Card>
-        ) : (
-          <Card className="p-5 text-center">
-            <p className="text-[13px] text-muted mb-3">Você ainda não tem nenhuma rotina.</p>
-            <Btn variant="primary" onClick={() => nav('/treinos')}>Criar meu primeiro treino</Btn>
-          </Card>
-        )}
-      </Secao>
-
-      {/* -------- dieta -------- */}
-      <Secao titulo="Dieta de hoje" cor={SECOES.dieta.cor} acao={
-        <Link to="/dieta" className="toque text-[12px] font-semibold text-accent">Abrir</Link>
-      }>
-        <Card className="p-4" onClick={() => nav('/dieta')}>
-          <div className="flex items-center gap-4 mb-4">
-            <Anel valor={total.kcal / perfil.metaKcal} cor="var(--color-accent)" tamanho={76} espessura={7}>
-              <span className="text-[17px] font-black leading-none">{n0(total.kcal)}</span>
-              <span className="text-[9px] text-muted mt-0.5">de {n0(perfil.metaKcal)}</span>
-            </Anel>
-            <div className="flex-1 min-w-0">
-              <p className={`text-[13px] font-bold ${restante < -100 ? 'text-bad' : 'text-txt'}`}>
-                {restante >= 0
-                  ? `Faltam ${n0(restante)} kcal`
-                  : `${n0(-restante)} kcal acima da meta`}
-              </p>
-              <p className="text-[11.5px] text-muted mt-0.5">{dataCurta(hj)}</p>
-              {registros.length === 0 && (
-                <p className="text-[11.5px] text-accent mt-1.5 font-semibold">Nada registrado ainda hoje</p>
-              )}
-            </div>
+      {/* celular: uma fila. PC: treino e missoes de um lado, dieta e agua do outro,
+          e os ultimos treinos embaixo, de ponta a ponta. */}
+      {larga ? (
+        <>
+          <div className="grid grid-cols-2 gap-x-8 items-start">
+            <div className="min-w-0">{secTreino}{secMissoes}</div>
+            <div className="min-w-0">{secDieta}{secGlicemia}{secAgua}</div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <MacroMini nome="Proteína" atual={total.prot} meta={perfil.metaProt} cor="var(--color-good)" />
-            <MacroMini nome="Carbo" atual={total.carb} meta={perfil.metaCarb} cor="var(--color-warn)" />
-            <MacroMini nome="Gordura" atual={total.gord} meta={perfil.metaGord} cor="#9b7fc7" />
-          </div>
-        </Card>
-      </Secao>
-
-      {/* -------- glicemia -------- */}
-      {perfil.diabetesTipo1 === true && (
-        <Secao titulo="Glicemia de hoje" cor={SECOES.diario.cor} acao={<Link to="/diario" className="toque text-[12.5px] font-semibold text-accent">Ver diário</Link>}>
-          <Card className="overflow-hidden">
-            <div className="flex items-center gap-3 px-4 py-3">
-              <div className="flex-1 min-w-0">
-                {glicemias.length ? (
-                  <>
-                    <p className="text-[15px] font-black tabular-nums">
-                      {n0(glicemias[0].valor)}
-                      <span className="text-[11px] text-muted font-medium ml-1">mg/dL agora</span>
-                    </p>
-                    <p className="text-[11.5px] text-muted">
-                      {glicemias.length} medic{glicemias.length === 1 ? 'ao' : 'oes'} - média{' '}
-                      {n0(glicemias.reduce((t, g) => t + g.valor, 0) / glicemias.length)}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-[13px] text-muted">Nenhuma medição registrada hoje</p>
-                )}
-              </div>
-              <Btn size="sm" variant="primary" onClick={() => setMedir(true)}>+ Medir</Btn>
-            </div>
-            {glicemias.slice(0, 3).map(g => <LinhaGlicemia key={g.id} r={g} />)}
-          </Card>
-        </Secao>
-      )}
-
-      {/* -------- agua -------- */}
-      <Secao titulo="Água" cor="var(--color-accent-2)">
-        <Card className="p-4">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-[15px] font-bold">
-              {n1(mlAgua / 1000)} <span className="text-muted text-[13px] font-medium">/ {n1(perfil.metaAgua / 1000)} L</span>
-            </p>
-            <div className="flex gap-1.5">
-              {[200, 500].map(v => (
-                <Btn key={v} size="sm" onClick={() => beber(v)}>+{v}ml</Btn>
-              ))}
-              {mlAgua > 0 && (
-                <Btn size="sm" variant="ghost" onClick={() => beber(-200)}>-</Btn>
-              )}
-            </div>
-          </div>
-          <Barra valor={mlAgua / perfil.metaAgua} cor="var(--color-accent-2)" altura={9} />
-        </Card>
-      </Secao>
-
-      {/* -------- missoes -------- */}
-      <Secao titulo={`Missões de hoje - ${feitas}/${missoes.length}`} cor={SECOES.progresso.cor}>
-        {feitas === missoes.length && (
-          <div className="flex items-center gap-2.5 mb-2.5 px-3.5 py-2.5 rounded-2xl bg-xp/12 border border-xp/30 anim-pop">
-            <Icone nome="trofeu" tamanho={18} className="text-xp shrink-0" />
-            <p className="text-[12.5px] font-bold text-xp">Dia perfeito! Todas as missões concluídas.</p>
-          </div>
-        )}
-        <Card className={`p-2 ${feitas === missoes.length ? 'border-xp/30' : ''}`}>
-          {missoes.map(m => (
-            <div key={m.id} className="flex items-center gap-3 px-2.5 py-2.5">
-              <div className={`w-8 h-8 shrink-0 rounded-xl flex items-center justify-center ${
-                m.ok ? 'bg-good/15 text-good' : 'bg-surface-2 text-muted'
-              }`}>
-                <Icone nome={m.ok ? 'check' : m.icone} tamanho={16} traco={m.ok ? 2.4 : 1.8} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-[13.5px] font-medium truncate ${m.ok ? 'text-muted line-through' : 'text-txt'}`}>
-                  {m.nome}
-                </p>
-                {m.prog != null && !m.ok && (
-                  <div className="mt-1.5"><Barra valor={m.prog} altura={4} cor="var(--color-muted)" /></div>
-                )}
-              </div>
-              <span className={`text-[12px] font-bold shrink-0 ${m.ok ? 'text-good' : 'text-muted'}`}>
-                +{m.xp}{m.aPartirDe ? '+' : ''} XP
-              </span>
-            </div>
-          ))}
-        </Card>
-      </Secao>
-
-      {/* -------- historico -------- */}
-      {recentes.length > 0 && (
-        <Secao titulo="Últimos treinos" cor={SECOES.treino.cor} acao={
-          <Link to="/progresso" className="toque text-[12px] font-semibold text-accent">Histórico</Link>
-        }>
-          <div className="space-y-2">
-            {recentes.map(s => (
-              <Card key={s.id} className="p-3.5 flex items-center gap-3"
-                onClick={() => nav(`/historico/${s.id}`)}>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13.5px] font-semibold truncate">{s.nome}</p>
-                  <p className="text-[11.5px] text-muted">
-                    {dataCurta(isoDia(new Date(s.inicio)))}
-                    {s.fim ? ` - ${duracao(s.fim - s.inicio)}` : ''}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-[13px] font-bold">{peso(volumeSessao(s))}</p>
-                  <p className="text-[11px] text-xp font-semibold">+{s.xpGanho ?? 0} XP</p>
-                </div>
-                <span className="text-muted shrink-0">›</span>
-              </Card>
-            ))}
-          </div>
-        </Secao>
+          {secHistorico}
+        </>
+      ) : (
+        <>{secTreino}{secDieta}{secGlicemia}{secAgua}{secMissoes}{secHistorico}</>
       )}
 
       <SheetGlicemia aberto={medir} fechar={() => setMedir(false)} />

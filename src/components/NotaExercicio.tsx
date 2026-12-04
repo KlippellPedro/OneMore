@@ -6,6 +6,7 @@ import { useUI } from '../state/ui'
 import { dataCurta } from '../lib/format'
 import { isoDia } from '../db'
 import type { Exercicio } from '../db/types'
+import { useGestos } from '../lib/ponteiro'
 
 /** "anotado hoje" / "anotado em qua, 12 de nov" */
 function quando(ts?: number) {
@@ -25,6 +26,7 @@ function quando(ts?: number) {
  * `ficha`: cartao proprio na pagina do exercicio.
  */
 export function NotaExercicio({ ex, variante }: { ex: Exercicio; variante: 'treino' | 'ficha' }) {
+  const g = useGestos()
   const { toast } = useUI()
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
@@ -111,7 +113,7 @@ export function NotaExercicio({ ex, variante }: { ex: Exercicio; variante: 'trei
   return (
     <>
       {ex.nota ? (
-        <button onClick={abrir} aria-label={`Anotação: ${ex.nota}. Tocar pra editar`}
+        <button onClick={abrir} aria-label={`Anotação: ${ex.nota}. ${g.Tocar} pra editar`}
           className="mb-3 w-full flex items-start gap-2 text-left rounded-xl bg-warn/10 border border-warn/25 px-3 py-2 active:bg-warn/20">
           <Icone nome="lapis" tamanho={14} className="text-warn shrink-0 mt-[2px]" />
           <span className="flex-1 text-[12.5px] leading-snug text-txt/90 whitespace-pre-line break-words min-w-0">{ex.nota}</span>

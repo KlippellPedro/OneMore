@@ -15,6 +15,7 @@ import { Card, Btn, Chip, Switch, Input } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
 import { n1, diaCurto, horaDe } from '../lib/format'
 import type { ConfigLembretes } from '../db/types'
+import { useGestos } from '../lib/ponteiro'
 
 const INTERVALOS = [
   { min: 60, rotulo: '1 em 1 h' },
@@ -34,6 +35,7 @@ const ANTECEDENCIAS = [
 type EstadoPush = 'verificando' | 'ligado' | 'sem-conta' | 'sem-suporte' | 'erro'
 
 export default function Lembretes() {
+  const g = useGestos()
   const { toast } = useUI()
   const perfil = usePerfil()
   const planos = usePlanos()
@@ -96,7 +98,7 @@ export default function Lembretes() {
       // o push e ligado pelo efeito de `estado`, que muda logo acima
       toast('Notificações ligadas', 'ok')
     } else if (r === 'denied') {
-      toast('O celular bloqueou as notificações', 'erro')
+      toast(`O ${g.aparelho} bloqueou as notificações`, 'erro')
     }
   }
 
@@ -136,7 +138,7 @@ export default function Lembretes() {
                 <p className="text-[12px] text-muted leading-relaxed mt-1">
                   {estado === 'denied'
                     ? 'Você negou antes. Libere em Configurações do site > Notificações, no menu do navegador, e volte aqui.'
-                    : 'O celular vai pedir sua autorizacao. Sem ela o app não consegue avisar nada.'}
+                    : `O ${g.aparelho} vai pedir sua autorizacao. Sem ela o app não consegue avisar nada.`}
                 </p>
                 {estado !== 'denied' && (
                   <Btn variant="primary" size="sm" className="mt-3" onClick={ativar}>Ativar</Btn>
@@ -171,7 +173,7 @@ export default function Lembretes() {
         {podeUsar && (
           <Card className="p-4 mb-4">
             <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2">
-              Como isso chega no celular
+              Como isso chega no {g.aparelho}
             </h2>
             <ul className="text-[12px] text-muted leading-relaxed space-y-1.5">
               <li>
@@ -196,7 +198,7 @@ export default function Lembretes() {
               </li>
               <li>
                 Não chegou? Confira se o modo economia de bateria ou o Não perturbe estão
-                ligados, e se o navegador pode notificar nas configurações do celular.
+                ligados, e se o navegador pode notificar nas configurações do {g.aparelho}.
               </li>
             </ul>
           </Card>

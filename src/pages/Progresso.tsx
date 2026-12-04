@@ -75,8 +75,9 @@ export default function Progresso() {
       <Titulo titulo="Progresso" sub={`Nível ${nivel} - Rank ${rank.nome} [${rank.letra}]`} />
 
       <div className="px-4">
-        {/* -------- cartao de nivel -------- */}
-        <Card className="p-4 mb-4">
+        {/* -------- cartao de nivel e numeros (no PC, lado a lado) -------- */}
+        <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:mb-4">
+        <Card className="p-4 mb-4 lg:mb-0">
           <div className="flex items-center justify-between mb-2.5">
             <div>
               <p className="text-[11px] uppercase tracking-widest font-bold flex items-center gap-1.5" style={{ color: rank.cor }}>
@@ -98,13 +99,14 @@ export default function Progresso() {
 
         {/* -------- numeros -------- */}
         {stats && (
-          <div className="grid grid-cols-2 gap-2.5 mb-4">
+          <div className="grid grid-cols-2 gap-2.5 mb-4 lg:mb-0 lg:gap-4">
             <Numero rotulo="Treinos" valor={n0(stats.treinos)} />
             <Numero rotulo="Séries" valor={n0(stats.series)} />
             <Numero rotulo="Volume total" valor={peso(stats.volumeTotal)} />
             <Numero rotulo="Melhor sequência" valor={pl(stats.melhorStreak, 'dia')} destaque={perfil.streak > 2} />
           </div>
         )}
+        </div>
 
         {/* -------- a semana contra a passada -------- */}
         <ResumoSemana sessoes={sessoes} eventos={eventos} hoje={hoje()}
@@ -121,8 +123,8 @@ export default function Progresso() {
 
         {/* ---------------- TREINO ---------------- */}
         {aba === 'treino' && (
-          <>
-            <Card className="p-4 mb-3">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-4">
+            <Card className="p-4 mb-3 lg:order-1">
               <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-3">
                 Volume por semana
               </h2>
@@ -130,7 +132,7 @@ export default function Progresso() {
             </Card>
 
             {progressao.length > 0 && (
-              <Card className="p-4 mb-3">
+              <Card className="p-4 mb-3 lg:order-3 lg:self-start lg:sticky lg:top-6">
                 <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-1">
                   Seus exercícios
                 </h2>
@@ -165,14 +167,14 @@ export default function Progresso() {
               </Card>
             )}
 
-            <Card className="p-4 mb-3">
+            <Card className="p-4 mb-3 lg:order-2">
               <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-3">
                 Últimos 28 dias
               </h2>
               <div className="grid grid-cols-7 gap-1.5">
                 {calendario.map(d => (
                   <div key={d.dia}
-                    className={`aspect-square rounded-md ${d.treinou ? 'bg-accent' : 'bg-surface-2'} ${
+                    className={`aspect-square lg:aspect-[3/2] rounded-md ${d.treinou ? 'bg-accent' : 'bg-surface-2'} ${
                       d.dia === hoje() ? 'ring-2 ring-txt/40' : ''
                     }`}
                     title={dataNumerica(d.dia)} />
@@ -184,7 +186,8 @@ export default function Progresso() {
               </p>
             </Card>
 
-            <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1 mt-5">
+            <div className="lg:order-4 min-w-0">
+            <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1 mt-5 lg:mt-0">
               Histórico
             </h2>
             {sessoes.length === 0 ? (
@@ -215,12 +218,13 @@ export default function Progresso() {
                 ))}
               </div>
             )}
-          </>
+            </div>
+          </div>
         )}
 
         {/* ---------------- CORPO ---------------- */}
         {aba === 'corpo' && (
-          <>
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-4 lg:items-start">
             <Card className="p-4 mb-3">
               <div className="flex items-start justify-between mb-3">
                 <div>
@@ -262,12 +266,12 @@ export default function Progresso() {
                 ))}
               </Card>
             )}
-          </>
+          </div>
         )}
 
         {/* ---------------- CONQUISTAS ---------------- */}
         {aba === 'conquistas' && stats && (
-          <div className="space-y-2 pb-4">
+          <div className="space-y-2 pb-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
             {CONQUISTAS.map(q => {
               const feita = perfil.conquistas.includes(q.id)
               const atual = q.atual(stats as StatsConquista)

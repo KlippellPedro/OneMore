@@ -25,6 +25,7 @@ import { n0, n1, pl } from '../lib/format'
 import { streakVivo } from '../lib/xp'
 import { Icone } from '../components/Icone'
 import type { Perfil as TPerfil } from '../db/types'
+import { useGestos } from '../lib/ponteiro'
 
 const ATIVIDADES = [
   { v: 1.2, nome: 'Sedentário', desc: 'Trabalho parado, sem exercício' },
@@ -47,6 +48,7 @@ function textoBackup() {
 }
 
 export default function Perfil() {
+  const g = useGestos()
   const { toast } = useUI()
   const perfil = usePerfil()
   const { nivel, rank, progresso, xpNoNivel, xpParaProximo } = useNivel()
@@ -101,6 +103,10 @@ export default function Perfil() {
       <Titulo titulo="Perfil" sub={`${perfil.nome} - Nível ${nivel}`} />
 
       <div className="px-4">
+        {/* No PC os grupos se dividem em duas colunas. Sao dois blocos (e nao CSS columns)
+            pra a ordem do celular seguir a mesma e nada pular de coluna sozinho. */}
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-6 lg:items-start">
+        <div className="min-w-0">
         <Card className="p-4 mb-4">
           <div className="flex items-center gap-4 mb-3">
             <div className="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center border-2"
@@ -150,10 +156,13 @@ export default function Perfil() {
         <Grupo titulo="Avisos">
           <LinhaLink to="/lembretes" titulo="Lembretes"
             sub={perfil.diabetesTipo1
-              ? 'Água, refeição, treino e glicemia no celular'
-              : 'Água, refeição e treino no celular'} />
+              ? `Água, refeição, treino e glicemia no ${g.aparelho}`
+              : `Água, refeição e treino no ${g.aparelho}`} />
         </Grupo>
 
+        </div>
+
+        <div className="min-w-0">
         <Grupo titulo="Saúde">
           <Linha titulo="Diabetes tipo 1"
             sub={perfil.diabetesTipo1
@@ -181,6 +190,8 @@ export default function Perfil() {
             onClick={pedirApagar} />
           <LinhaLink to="/privacidade" titulo="Política de privacidade" sub="O que o app guarda, com quem passa e seus direitos" />
         </Grupo>
+        </div>
+        </div>
 
         <input ref={arquivo} type="file" accept="application/json,.json" className="hidden"
           onChange={e => { const f = e.target.files?.[0]; if (f) lerArquivo(f); e.target.value = '' }} />

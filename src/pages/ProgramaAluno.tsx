@@ -182,11 +182,11 @@ export default function ProgramaAluno() {
               <Input value={prog.nome} maxLength={80} onChange={e => mudar(p => ({ ...p, nome: e.target.value }))} />
             </Campo>
 
-            <div className="space-y-3 mb-4">
+            <div className="space-y-3 mb-4 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:items-start">
               {prog.rotinas.map((r, ri) => (
                 <Card key={r.id} className="overflow-hidden">
                   <button onClick={() => setEditandoRotina(r.id)}
-                    className="w-full flex items-center gap-3 px-4 py-3 border-b border-line/40 text-left active:bg-surface-2">
+                    className="w-full flex items-center gap-3 px-4 py-3 border-b border-line/40 text-left hover:bg-surface-2 active:bg-surface-2">
                     <span className="w-1 self-stretch rounded-full shrink-0 min-h-[30px]" style={{ background: r.cor }} />
                     <div className="flex-1 min-w-0">
                       <p className="text-[14.5px] font-bold truncate">{r.nome}</p>
@@ -198,7 +198,7 @@ export default function ProgramaAluno() {
                   </button>
                   {r.itens.map((it, idx) => (
                     <button key={it.exercicioId} onClick={() => setEditandoItem({ rotina: r.id, idx })}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 border-b border-line/40 text-left active:bg-surface-2">
+                      className="w-full flex items-center gap-3 px-4 py-2.5 border-b border-line/40 text-left hover:bg-surface-2 active:bg-surface-2">
                       <span className="w-5 text-[11px] font-bold text-muted shrink-0">{idx + 1}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-[13px] font-semibold truncate">{nomeEx(it.exercicioId)}</p>
@@ -236,8 +236,8 @@ export default function ProgramaAluno() {
       </div>
 
       {prog && (
-        <div className="fixed left-0 right-0 bottom-[64px] z-30 px-4 pb-3 pt-2 bg-gradient-to-t from-bg via-bg/95 to-transparent">
-          <div className="max-w-[528px] mx-auto">
+        <div className="fixed left-0 right-0 bottom-[64px] z-30 px-4 pb-3 pt-2 bg-gradient-to-t from-bg via-bg/95 to-transparent lg:left-[232px] lg:bottom-0">
+          <div className="max-w-[528px] mx-auto lg:max-w-[420px]">
             <Btn variant="primary" size="lg" className="w-full" onClick={enviar} disabled={enviando}>
               <Icone nome="compartilhar" tamanho={18} /> Mandar pra {nomeAluno}
             </Btn>

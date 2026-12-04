@@ -77,11 +77,14 @@ export default function Equipe() {
       <div className="px-4 pt-4">
         {minha && <PainelTreinador equipe={minha} mudou={carregar} />}
         {participo && <MeuTreinador participo={participo} mudou={carregar} />}
-        {!participo && (
-          <Entrar codigoInicial={codigoLink ?? ''} discreto={!!minha}
-            entrou={() => { setParams({}, { replace: true }); carregar() }} />
-        )}
-        {!minha && <CriarEquipe discreto={!!participo} criou={carregar} />}
+        {/* formularios de uma coluna so: no PC ficam no meio, com a largura de uma tela de celular */}
+        <div className="lg:max-w-[680px] lg:mx-auto">
+          {!participo && (
+            <Entrar codigoInicial={codigoLink ?? ''} discreto={!!minha}
+              entrou={() => { setParams({}, { replace: true }); carregar() }} />
+          )}
+          {!minha && <CriarEquipe discreto={!!participo} criou={carregar} />}
+        </div>
       </div>
     </div>
   )
@@ -149,6 +152,9 @@ function PainelTreinador({ equipe, mudou }: { equipe: MinhaEquipe; mudou: () => 
 
   return (
     <>
+      {/* No PC: os alunos na coluna larga, o convite ao lado. Mesma ordem do celular. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-8 lg:items-start">
+      <div className="min-w-0">
       <div className="grid grid-cols-3 gap-2 mb-5">
         <Numero valor={String(alunos.length)} rotulo={alunos.length === 1 ? 'aluno' : 'alunos'} />
         <Numero valor={String(treinaram)} rotulo="treinaram na semana" />
@@ -201,7 +207,9 @@ function PainelTreinador({ equipe, mudou }: { equipe: MinhaEquipe; mudou: () => 
           </Card>
         )}
       </Secao>
+      </div>
 
+      <div className="lg:sticky lg:top-6">
       <Secao titulo="Convite da equipe">
         <Card className="p-4">
           <p className="text-[12.5px] text-muted mb-3 leading-relaxed">
@@ -224,6 +232,8 @@ function PainelTreinador({ equipe, mudou }: { equipe: MinhaEquipe; mudou: () => 
         className="w-full text-center text-[12.5px] font-semibold text-bad py-3 mb-6">
         Desfazer equipe
       </button>
+      </div>
+      </div>
 
       <Sheet aberto={editar} fechar={() => setEditar(false)} titulo="Editar equipe">
         <Campo label="Nome da equipe"><Input value={nome} maxLength={60} onChange={e => setNome(e.target.value)} /></Campo>
@@ -293,6 +303,8 @@ function MeuTreinador({ participo, mudou }: { participo: EquipeQueParticipo; mud
 
   return (
     <>
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-8 lg:items-start">
+      <div className="min-w-0">
       <Card className="p-4 mb-5" destaque>
         <div className="flex items-center gap-3">
           <span className="w-11 h-11 shrink-0 rounded-xl grad-accent flex items-center justify-center text-white">
@@ -314,7 +326,9 @@ function MeuTreinador({ participo, mudou }: { participo: EquipeQueParticipo; mud
 
       <Recebidos tipo="treino" />
       <Recebidos tipo="dieta" />
+      </div>
 
+      <div className="min-w-0">
       <Secao titulo="O que seu treinador vê">
         <Card className="overflow-hidden">
           <Permissao titulo="Treinos" texto={TEXTO_TREINOS} ligado fixo />
@@ -331,6 +345,8 @@ function MeuTreinador({ participo, mudou }: { participo: EquipeQueParticipo; mud
       <button onClick={() => setSair(true)} className="w-full text-center text-[12.5px] font-semibold text-bad py-3 mb-6">
         Sair da equipe
       </button>
+      </div>
+      </div>
 
       <Confirmar aberto={sair} perigo titulo="Sair da equipe?"
         texto={`${participo.treinador} deixa de ver seus dados na hora. O treino e a dieta que você já usa continuam com você.`}

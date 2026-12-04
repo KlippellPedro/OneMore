@@ -49,7 +49,7 @@ export function ResumoSemana({ sessoes, eventos, hoje, nivel }: {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-x-3 gap-y-3.5">
+      <div className="grid grid-cols-3 gap-x-3 gap-y-3.5 lg:grid-cols-6">
         {itens.map(it => {
           const dif = it.atual - it.antes
           return (

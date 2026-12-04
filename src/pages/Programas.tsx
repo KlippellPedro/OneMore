@@ -40,7 +40,7 @@ export default function Programas() {
           com os exercícios, séries e descanso já definidos - depois você edita o que quiser.
         </p>
 
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-3">
+        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-3 lg:mx-0 lg:px-0 lg:flex-wrap">
           <Chip ativo={filtro === 'todos'} onClick={() => setFiltro('todos')}>Todos</Chip>
           {diasDisponiveis.map(d => (
             <Chip key={d} ativo={filtro === d} onClick={() => setFiltro(d)}>
@@ -49,13 +49,13 @@ export default function Programas() {
           ))}
         </div>
 
-        <div className="space-y-3 pb-6">
+        <div className="space-y-3 pb-6 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4">
           {lista.map(p => {
             const nivel = NIVEIS[p.nivel]
             const totalSeries = p.treinos.reduce(
               (t, d) => t + d.itens.reduce((x, i) => x + i.series, 0), 0)
             return (
-              <Card key={p.id} className="p-4" onClick={() => setDetalhe(p)}>
+              <Card key={p.id} className="p-4 lg:h-full" onClick={() => setDetalhe(p)}>
                 <div className="flex items-start gap-3 mb-2.5">
                   <div className="w-11 h-11 shrink-0 rounded-xl grad-accent flex items-center justify-center">
                     <span className="text-white font-black text-[15px]">{p.dias}x</span>
