@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Cabecalho } from '../components/Cabecalho'
+import { Titulo } from '../components/Cabecalho'
 import { Card, Btn, Input, Secao, Vazio, Confirmar } from '../components/ui'
 import { Icone } from '../components/Icone'
 import { useUI } from '../state/ui'
@@ -121,7 +121,7 @@ export default function Amigos() {
   if (estado === 'carregando') {
     return (
       <div>
-        <Cabecalho titulo="Amigos" voltarPara="/perfil" />
+        <Titulo titulo="Social" />
         <div className="flex justify-center py-16">
           <div className="w-8 h-8 rounded-full border-2 border-line border-t-accent animate-spin" />
         </div>
@@ -132,7 +132,7 @@ export default function Amigos() {
   if (estado === 'sem-conta') {
     return (
       <div>
-        <Cabecalho titulo="Amigos" voltarPara="/perfil" />
+        <Titulo titulo="Social" />
         <Vazio icone="pessoa" titulo="Entre na sua conta"
           texto="Amigos liga a sua conta à de outra pessoa, então precisa de conta e internet. Entre em Perfil > Sua conta e sincronização."
           acao={<Btn variant="primary" onClick={() => nav('/perfil')}>Ir pro Perfil</Btn>} />
@@ -143,7 +143,7 @@ export default function Amigos() {
   if (estado === 'offline') {
     return (
       <div>
-        <Cabecalho titulo="Amigos" voltarPara="/perfil" />
+        <Titulo titulo="Social" />
         <Vazio icone="alerta" titulo="Sem conexão com o servidor"
           texto="Os amigos vêm da internet. Seus treinos continuam aqui normalmente."
           acao={<Btn onClick={() => { setEstado('carregando'); carregar() }}>Tentar de novo</Btn>} />
@@ -153,8 +153,7 @@ export default function Amigos() {
 
   return (
     <div>
-      <Cabecalho titulo="Amigos" sub={dados.amigos.length ? pl(dados.amigos.length, 'amigo') : 'Veja como seus amigos estão treinando'}
-        voltarPara="/perfil" />
+      <Titulo titulo="Social" sub={dados.amigos.length ? pl(dados.amigos.length, 'amigo') : 'Veja como seus amigos estão treinando'} />
 
       <div className="px-4 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-8 lg:items-start">
         {doLink && (

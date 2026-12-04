@@ -19,6 +19,7 @@ import { Recebidos } from '../components/Recebidos'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
 import { Titulo } from '../components/Cabecalho'
+import { SegmentoDieta } from '../components/SegmentoDieta'
 import { Card, Btn, Anel, Barra, Sheet, Confirmar } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
 import { n0, n1, nq, dataCurta, clamp, mesmoTexto, medidaPlural } from '../lib/format'
@@ -227,6 +228,7 @@ export default function Dieta() {
             <Link to="/dieta/plano"><Btn size="sm">Plano</Btn></Link>
           </div>
         } />
+      <SegmentoDieta />
 
       <div className="px-4">
         <Recebidos tipo="dieta" />

@@ -14,6 +14,7 @@ import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
 import { SECOES } from '../lib/secoes'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
+import { BarraTopo } from '../components/BarraTopo'
 import { useTelaLarga } from '../lib/telaLarga'
 import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { n0, n1, pl, peso, dataCurta, duracao, clamp } from '../lib/format'
@@ -318,22 +319,25 @@ export default function Home() {
   const larga = useTelaLarga()
 
   return (
-    <div className="px-4 pt-4 safe-t">
-      {/* -------- cabecalho -------- */}
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <p className="text-[13px] text-muted">{saudacao},</p>
-          <h1 className="text-[26px] font-black leading-tight tracking-tight">{perfil.nome}</h1>
-        </div>
-        {streak > 0 && (
-          <div className="flex items-center gap-1.5 h-9 px-3 rounded-full bg-accent/12 border border-accent/25">
+    <div>
+      {/* -------- cabecalho: saudacao, sequencia, sino e avatar -------- */}
+      <BarraTopo conta fio={false}
+        esquerda={
+          <>
+            <p className="texto-apoio text-muted">{saudacao},</p>
+            <h1 className="texto-display truncate">{perfil.nome}</h1>
+          </>
+        }
+        acoes={streak > 0 && (
+          <div className="flex items-center gap-1.5 h-9 px-3 mr-1 rounded-full bg-accent/12 border border-accent/25"
+            title="Dias seguidos treinando">
             <Icone nome="chama" tamanho={15} className="text-accent" />
             <span className="text-sm font-black text-accent">{streak}</span>
             <span className="text-[10px] text-accent/70 font-semibold">{streak === 1 ? 'dia' : 'dias'}</span>
           </div>
-        )}
-      </div>
+        )} />
 
+      <div className="px-4 pt-1">
       {/* -------- nivel -------- */}
       {/*
         destaque: o rank comeca em Ferro, que e cinza de proposito. Sem um fundo
@@ -385,6 +389,7 @@ export default function Home() {
       )}
 
       <SheetGlicemia aberto={medir} fechar={() => setMedir(false)} />
+      </div>
     </div>
   )
 }

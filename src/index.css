@@ -357,3 +357,6 @@ body.arrastando, body.arrastando * {
   cursor: grabbing !important;
   user-select: none !important;
 }
+
+/* teclado do celular aberto: as barras de baixo saem da frente do campo de texto (useEsconderComTeclado) */
+body.teclado-aberto [data-barra-inferior] { display: none; }

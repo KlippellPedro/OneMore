@@ -7,6 +7,7 @@ import { removerGlicemia, estatisticasGlicemia, classificarGlicemia, FAIXA_ALVO 
 import { SheetGlicemia, LinhaGlicemia, nomeMomento } from '../components/Glicemia'
 import { Grafico } from '../components/Grafico'
 import { Titulo } from '../components/Cabecalho'
+import { SegmentoDieta } from '../components/SegmentoDieta'
 import { Card, Btn, Chip, Vazio, Confirmar } from '../components/ui'
 import { n0, pl, dataCurta, dataNumerica } from '../lib/format'
 import type { RegistroGlicemia } from '../db/types'
@@ -51,7 +52,8 @@ export default function Diario() {
   if (!todos.length) {
     return (
       <div>
-        <Titulo titulo="Diário de glicemia" sub="Registro e histórico" />
+        <Titulo titulo="Glicemia" sub="Registro e histórico" />
+        <SegmentoDieta />
         <div className="px-4">
           <Vazio icone="sangue" titulo="Nenhuma medição ainda"
             texto="Registre a glicemia e o diário monta sozinho: gráfico, tempo no alvo e a tabela pra levar no médico."
@@ -64,8 +66,9 @@ export default function Diario() {
 
   return (
     <div>
-      <Titulo titulo="Diário de glicemia" sub={pl(stats.total, 'medição', 'medições')}
+      <Titulo titulo="Glicemia" sub={pl(stats.total, 'medição', 'medições')}
         acao={<Btn size="sm" variant="primary" onClick={() => setNovaGlicemia(true)}>+ Medir</Btn>} />
+      <SegmentoDieta />
 
       <div className="px-4">
         {/* -------- periodo -------- */}

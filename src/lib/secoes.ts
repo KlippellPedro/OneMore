@@ -32,6 +32,7 @@ export const SECOES: Record<string, Secao> = {
   progresso: { id: 'progresso', cor: 'var(--secao-progresso)' },
   diario: { id: 'diario', cor: 'var(--secao-diario)' },
   perfil: { id: 'perfil', cor: 'var(--secao-perfil)' },
+  social: { id: 'social', cor: 'var(--secao-social)' },
   inicio: { id: 'inicio', cor: 'var(--color-accent)' },
 }
 
@@ -44,6 +45,7 @@ export function secaoDe(caminho: string): Secao {
   if (raiz === 'dieta' || raiz === 'alimentos') return SECOES.dieta
   if (raiz === 'progresso') return SECOES.progresso
   if (raiz === 'diario') return SECOES.diario
-  if (raiz === 'perfil' || raiz === 'lembretes' || raiz === 'amigos' || raiz === 'equipe') return SECOES.perfil
+  if (raiz === 'social' || raiz === 'amigos' || raiz === 'equipe') return SECOES.social
+  if (['perfil', 'conta', 'configuracoes', 'lembretes'].includes(raiz)) return SECOES.perfil
   return SECOES.inicio
 }

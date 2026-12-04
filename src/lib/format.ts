@@ -11,6 +11,17 @@ export function peso(kg: number) {
   return n0(kg) + ' kg'
 }
 
+/** Cronometro de treino: 23:41, e 1:02:03 depois da primeira hora. Recebe milissegundos. */
+export function cronometro(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const mm = String(m).padStart(2, '0')
+  const ss = String(s).padStart(2, '0')
+  return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`
+}
+
 export function tempo(seg: number) {
   const m = Math.floor(seg / 60)
   const s = Math.floor(seg % 60)

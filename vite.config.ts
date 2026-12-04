@@ -72,6 +72,10 @@ export default defineConfig({
             name: 'Dieta de hoje', short_name: 'Dieta', url: './#/dieta',
             icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }],
           },
+          {
+            name: 'Social: amigos e conversas', short_name: 'Social', url: './#/social',
+            icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
         ],
       },
       workbox: {

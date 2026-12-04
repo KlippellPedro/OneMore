@@ -1,18 +1,20 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { HashRouter, Routes, Route, NavLink, useLocation, Navigate } from 'react-router-dom'
+import { HashRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { rodarSeed } from './db/seed'
 import { usuarioAtual, iniciarSyncAutomatico } from './lib/sync'
 import { secaoDe } from './lib/secoes'
-import { larguraDe, temNavegacao, CLASSE_LARGURA } from './lib/layout'
+import { larguraDe, temAbas, temBarraLateral, CLASSE_LARGURA } from './lib/layout'
 import { iniciarLembretes, publicarAgenda } from './lib/lembretes'
 import { publicarCartao } from './lib/amigos'
+import { atualizarEnvios } from './lib/avisos'
 import { sanearXP } from './lib/xp'
 import { Feedback } from './components/Feedback'
 import { AplicarTema } from './components/AplicarTema'
 import { Icone } from './components/Icone'
 import { LimiteDeErro } from './components/LimiteDeErro'
-import { useSessaoAtiva, usePerfil, usePerfilCarregado } from './state/hooks'
-import { Link } from 'react-router-dom'
+import { usePerfilCarregado, useSessaoAtiva } from './state/hooks'
+import { useConta } from './state/conta'
+import { TabBar, MiniPlayer, BarraLateral, useEsconderComTeclado } from './components/Navegacao'
 
 import Home from './pages/Home'
 import Entrada from './pages/Entrada'
@@ -44,6 +46,7 @@ const PAGINAS = {
   Lembretes: () => import('./pages/Lembretes'),
   Privacidade: () => import('./pages/Privacidade'),
   Amigos: () => import('./pages/Amigos'),
+  Notificacoes: () => import('./pages/Notificacoes'),
   Equipe: () => import('./pages/Equipe'),
   Aluno: () => import('./pages/Aluno'),
   ProgramaAluno: () => import('./pages/ProgramaAluno'),
@@ -69,6 +72,7 @@ const Perfil = lazy(PAGINAS.Perfil)
 const Lembretes = lazy(PAGINAS.Lembretes)
 const Privacidade = lazy(PAGINAS.Privacidade)
 const Amigos = lazy(PAGINAS.Amigos)
+const Notificacoes = lazy(PAGINAS.Notificacoes)
 const Equipe = lazy(PAGINAS.Equipe)
 const Aluno = lazy(PAGINAS.Aluno)
 const ProgramaAluno = lazy(PAGINAS.ProgramaAluno)
@@ -104,121 +108,6 @@ function RotasProtegidas({ children }: { children: ReactNode }) {
   )
 }
 
-const TABS_BASE = [
-  { to: '/', label: 'Início', icone: 'casa' },
-  { to: '/treinos', label: 'Treino', icone: 'halter' },
-  { to: '/dieta', label: 'Dieta', icone: 'prato' },
-  { to: '/progresso', label: 'Progresso', icone: 'barras' },
-  { to: '/perfil', label: 'Perfil', icone: 'pessoa' },
-]
-
-const TAB_DIARIO = { to: '/diario', label: 'Diário', icone: 'sangue' }
-
-/** So no PC: o que no celular fica escondido dentro do Perfil. */
-const ATALHOS = [
-  { to: '/exercicios', label: 'Exercícios', icone: 'prancheta' },
-  { to: '/alimentos', label: 'Alimentos', icone: 'talheres' },
-  { to: '/amigos', label: 'Amigos', icone: 'estrela' },
-  { to: '/equipe', label: 'Equipe', icone: 'escudo' },
-]
-
-/** Glicemia (Diario) so aparece pra quem ligou diabetes tipo 1 no perfil. */
-const abasDoPerfil = (diabetes: boolean) =>
-  diabetes ? [...TABS_BASE.slice(0, 3), TAB_DIARIO, ...TABS_BASE.slice(3)] : TABS_BASE
-
-/** A aba acesa usa a cor da propria secao, nao o roxo de sempre. */
-const corDaAba = (to: string) => secaoDe(to === '/' ? '/' : to).cor
-
-function BarraSessao() {
-  const sessao = useSessaoAtiva()
-  const loc = useLocation()
-  if (!sessao || loc.pathname.startsWith('/sessao') || loc.pathname.includes('/imprimir')) return null
-  return (
-    <Link to={`/sessao/${sessao.id}`}
-      className="lg:hidden fixed left-3 right-3 bottom-[72px] z-40 flex items-center gap-3 px-4 h-12 rounded-2xl grad-accent glow-accent text-white shadow-xl anim-up safe-b">
-      <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-      <span className="text-[13px] font-bold flex-1 truncate">Treino em andamento - {sessao.nome}</span>
-      <span className="text-[13px] font-bold">Voltar {'>'}</span>
-    </Link>
-  )
-}
-
-function TabBar() {
-  const loc = useLocation()
-  const perfil = usePerfil()
-  if (!temNavegacao(loc.pathname)) return null
-
-  const tabs = abasDoPerfil(perfil.diabetesTipo1 === true)
-
-  return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-bg/95 backdrop-blur-lg border-t border-line safe-b">
-      <div className="max-w-[560px] mx-auto flex">
-        {tabs.map(t => (
-          <NavLink key={t.to} to={t.to} end={t.to === '/'}
-            className="flex-1 flex flex-col items-center gap-1 py-2.5 transition-colors text-muted"
-            style={({ isActive }) => (isActive ? { color: corDaAba(t.to) } : undefined)}>
-            {({ isActive }) => (
-              <>
-                <Icone nome={t.icone} tamanho={22} traco={isActive ? 2.4 : 1.9} />
-                <span className={`text-[10px] ${isActive ? 'font-bold' : 'font-medium'}`}>{t.label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
-      </div>
-    </nav>
-  )
-}
-
-/**
- * No PC as abas de baixo viram uma barra lateral: ali sobra espaco pra
- * mostrar o que no celular fica dentro do Perfil, e o treino em andamento vira
- * um card sempre a vista em vez de uma faixa por cima do conteudo.
- */
-function BarraLateral() {
-  const loc = useLocation()
-  const perfil = usePerfil()
-  const sessao = useSessaoAtiva()
-  if (!temNavegacao(loc.pathname)) return null
-
-  const item = (t: { to: string; label: string; icone: string }) => (
-    <NavLink key={t.to} to={t.to} end={t.to === '/'}
-      className={({ isActive }) =>
-        `flex items-center gap-3 h-10 px-3 rounded-xl text-[14px] transition-colors hover:bg-surface-2 hover:text-txt ${
-          isActive ? 'bg-surface-2 font-bold' : 'font-medium text-muted'
-        }`}
-      style={({ isActive }) => (isActive ? { color: corDaAba(t.to) } : undefined)}>
-      {({ isActive }) => (
-        <>
-          <Icone nome={t.icone} tamanho={20} traco={isActive ? 2.4 : 1.9} />
-          {t.label}
-        </>
-      )}
-    </NavLink>
-  )
-
-  return (
-    <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-[232px] flex-col px-3 py-6 bg-bg-soft/70 border-r border-line/60 overflow-y-auto">
-      <p className="px-3 mb-5 text-[19px] font-black tracking-tight">OneMore</p>
-      <nav aria-label="Principal" className="flex flex-col gap-0.5">
-        {abasDoPerfil(perfil.diabetesTipo1 === true).map(item)}
-        <div className="h-px bg-line/60 my-3 mx-3" role="separator" />
-        {ATALHOS.map(item)}
-      </nav>
-      {sessao && (
-        <Link to={`/sessao/${sessao.id}`}
-          className="mt-auto flex flex-col gap-0.5 px-3.5 py-3 rounded-2xl grad-accent glow-accent text-white hover:brightness-110 transition">
-          <span className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-widest text-white/80">
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> Treino em andamento
-          </span>
-          <span className="text-[14px] font-bold truncate">{sessao.nome}</span>
-          <span className="text-[12px] font-semibold text-white/85">Voltar pro treino {'>'}</span>
-        </Link>
-      )}
-    </aside>
-  )
-}
-
 function AoTrocarDeRota() {
   const loc = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
@@ -237,16 +126,30 @@ function SoDiabetes({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+/**
+ * O link de convite que as pessoas ja compartilharam e `#/amigos?convite=X`. A
+ * tela de Amigos virou a aba Social, mas o link continua abrindo - e leva o
+ * codigo junto.
+ */
+function RedirecionaAmigos() {
+  const loc = useLocation()
+  return <Navigate to={{ pathname: '/social', search: loc.search }} replace />
+}
+
 /** Paginas de impressao (PDF) usam layout proprio, sem a moldura de app nem padding pra nav. */
 function Miolo({ children }: { children: ReactNode }) {
   const loc = useLocation()
+  const treinando = !!useSessaoAtiva()
   if (loc.pathname.includes('/imprimir')) return <>{children}</>
+  // o mini-player fica em cima das abas: com treino em andamento o fim da
+  // pagina precisa de mais respiro, senao o ultimo card some embaixo dele
+  const respiro = treinando && temAbas(loc.pathname) ? 'pb-40' : 'pb-24'
   // --cor-secao desce pra arvore inteira: componente nenhum precisa saber em
   // que pagina esta, so usar a variavel
   return (
-    <div className={temNavegacao(loc.pathname) ? 'lg:pl-[232px]' : ''}
+    <div className={temBarraLateral(loc.pathname) ? 'lg:pl-[232px]' : ''}
       style={{ ['--cor-secao' as string]: secaoDe(loc.pathname).cor }}>
-      <div className={`mx-auto pb-24 min-h-full lg:pb-12 lg:pt-6 lg:px-6 ${CLASSE_LARGURA[larguraDe(loc.pathname)]}`}>
+      <div className={`mx-auto ${respiro} min-h-full lg:pb-12 lg:pt-6 lg:px-6 ${CLASSE_LARGURA[larguraDe(loc.pathname)]}`}>
         {children}
       </div>
     </div>
@@ -263,6 +166,7 @@ export default function App() {
   const [pronto, setPronto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [entrada, setEntrada] = useState<'vendo' | 'mostrar' | 'ok'>('vendo')
+  useEsconderComTeclado()
 
   useEffect(() => {
     rodarSeed()
@@ -297,6 +201,13 @@ export default function App() {
     setEntrada('ok')
   }
 
+  // quem e a conta deste aparelho (menu do avatar) e quantos envios esperam resposta (sino)
+  useEffect(() => {
+    if (!pronto || entrada !== 'ok') return
+    useConta.getState().atualizar()
+    atualizarEnvios()
+  }, [pronto, entrada])
+
   // rodizio dos lembretes: so faz algo depois que o usuario liberou notificacao
   useEffect(() => {
     if (!pronto) return
@@ -315,6 +226,7 @@ export default function App() {
       // o cartao de amigos so sai se mudou, e so fica guardado pra quem usa
       // amigos (ver lib/amigos.ts); falhar aqui nao e motivo de aviso
       publicarCartao().catch(() => {})
+      atualizarEnvios()
       if (publicou) return
       publicou = true
       publicarAgenda()
@@ -380,7 +292,9 @@ export default function App() {
           <Route path="/perfil" element={<Perfil />} />
           <Route path="/lembretes" element={<Lembretes />} />
           <Route path="/privacidade" element={<Privacidade />} />
-          <Route path="/amigos" element={<Amigos />} />
+          <Route path="/social" element={<Amigos />} />
+          <Route path="/amigos" element={<RedirecionaAmigos />} />
+          <Route path="/notificacoes" element={<Notificacoes />} />
           <Route path="/equipe" element={<Equipe />} />
           <Route path="/equipe/aluno/:id" element={<Aluno />} />
           <Route path="/equipe/aluno/:id/treino" element={<ProgramaAluno />} />
@@ -389,7 +303,7 @@ export default function App() {
         </Routes>
         </RotasProtegidas>
       </Miolo>
-      <BarraSessao />
+      <MiniPlayer />
       <TabBar />
       <BarraLateral />
       <Feedback />

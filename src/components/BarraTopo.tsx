@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AcoesConta } from './AcoesConta'
 
 /**
  * Topo das telas de aba (Inicio, Treino, Dieta, Progresso, Social): titulo
@@ -7,15 +8,17 @@ import type { ReactNode } from 'react'
  *
  * O fio colorido embaixo e a cor da secao - diz onde voce esta antes de ler.
  */
-export function BarraTopo({ titulo, sub, acoes, esquerda, children }: {
+export function BarraTopo({ titulo, sub, acoes, esquerda, conta, fio = true }: {
   titulo?: string
   sub?: string
   /** Acoes da tela, antes do sino e do avatar. */
   acoes?: ReactNode
   /** No lugar do titulo (a Home usa pra saudacao). */
   esquerda?: ReactNode
-  /** Quando preenchido, entra no lugar do sino e do avatar (que a Home e as abas ligam em AcoesConta). */
-  children?: ReactNode
+  /** Poe o sino e o avatar da conta na ponta (no celular; no PC eles ficam na barra lateral). */
+  conta?: boolean
+  /** O tracinho na cor da secao embaixo do titulo. A Home nao tem: la o topo e uma saudacao. */
+  fio?: boolean
 }) {
   return (
     <header className="px-4 pt-4 pb-3 safe-t">
@@ -30,11 +33,13 @@ export function BarraTopo({ titulo, sub, acoes, esquerda, children }: {
         </div>
         <div className="flex items-center gap-1 shrink-0 -mr-1">
           {acoes}
-          {children}
+          {conta && <AcoesConta />}
         </div>
       </div>
-      <div className="h-[3px] w-12 rounded-full mt-3"
-        style={{ background: 'var(--cor-secao, var(--color-accent))' }} />
+      {fio && (
+        <div className="h-[3px] w-12 rounded-full mt-3"
+          style={{ background: 'var(--cor-secao, var(--color-accent))' }} />
+      )}
     </header>
   )
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { linkSeguro, imagemSegura, youtubeId, medidaPlural } from './format.ts'
+import { linkSeguro, imagemSegura, youtubeId, medidaPlural, cronometro } from './format.ts'
 
 test('linkSeguro: so http(s) passa - javascript:, data: e file: viram nada', () => {
   assert.equal(linkSeguro('https://youtu.be/abcdefghijk'), 'https://youtu.be/abcdefghijk')
@@ -41,4 +41,14 @@ test('medidaPlural: concorda com a quantidade, so a partir de 2', () => {
   assert.equal(medidaPlural('copo americano', 2), 'copos americanos')
   assert.equal(medidaPlural('2 fatias', 3), '2 fatias', 'nome com numero fica')
   assert.equal(medidaPlural('g', 150), 'g')
+})
+
+test('cronometro: minutos e segundos, e horas so depois de 1h; nunca negativo', () => {
+  assert.equal(cronometro(0), '0:00')
+  assert.equal(cronometro(9_000), '0:09')
+  assert.equal(cronometro(23 * 60_000 + 41_000), '23:41')
+  assert.equal(cronometro(59 * 60_000 + 59_999), '59:59')
+  assert.equal(cronometro(3_600_000), '1:00:00')
+  assert.equal(cronometro(3_600_000 + 2 * 60_000 + 3_000), '1:02:03')
+  assert.equal(cronometro(-5000), '0:00')
 })

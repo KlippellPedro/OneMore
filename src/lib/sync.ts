@@ -351,6 +351,7 @@ export async function sair() {
   // CHAVE_DONO fica de proposito: os dados continuam aqui e continuam sendo da
   // conta que saiu - e o que impede de irem parar na proxima (ver sincronizar)
   for (const chave of ['onemore:sync', CHAVE_VERSAO, CHAVE_FALHA, 'onemore:cartao']) localStorage.removeItem(chave)
+  avisarSync()
 }
 
 /**
@@ -374,6 +375,7 @@ export async function excluirConta(senha: string) {
    * deixava os dados de A sem dono, e a proxima conta a entrar os levava.
    */
   if (eu && donoDosDados() === eu.email) localStorage.removeItem(CHAVE_DONO)
+  avisarSync()
 }
 
 /* ------------------------------------------------------------------ */
@@ -714,6 +716,18 @@ export async function sincronizarEmSilencio(): Promise<ResultadoSync | null> {
 }
 
 /**
+ * Estado da sincronizacao pra interface. A rodada automatica avisa quando comeca
+ * e quando termina (evento `onemore:sync` na window), e quem desenha o icone da
+ * nuvem (useEstadoSync) le daqui. Nada disso entra na logica de sincronizar.
+ */
+let emRodada = false
+export const sincronizandoAgora = () => emRodada
+export const EVENTO_SYNC = 'onemore:sync'
+const avisarSync = () => {
+  try { window.dispatchEvent(new Event(EVENTO_SYNC)) } catch { /* sem window (teste em Node) */ }
+}
+
+/**
  * Liga a sincronizacao continua. Sao tres gatilhos, e cada um fecha um buraco
  * diferente:
  *
@@ -757,11 +771,16 @@ export function iniciarSyncAutomatico(aoSincronizar?: (r: ResultadoSync) => void
     if (rodando) { pendente = true; return }
 
     rodando = true
+    // so avisa a interface (o icone da nuvem no menu da conta): nao muda nada do fluxo
+    emRodada = true
+    avisarSync()
     try {
       const r = await sincronizarEmSilencio()
       if (r && vivo && aoSincronizar) aoSincronizar(r)
     } finally {
       rodando = false
+      emRodada = false
+      avisarSync()
     }
 
     if (pendente && vivo) {

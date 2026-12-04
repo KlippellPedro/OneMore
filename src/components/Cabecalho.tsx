@@ -1,20 +1,9 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { paiDe } from '../lib/layout'
+import { BarraTopo } from './BarraTopo'
 
-/**
- * Tela de cima, pra quando nao ha tela do app pra onde voltar - a pagina foi
- * aberta direto por link de convite, notificacao, atalho do icone ou recarga.
- * Os catalogos e as telas sociais sao abertos a partir do Perfil.
- */
-function paiDe(caminho: string): string {
-  const p = caminho.replace(/\/+$/, '') || '/'
-  if (/^\/historico\//.test(p)) return '/progresso'
-  if (/^\/equipe\/aluno\/[^/]+$/.test(p)) return '/equipe'
-  if (/^\/(amigos|equipe|lembretes|privacidade|exercicios|alimentos)$/.test(p)) return '/perfil'
-  return p.slice(0, p.lastIndexOf('/')) || '/'
-}
-
-/** Cabecalho de pagina interna, com voltar. */
+/** Cabecalho de pagina interna, com voltar. A tela de cima (sem historico) vem de `paiDe`, em lib/layout.ts. */
 export function Cabecalho({ titulo, sub, acao, voltarPara }: {
   titulo: string; sub?: string; acao?: ReactNode; voltarPara?: string
 }) {
@@ -53,21 +42,12 @@ export function Cabecalho({ titulo, sub, acao, voltarPara }: {
   )
 }
 
-/** Cabecalho de aba (sem voltar). */
+/**
+ * Cabecalho de aba (sem voltar): titulo grande e, na ponta, as acoes da tela
+ * mais o sino e o avatar da conta (ver BarraTopo).
+ */
 export function Titulo({ titulo, sub, acao }: { titulo: string; sub?: string; acao?: ReactNode }) {
-  return (
-    <header className="px-4 pt-4 pb-3 safe-t">
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-black leading-tight tracking-tight">{titulo}</h1>
-          {sub && <p className="text-[13px] text-muted mt-0.5">{sub}</p>}
-        </div>
-        {acao}
-      </div>
-      <div className="h-[3px] w-12 rounded-full mt-3"
-        style={{ background: 'var(--cor-secao, var(--color-accent))' }} />
-    </header>
-  )
+  return <BarraTopo titulo={titulo} sub={sub} acoes={acao} conta />
 }
 
 /**
@@ -83,3 +63,4 @@ function FioDaSecao() {
       }} />
   )
 }
+
