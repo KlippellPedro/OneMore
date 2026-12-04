@@ -15,6 +15,7 @@ import {
 import { codigoDoTexto, type Cartao } from '../lib/cartao'
 import { guardarConvitePendente, lerConvitePendente, limparConvitePendente } from '../lib/convites'
 import { compartilharTexto } from '../lib/arquivo'
+import { acordarPulso } from '../lib/pulso'
 import { usePerfil } from '../state/hooks'
 
 /**
@@ -62,6 +63,7 @@ export default function AdicionarAmigo() {
     useSocial.setState({ convite: r?.convite ?? null })
     // ligou agora: o cartao precisa estar la antes do primeiro amigo chegar
     await publicarCartao(true).catch(() => {})
+    acordarPulso()
   })
 
   const trocarCodigo = () => tentar(async () => {
@@ -92,6 +94,7 @@ export default function AdicionarAmigo() {
     toast(r?.jaEram ? 'Vocês já estavam ligados' : `${quem ?? 'Pronto'}: agora vocês se veem`, 'ok')
     limparConvitePendente()
     await publicarCartao(true).catch(() => {})
+    acordarPulso()
     await carregarAmigos()
     nav('/social', { replace: true })
   })
@@ -105,7 +108,7 @@ export default function AdicionarAmigo() {
   if (!logada) {
     return (
       <div>
-        <Cabecalho titulo="Adicionar amigo" voltarPara="/social" />
+        <Cabecalho titulo="Adicionar amigo" />
         {conta === 'carregando' ? null : (
           <Vazio icone="pessoa-mais" titulo="Entre pra adicionar amigos"
             texto={doLink
@@ -119,7 +122,7 @@ export default function AdicionarAmigo() {
 
   return (
     <div>
-      <Cabecalho titulo="Adicionar amigo" voltarPara="/social" />
+      <Cabecalho titulo="Adicionar amigo" />
 
       <div className="px-4 pt-4">
         {doLink && (

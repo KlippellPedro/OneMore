@@ -54,6 +54,11 @@ export default function Configuracoes() {
             onClick={() => setAberta('saude')} />
         </Grupo>
 
+        <Grupo titulo="Social">
+          <ListaItem icone="pessoas" titulo="Privacidade no social"
+            sub="O que seus amigos veem: online, treino ao vivo e foto" to="/configuracoes/privacidade-social" />
+        </Grupo>
+
         <Grupo titulo="Dados">
           <ListaItem icone="nuvem" titulo="Seus dados" sub="Exportar, importar e apagar" to="/configuracoes/dados" />
           <ListaItem icone="cadeado" titulo="Política de privacidade" sub="O que o app guarda e seus direitos" to="/privacidade" />

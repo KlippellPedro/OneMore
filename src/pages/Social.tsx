@@ -11,15 +11,17 @@ import { Btn, Card, Secao, Sheet, Vazio } from '../components/ui'
 import { usePerfil } from '../state/hooks'
 import { useConta } from '../state/conta'
 import { useSocial } from '../state/social'
+import { usePresenca, presencaVigente } from '../state/presenca'
 import { hoje } from '../db'
 import { cartaoLocal, type Amigo } from '../lib/amigos'
 import { estadoEquipe, type EstadoEquipe } from '../lib/equipe'
 import { quandoFoi, type Cartao } from '../lib/cartao'
 import { calcNivel, rankDoNivel } from '../lib/xp'
 import {
-  atividadeDosAmigos, linhaDeEstado, marcaDeRecordes, medalhaDe, ordenarAmigos, pessoaDoAmigo, rankingDaSemana,
+  atividadeDosAmigos, linhaDeEstado, marcaDeRecordes, medalhaDe, pessoaDoAmigo, rankingDaSemana,
   recordesNovos, streakDoCartao, topDoRanking, type ItemAtividade, type LinhaRanking, type Medalha, type Pessoa,
 } from '../lib/ranking'
+import { descreverPresenca, ordenarComPresenca, type PresencaAmigo } from '../lib/aoVivo'
 import { n0, n1, pl } from '../lib/format'
 
 /**
@@ -59,6 +61,8 @@ export default function Social() {
   const [rankingAberto, setRankingAberto] = useState(false)
   // o que cada amigo tinha na ultima visita, fixo enquanto a tela esta aberta
   const [marcaAntes] = useState(lerMarca)
+  const porAmigo = usePresenca(s => s.porAmigo)
+  const recebidoEm = usePresenca(s => s.recebidoEm)
   const hj = hoje()
 
   const logada = conta === 'logada' || conta === 'offline'
@@ -91,7 +95,18 @@ export default function Social() {
   const ranking = useMemo(() => rankingDaSemana(eu, pessoas, hj), [eu, pessoas, hj])
   const novos = useMemo(() => recordesNovos(marcaAntes, pessoas), [marcaAntes, pessoas])
   const atividade = useMemo(() => atividadeDosAmigos(pessoas, hj, { recordes: novos }), [pessoas, hj, novos])
-  const ordenados = useMemo(() => ordenarAmigos(amigos ?? []), [amigos])
+  // so vale a presenca que chegou ha pouco: sem sinal (rede caiu) nao se afirma nada
+  const presenca = useMemo(() => {
+    const p: Record<string, PresencaAmigo> = {}
+    for (const a of amigos ?? []) {
+      const v = presencaVigente(porAmigo, recebidoEm, a.id)
+      if (v) p[a.id] = v
+    }
+    return p
+  }, [amigos, porAmigo, recebidoEm])
+  // treinando primeiro, depois online, depois quem foi visto mais recente
+  const ordenados = useMemo(() => ordenarComPresenca(amigos ?? [], presenca), [amigos, presenca])
+  const treinandoAgora = ordenados.filter(a => presenca[a.id]?.estado === 'treinando')
 
   const topo = (
     <BarraTopo titulo="Social" conta
@@ -157,6 +172,23 @@ export default function Social() {
           <div className={`min-w-0 ${aba === 'amigos' ? '' : 'hidden lg:block'}`}>
             <CardEquipe equipe={equipe} />
 
+            {treinandoAgora.length > 0 && (
+              <Secao titulo="Treinando agora">
+                <ul className="flex gap-4 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {treinandoAgora.map(a => (
+                    <li key={a.id} className="shrink-0">
+                      <Link to={`/social/ao-vivo?id=${encodeURIComponent(a.id)}`}
+                        className="w-[72px] flex flex-col items-center gap-1.5 py-1 active:opacity-70"
+                        aria-label={`Acompanhar o treino de ${a.cartao?.nome ?? 'amigo'}`}>
+                        <Avatar nome={a.cartao?.nome ?? 'Amigo'} foto={a.cartao?.foto} tamanho="lg" semente={a.id} presenca="treinando" />
+                        <span className="max-w-full truncate text-[12px] font-semibold">{(a.cartao?.nome ?? 'Amigo').split(' ')[0]}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Secao>
+            )}
+
             {comCartao > 0 && (
               <Secao titulo="Ranking da semana"
                 acao={ranking.length > 4
@@ -178,7 +210,7 @@ export default function Social() {
                 </Card>
               ) : (
                 <Card className="overflow-hidden divide-y divide-line/40">
-                  {ordenados.map(a => <LinhaAmigo key={a.id} a={a} hj={hj} />)}
+                  {ordenados.map(a => <LinhaAmigo key={a.id} a={a} hj={hj} presenca={presenca[a.id]} agora={recebidoEm} />)}
                 </Card>
               )}
             </Secao>
@@ -277,18 +309,23 @@ function LinhaRank({ l }: { l: LinhaRanking }) {
   )
 }
 
-function LinhaAmigo({ a, hj }: { a: Amigo; hj: string }) {
+/** `agora` e a hora do ultimo sinal do servidor: a presenca se renova a cada 10-20 s, entao o relogio da linha anda junto. */
+function LinhaAmigo({ a, hj, presenca, agora }: { a: Amigo; hj: string; presenca?: PresencaAmigo; agora: number }) {
   const c = a.cartao
+  const estado = descreverPresenca(presenca, agora) ?? linhaDeEstado(c, hj)
   const streak = c ? streakDoCartao(c, hj) : 0
   const rank = c ? rankDoNivel(calcNivel(c.xp).nivel) : null
   return (
     <div className="flex items-center">
       <Link to={`/social/amigo?id=${encodeURIComponent(a.id)}`}
         className="flex-1 min-w-0 flex items-center gap-3 pl-4 pr-2 py-3 hover:bg-surface-2/50 active:bg-surface-2">
-        <Avatar nome={c?.nome ?? 'Amigo'} foto={c?.foto} tamanho="md" semente={a.id} anel={rank?.cor} />
+        <Avatar nome={c?.nome ?? 'Amigo'} foto={c?.foto} tamanho="md" semente={a.id} anel={rank?.cor}
+          presenca={presenca && presenca.estado !== 'offline' ? presenca.estado : undefined} />
         <span className="flex-1 min-w-0">
           <span className="block texto-corpo font-semibold truncate">{c?.nome ?? 'Amigo'}</span>
-          <span className="block texto-apoio text-muted truncate">{linhaDeEstado(c, hj)}</span>
+          <span className={`block texto-apoio ${presenca?.estado === 'treinando' ? 'text-treinando font-semibold line-clamp-2' : `truncate ${presenca?.estado === 'online' ? 'text-good' : 'text-muted'}`}`}>
+            {estado}
+          </span>
         </span>
         {streak > 1 && (
           <span className="shrink-0 flex items-center gap-0.5 text-[12.5px] font-bold text-warn" title="Dias seguidos">

@@ -228,7 +228,7 @@ export async function apagarTudoNaConta() {
  * nunca passa por JavaScript, por isso `credentials: 'include'` em tudo e
  * nenhuma chave e guardada aqui.
  */
-const API = '/api'
+export const API = '/api'
 
 export interface Usuario { email: string }
 

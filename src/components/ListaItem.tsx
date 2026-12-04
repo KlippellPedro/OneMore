@@ -32,12 +32,14 @@ type PropsItem = {
   direita?: ReactNode | 'chevron'
   perigo?: boolean
   disabled?: boolean
+  /** A linha de apoio quebra em ate duas linhas, em vez de cortar com reticencias (explicacoes ao lado de uma chave). */
+  subLongo?: boolean
 }
 
 const BASE = 'w-full min-h-[52px] flex items-center gap-3 px-4 py-2.5 border-b border-line/40 last:border-0 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2 disabled:opacity-45'
 
 export function ListaItem(props: PropsItem & { to?: string; onClick?: () => void }) {
-  const { icone, corIcone, titulo, sub, direita, perigo, disabled, to, onClick } = props
+  const { icone, corIcone, titulo, sub, direita, perigo, disabled, subLongo, to, onClick } = props
   const clicavel = !!(to || onClick)
   const cor = perigo ? 'var(--color-bad)' : corIcone ?? 'var(--cor-secao, var(--color-accent))'
 
@@ -51,7 +53,7 @@ export function ListaItem(props: PropsItem & { to?: string; onClick?: () => void
       )}
       <span className="flex-1 min-w-0">
         <span className={`block texto-corpo font-semibold truncate ${perigo ? 'text-bad' : ''}`}>{titulo}</span>
-        {sub && <span className="block texto-apoio text-muted truncate">{sub}</span>}
+        {sub && <span className={`block texto-apoio text-muted ${subLongo ? 'line-clamp-2' : 'truncate'}`}>{sub}</span>}
       </span>
       {direita === 'chevron' || (direita === undefined && clicavel)
         ? <Icone nome="chevron-direita" tamanho={18} className="text-muted shrink-0" />

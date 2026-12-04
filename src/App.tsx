@@ -6,6 +6,8 @@ import { secaoDe } from './lib/secoes'
 import { larguraDe, temAbas, temBarraLateral, CLASSE_LARGURA } from './lib/layout'
 import { iniciarLembretes, publicarAgenda } from './lib/lembretes'
 import { publicarCartao } from './lib/amigos'
+import { iniciarPulso } from './lib/pulso'
+import { useTreinoAoVivo } from './state/aoVivo'
 import { atualizarEnvios } from './lib/avisos'
 import { sanearXP } from './lib/xp'
 import { Feedback } from './components/Feedback'
@@ -52,6 +54,8 @@ const PAGINAS = {
   Social: () => import('./pages/Social'),
   AdicionarAmigo: () => import('./pages/AdicionarAmigo'),
   PerfilAmigo: () => import('./pages/PerfilAmigo'),
+  AoVivo: () => import('./pages/AoVivo'),
+  PrivacidadeSocial: () => import('./pages/PrivacidadeSocial'),
   Notificacoes: () => import('./pages/Notificacoes'),
   Equipe: () => import('./pages/Equipe'),
   Aluno: () => import('./pages/Aluno'),
@@ -84,6 +88,8 @@ const Privacidade = lazy(PAGINAS.Privacidade)
 const Social = lazy(PAGINAS.Social)
 const AdicionarAmigo = lazy(PAGINAS.AdicionarAmigo)
 const PerfilAmigo = lazy(PAGINAS.PerfilAmigo)
+const AoVivo = lazy(PAGINAS.AoVivo)
+const PrivacidadeSocial = lazy(PAGINAS.PrivacidadeSocial)
 const Notificacoes = lazy(PAGINAS.Notificacoes)
 const Equipe = lazy(PAGINAS.Equipe)
 const Aluno = lazy(PAGINAS.Aluno)
@@ -146,6 +152,12 @@ function SoDiabetes({ children }: { children: ReactNode }) {
 function RedirecionaAmigos() {
   const loc = useLocation()
   return <Navigate to={{ pathname: '/social/adicionar', search: loc.search }} replace />
+}
+
+/** Ponte entre o treino em andamento (banco) e o pulso de presenca: so existe depois do banco abrir. */
+function LigarTreinoAoVivo() {
+  useTreinoAoVivo()
+  return null
 }
 
 /** Paginas de impressao (PDF) usam layout proprio, sem a moldura de app nem padding pra nav. */
@@ -247,6 +259,13 @@ export default function App() {
     })
   }, [pronto, entrada])
 
+  // presenca: avisa os amigos que estou online ou treinando e recebe o estado deles.
+  // So depois da porta de entrada (antes nao ha sessao) e so com o app na tela
+  useEffect(() => {
+    if (!pronto || entrada !== 'ok') return
+    return iniciarPulso()
+  }, [pronto, entrada])
+
   if (erro) {
     // o detalhe tecnico ja foi pro console; pra quem usa, o que fazer
     return (
@@ -308,11 +327,13 @@ export default function App() {
           <Route path="/conta" element={<Conta />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
           <Route path="/configuracoes/dados" element={<SeusDados />} />
+          <Route path="/configuracoes/privacidade-social" element={<PrivacidadeSocial />} />
           <Route path="/lembretes" element={<Lembretes />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/social" element={<Social />} />
           <Route path="/social/adicionar" element={<AdicionarAmigo />} />
           <Route path="/social/amigo" element={<PerfilAmigo />} />
+          <Route path="/social/ao-vivo" element={<AoVivo />} />
           <Route path="/amigos" element={<RedirecionaAmigos />} />
           <Route path="/notificacoes" element={<Notificacoes />} />
           <Route path="/equipe" element={<Equipe />} />
@@ -323,6 +344,7 @@ export default function App() {
         </Routes>
         </RotasProtegidas>
       </Miolo>
+      <LigarTreinoAoVivo />
       <MiniPlayer />
       <TabBar />
       <BarraLateral />

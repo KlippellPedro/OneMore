@@ -12,6 +12,7 @@ import { EsqueletoLista } from '../components/Esqueleto'
 import { useUI } from '../state/ui'
 import { useConta } from '../state/conta'
 import { useSocial } from '../state/social'
+import { usePresenca, presencaVigente } from '../state/presenca'
 import { useRotinas } from '../state/hooks'
 import { hoje } from '../db'
 import { removerAmigo } from '../lib/amigos'
@@ -19,6 +20,7 @@ import { pacoteDaSemanaAtual } from '../lib/envios'
 import { calcNivel, rankDoNivel } from '../lib/xp'
 import { haQuanto } from '../lib/cartao'
 import { streakDoCartao } from '../lib/ranking'
+import { descreverPresenca } from '../lib/aoVivo'
 import { pl } from '../lib/format'
 
 /**
@@ -41,6 +43,8 @@ export default function PerfilAmigo() {
   const [desfazer, setDesfazer] = useState(false)
   const [enviar, setEnviar] = useState(false)
   const [oQue, setOQue] = useState<string>('semana')
+  const porAmigo = usePresenca(s => s.porAmigo)
+  const recebidoEm = usePresenca(s => s.recebidoEm)
   const hj = hoje()
 
   const logada = conta === 'logada' || conta === 'offline'
@@ -53,7 +57,7 @@ export default function PerfilAmigo() {
   if (conta === 'sem-conta' || carga === 'sem-conta') {
     return (
       <div>
-        <Cabecalho titulo="Amigo" voltarPara="/social" />
+        <Cabecalho titulo="Amigo" />
         <Vazio icone="pessoas" titulo="Entre na sua conta" texto="Pra ver seus amigos, entre na sua conta."
           acao={<Link to="/conta"><Btn variant="primary">Entrar</Btn></Link>} />
       </div>
@@ -63,7 +67,7 @@ export default function PerfilAmigo() {
   if (!amigos) {
     return (
       <div>
-        <Cabecalho titulo="Amigo" voltarPara="/social" />
+        <Cabecalho titulo="Amigo" />
         {carga === 'offline'
           ? <Vazio icone="nuvem-off" titulo="Sem conexão" texto="Os amigos voltam quando a internet voltar."
               acao={<Btn onClick={() => carregarAmigos()}>Tentar de novo</Btn>} />
@@ -75,7 +79,7 @@ export default function PerfilAmigo() {
   if (!amigo) {
     return (
       <div>
-        <Cabecalho titulo="Amigo" voltarPara="/social" />
+        <Cabecalho titulo="Amigo" />
         <Vazio icone="pessoa" titulo="Esse amigo não está na sua lista"
           texto="A amizade pode ter sido desfeita."
           acao={<Link to="/social"><Btn>Voltar pro Social</Btn></Link>} />
@@ -87,6 +91,8 @@ export default function PerfilAmigo() {
   const rank = rankDoNivel(nivel)
   const streak = c ? streakDoCartao(c, hj) : 0
   const nome = c?.nome ?? 'Amigo'
+  const presenca = presencaVigente(porAmigo, recebidoEm, id)
+  const estadoAgora = descreverPresenca(presenca, recebidoEm)
 
   async function confirmarDesfazer() {
     try {
@@ -102,7 +108,7 @@ export default function PerfilAmigo() {
 
   return (
     <div>
-      <Cabecalho titulo={nome} voltarPara="/social"
+      <Cabecalho titulo={nome}
         acao={
           <BotaoIcone ref={setAncora} icone="mais-vertical" rotulo="Mais opções" temMenu expandido={menu}
             onClick={() => setMenu(v => !v)} />
@@ -113,7 +119,8 @@ export default function PerfilAmigo() {
 
       <div className="px-4 pt-6">
         <div className="flex flex-col items-center text-center mb-5">
-          <Avatar nome={nome} foto={c?.foto} tamanho="xl" semente={id} anel={c ? rank.cor : undefined} />
+          <Avatar nome={nome} foto={c?.foto} tamanho="xl" semente={id} anel={c ? rank.cor : undefined}
+            presenca={presenca && presenca.estado !== 'offline' ? presenca.estado : undefined} />
           <h2 className="mt-3 text-[20px] font-extrabold leading-tight break-words max-w-full">{nome}</h2>
           {c ? (
             <p className="texto-apoio mt-1 flex flex-wrap items-center justify-center gap-x-1.5" style={{ color: rank.cor }}>
@@ -129,6 +136,27 @@ export default function PerfilAmigo() {
             <p className="texto-apoio text-muted mt-1">O cartão aparece quando essa pessoa abrir o app.</p>
           )}
         </div>
+
+        {estadoAgora && (
+          <p className={`text-center texto-apoio font-semibold -mt-2 mb-4 ${
+            presenca?.estado === 'treinando' ? 'text-treinando' : presenca?.estado === 'online' ? 'text-good' : 'text-muted'}`}>
+            {estadoAgora}
+          </p>
+        )}
+
+        {presenca?.estado === 'treinando' && (
+          <Link to={`/social/ao-vivo?id=${encodeURIComponent(id)}`}
+            className="mb-4 flex items-center gap-3 rounded-2xl border border-treinando/40 bg-treinando/[.08] px-4 py-3 active:bg-treinando/15">
+            <span className="w-10 h-10 shrink-0 rounded-full bg-treinando/15 text-treinando flex items-center justify-center">
+              <Icone nome="halter" tamanho={20} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block texto-corpo font-semibold">Acompanhar o treino</span>
+              <span className="block texto-apoio text-muted">Veja série por série, ao vivo</span>
+            </span>
+            <Icone nome="chevron-direita" tamanho={18} className="text-muted" />
+          </Link>
+        )}
 
         <div className="grid grid-cols-3 gap-2 mb-5">
           <AcaoDoAmigo icone="balao" rotulo="Mensagem" />

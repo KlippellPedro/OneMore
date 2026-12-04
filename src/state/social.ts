@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { ErroApi } from '../lib/sync'
 import { listarAmigos, type Amigo } from '../lib/amigos'
+import { usePresenca } from './presenca'
 
 /**
  * O social do app: contadores (sino, aba Social, menu da conta) e a lista de
@@ -64,7 +65,10 @@ export const useSocial = create<SocialState>((set, get) => ({
     return emVoo
   },
 
-  limparSocial: () => set({ amigos: null, convite: null, carga: 'inicial', naoLidas: 0, envios: 0 }),
+  limparSocial: () => {
+    usePresenca.getState().limpar()
+    set({ amigos: null, convite: null, carga: 'inicial', naoLidas: 0, envios: 0 })
+  },
 }))
 
 /** O que o sino mostra: tudo que espera uma resposta minha. */

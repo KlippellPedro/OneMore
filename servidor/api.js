@@ -27,6 +27,8 @@
  *   POST   /api/amigos/convite  gera ou troca meu codigo de convite (logado)
  *   DELETE /api/amigos/convite  desliga meu codigo: ninguem mais me adiciona (logado)
  *   PUT    /api/amigos/cartao   o resumo que meus amigos veem (logado)
+ *   PUT    /api/social/pulso    o sinal deste aparelho (online, treinando) e a resposta com a presenca dos amigos (logado)
+ *   GET    /api/social/ao-vivo?id=  a foto do momento do treino de um amigo (logado, so amigo)
  *   GET    /api/envios          treinos e dietas que mandaram pra mim, pendentes (logado)
  *   POST   /api/envios          manda treino ou dieta pra amigos (logado)
  *   DELETE /api/envios          usei ou recusei: tira da caixa (logado)
@@ -53,6 +55,10 @@ import {
   normalizarConvite, formatarConvite, uuidValido, validarCartao,
   meuConvite, novoConvite, apagarConvite, adicionarAmigo, removerAmigo, listarAmigos, salvarCartao,
 } from './amigos.js'
+import {
+  validarPulso, presenca, gravarVisto, apagarVisto, usaSocial, amigosComVisto, contarEnvios,
+  montarAmigos, versoesDosCartoes, aoVivoDe,
+} from './social.js'
 import {
   LIMITE_PACOTE, validarPermissoes, problemaNoPacote, textoLimpo,
   minhaEquipe, equipeQueParticipo, criarEquipe, editarEquipe, apagarEquipe, entrarNaEquipe,
@@ -86,6 +92,8 @@ export const CODIGO_MAXIMO = 32
 const LIMITE_CORPO_AGENDA = 128 * 1024
 /** Cartao de amigos: o cheio (40 dias, 5 treinos, 3 recordes) tem ~2 KB, mais a foto de ate 16 mil caracteres. */
 const LIMITE_CORPO_CARTAO = 32 * 1024
+/** Sinal de presenca: o cheio leva a foto do treino (ate 25 exercicios de 15 series, ~15 KB); o normal tem 1 a 3 KB. */
+const LIMITE_CORPO_PULSO = 24 * 1024
 
 /* ------------------------------------------------------------------ */
 /* HELPERS                                                             */
@@ -670,6 +678,51 @@ async function putCartao(req, res) {
 }
 
 /* ------------------------------------------------------------------ */
+/* PRESENCA E TREINO AO VIVO (ver servidor/social.js)                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * O aparelho manda o sinal a cada 20 s com o app na tela e recebe de volta tudo
+ * que a interface do Social precisa: presenca dos amigos, versoes dos cartoes e
+ * quantos envios esperam. Conta sem amigo, codigo nem equipe nao tem pra quem
+ * aparecer: nada e guardado e `usaSocial: false` faz o aparelho espacar a pergunta.
+ */
+async function putPulso(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  const pulso = validarPulso(await lerCorpo(req, LIMITE_CORPO_PULSO))
+  if (!pulso) return erro(res, 400, 'Sinal inválido.')
+  if (!(await usaSocial(u.id))) {
+    return responder(res, 200, { usaSocial: false, amigos: [], naoLidas: 0, porAmigo: {}, cartoes: {}, envios: 0 })
+  }
+  const acao = presenca.registrar(u.id, pulso)
+  // escrita no banco so de vez em quando (ver VISTO_GRAVA_MS) e sem esperar resposta de ninguem
+  if (acao.gravarVisto) await gravarVisto(u.id)
+  if (acao.apagarVisto) await apagarVisto(u.id)
+  const [linhas, envios] = await Promise.all([amigosComVisto(u.id), contarEnvios(u.id)])
+  responder(res, 200, {
+    usaSocial: true,
+    amigos: montarAmigos(linhas),
+    naoLidas: 0,
+    porAmigo: {},
+    cartoes: versoesDosCartoes(linhas),
+    envios,
+  })
+}
+
+async function getAoVivo(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  const id = new URL(req.url, 'http://local').searchParams.get('id')
+  if (!uuidValido(id)) return erro(res, 400, 'Amigo inválido.')
+  const r = await aoVivoDe(u.id, id)
+  // 403 tanto pra "nao e amigo" quanto pra "conta que nao existe": nao entrega quem existe
+  if (r.negado === 'amigo') return erro(res, 403, 'Só amigos acompanham o treino.')
+  if (r.negado === 'privado') return erro(res, 403, 'Esse amigo não deixa acompanhar o treino ao vivo.')
+  responder(res, 200, r)
+}
+
+/* ------------------------------------------------------------------ */
 /* ENVIOS E EQUIPE (ver servidor/equipe.js)                            */
 /* ------------------------------------------------------------------ */
 
@@ -825,6 +878,8 @@ const ROTAS = {
   'POST /api/amigos/convite': postConvite,
   'DELETE /api/amigos/convite': deleteConvite,
   'PUT /api/amigos/cartao': putCartao,
+  'PUT /api/social/pulso': putPulso,
+  'GET /api/social/ao-vivo': getAoVivo,
   'GET /api/push/chave': getChavePush,
   'POST /api/push/inscricao': postInscricao,
   'DELETE /api/push/inscricao': deleteInscricao,

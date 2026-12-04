@@ -163,6 +163,64 @@ await req('DELETE', '/envios', { id: idEnvio }, C.cookie)
 checar((await req('GET', '/envios', undefined, A.cookie)).j.envios.length === 1, 'C nao apaga envio da caixa de A')
 checar((await req('GET', '/envios', undefined, C.cookie)).j.envios.length === 0, 'C nao ve a caixa de A')
 
+console.log('# presenca e treino ao vivo')
+const TREINO_VIVO = {
+  v: 1, nome: 'Pernas', inicio: Date.now() - 600_000, feitas: 2, total: 4, atual: 1,
+  email: 'vaza@teste.dev', glicemia: 120,
+  exercicios: [
+    { nome: 'Agachamento', series: [{ carga: 80, reps: 10, feita: true, nota: 'dor' }, { carga: 80, reps: 9, feita: true }] },
+    { nome: 'Leg press', series: [{ carga: 200, reps: 12, feita: false }, { carga: 200, reps: 12, feita: false }] },
+  ],
+}
+checar((await req('PUT', '/social/pulso', { estado: 'online' })).s === 401, 'pulso sem login = 401')
+checar((await req('GET', `/social/ao-vivo?id=${idAvistoPorB}`)).s === 401, 'ao-vivo sem login = 401')
+const semSocial = await req('PUT', '/social/pulso', { estado: 'online' }, C.cookie)
+checar(semSocial.s === 200 && semSocial.j.usaSocial === false && semSocial.j.amigos.length === 0, 'conta sem amigo nem codigo: usaSocial false e nada guardado')
+checar((await req('PUT', '/social/pulso', { estado: 'dormindo' }, A.cookie)).s === 400, 'estado fora da lista = 400')
+checar((await req('PUT', '/social/pulso', 'lixo', A.cookie)).s === 400, 'corpo que nao e objeto = 400')
+const pulsoGrande = await req('PUT', '/social/pulso', { estado: 'online', treino: 'x'.repeat(40000) }, A.cookie).catch(e => ({ s: 'conexao-cortada', e }))
+checar(pulsoGrande.s === 413 || pulsoGrande.s === 'conexao-cortada', 'pulso gigante recusado (413)', pulsoGrande.s)
+
+const veA = async () => (await req('PUT', '/social/pulso', { estado: 'online' }, Bc.cookie)).j.amigos.find(a => a.id === idAvistoPorB)
+
+await req('PUT', '/social/pulso', { estado: 'online' }, A.cookie)
+const a1 = await veA()
+checar(a1?.estado === 'online', 'B ve A online')
+
+await req('PUT', '/social/pulso', { estado: 'treinando', treino: TREINO_VIVO }, A.cookie)
+const a2 = await veA()
+checar(a2?.estado === 'treinando' && a2.treino?.nome === 'Pernas' && a2.treino.feitas === 2 && a2.treino.total === 4, 'B ve A treinando com o resumo')
+checar(!('exercicios' in (a2?.treino ?? {})), 'a lista de amigos nao leva os exercicios')
+
+const vivo = await req('GET', `/social/ao-vivo?id=${idAvistoPorB}`, undefined, Bc.cookie)
+checar(vivo.s === 200 && vivo.j.estado === 'treinando' && vivo.j.treino.exercicios.length === 2, 'B acompanha o treino de A ao vivo')
+checar(!/vaza@teste|glicemia|dor/.test(JSON.stringify(vivo.j)), 'o ao-vivo nao leva campo que nao e do treino (e-mail, saude, notas)')
+checar(vivo.j.treino.exercicios[0].series[0].feita === true && vivo.j.treino.atual === 1, 'serie feita e exercicio atual chegam')
+
+const vivoC = await req('GET', `/social/ao-vivo?id=${idAvistoPorB}`, undefined, C.cookie)
+checar(vivoC.s === 403, 'C (nao amigo de A) nao acompanha o treino de A', vivoC.s)
+checar(!/Pernas|Agachamento/.test(vivoC.t), 'a recusa nao entrega nada do treino')
+checar((await req('GET', '/social/ao-vivo?id=00000000-0000-4000-8000-000000000000', undefined, Bc.cookie)).s === 403, 'id que nao existe responde igual a nao-amigo (403)')
+checar((await req('GET', '/social/ao-vivo?id=lixo', undefined, Bc.cookie)).s === 400, 'id invalido = 400')
+checar((await req('PUT', '/social/pulso', { estado: 'online' }, C.cookie)).j.amigos.length === 0, 'C nao ve a presenca de ninguem')
+
+await req('PUT', '/social/pulso', { estado: 'treinando', aoVivo: false, treino: TREINO_VIVO }, A.cookie)
+const a3 = await veA()
+checar(a3?.estado === 'treinando' && !a3.treino, 'ao-vivo desligado: B ve "treinando" sem detalhes')
+const vivo403 = await req('GET', `/social/ao-vivo?id=${idAvistoPorB}`, undefined, Bc.cookie)
+checar(vivo403.s === 403 && !/Pernas|Agachamento/.test(vivo403.t), 'ao-vivo desligado: B recebe 403 sem o treino')
+
+await req('PUT', '/social/pulso', { estado: 'oculto', treino: TREINO_VIVO }, A.cookie)
+const a4 = await veA()
+checar(a4?.estado === 'offline' && a4.visto === null, 'oculto: B ve A offline e sem "visto por ultimo"')
+const vivoOculto = await req('GET', `/social/ao-vivo?id=${idAvistoPorB}`, undefined, Bc.cookie)
+checar(vivoOculto.s === 200 && vivoOculto.j.estado === 'offline' && vivoOculto.j.treino === null, 'oculto: o ao-vivo tambem nao mostra o treino')
+
+await req('PUT', '/social/pulso', { estado: 'online' }, A.cookie)
+await req('PUT', '/social/pulso', { estado: 'ausente' }, A.cookie)
+const a5 = await veA()
+checar(a5?.estado === 'offline' && typeof a5.visto === 'string', 'ausente: B ve A offline com o visto por ultimo')
+
 console.log('# equipe - IDOR')
 const eq = await req('POST', '/equipe', { nome: 'Equipe C', treinador: 'Treinador C' }, C.cookie)
 checar(eq.s === 201, 'C cria equipe')

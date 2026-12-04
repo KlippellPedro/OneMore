@@ -177,6 +177,13 @@ create table if not exists envios (
   criado_em  timestamptz not null default now()
 );
 create index if not exists envios_para on envios (para);
+
+-- PRESENCA (ver servidor/social.js): so o "visto por ultimo". Quem esta online
+-- ou treinando agora fica na memoria do processo e some em minutos
+create table if not exists presenca (
+  usuario_id  uuid primary key references usuarios(id) on delete cascade,
+  visto_em    timestamptz not null
+);
 `
 
 /**
