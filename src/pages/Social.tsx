@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BarraTopo } from '../components/BarraTopo'
 import { BotaoIcone } from '../components/BotaoIcone'
 import { Segmentado } from '../components/Segmentado'
 import { Avatar } from '../components/Avatar'
+import { Badge } from '../components/Badge'
 import { Icone } from '../components/Icone'
+import { ListaConversas } from '../components/ListaConversas'
+import { Reacoes } from '../components/Reacoes'
 import { Grupo, ListaItem } from '../components/ListaItem'
 import { EsqueletoLista } from '../components/Esqueleto'
 import { Btn, Card, Secao, Sheet, Vazio } from '../components/ui'
@@ -27,11 +30,11 @@ import { n0, n1, pl } from '../lib/format'
 /**
  * A aba Social: amigos, ranking da semana e atividade. Tudo vem do cartao que
  * cada amigo publica (lib/cartao.ts) - nada de dieta, peso, saude nem e-mail.
- * No celular sao duas abas (Amigos | Atividade); no PC as duas colunas ficam
- * lado a lado.
+ * No celular sao tres abas (Amigos | Atividade | Conversas); no PC as duas
+ * primeiras ficam lado a lado e as conversas tem tela propria (balao no topo).
  */
 
-type Aba = 'amigos' | 'atividade'
+type Aba = 'amigos' | 'atividade' | 'conversas'
 
 const COR_MEDALHA: Record<Medalha, string> = { ouro: '#e0b04a', prata: '#b6bfc9', bronze: '#c9814a' }
 
@@ -55,7 +58,11 @@ export default function Social() {
   const amigos = useSocial(s => s.amigos)
   const carga = useSocial(s => s.carga)
   const carregarAmigos = useSocial(s => s.carregarAmigos)
-  const [aba, setAba] = useState<Aba>('amigos')
+  const naoLidas = useSocial(s => s.naoLidas)
+  const naoLidasDe = useSocial(s => s.porAmigo)
+  const [params] = useSearchParams()
+  // ?aba=conversas: o aviso "Ana: bora treinar?" e o menu levam direto pra la
+  const [aba, setAba] = useState<Aba>(params.get('aba') === 'conversas' ? 'conversas' : 'amigos')
   const [meu, setMeu] = useState<Cartao | null>(null)
   const [equipe, setEquipe] = useState<EstadoEquipe | null>(null)
   const [rankingAberto, setRankingAberto] = useState(false)
@@ -111,7 +118,13 @@ export default function Social() {
   const topo = (
     <BarraTopo titulo="Social" conta
       sub={amigos?.length ? pl(amigos.length, 'amigo') : 'Treine junto com quem você gosta'}
-      acoes={<BotaoIcone to="/social/adicionar" icone="pessoa-mais" rotulo="Adicionar amigo" />} />
+      acoes={(
+        <>
+          {/* no celular as conversas sao uma aba; no PC, uma tela de duas colunas */}
+          <BotaoIcone to="/social/conversa" icone="balao" rotulo="Conversas" contador={naoLidas} className="hidden lg:flex" />
+          <BotaoIcone to="/social/adicionar" icone="pessoa-mais" rotulo="Adicionar amigo" />
+        </>
+      )} />
   )
 
   if (conta === 'sem-conta') {
@@ -165,9 +178,19 @@ export default function Social() {
 
       <div className="px-4 pt-1">
         <Segmentado<Aba> className="mb-4 lg:hidden" rotulo="Seção do Social" valor={aba} onChange={setAba}
-          opcoes={[{ id: 'amigos', rotulo: 'Amigos' }, { id: 'atividade', rotulo: 'Atividade' }]} />
+          opcoes={[
+            { id: 'amigos', rotulo: 'Amigos' },
+            { id: 'atividade', rotulo: 'Atividade' },
+            { id: 'conversas', rotulo: 'Conversas', contador: naoLidas },
+          ]} />
 
-        <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
+        {aba === 'conversas' && (
+          <div className="lg:hidden">
+            <Secao titulo="Conversas"><ListaConversas /></Secao>
+          </div>
+        )}
+
+        <div className={`lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start ${aba === 'conversas' ? 'hidden lg:grid' : ''}`}>
           {/* ---------------- amigos + ranking ---------------- */}
           <div className={`min-w-0 ${aba === 'amigos' ? '' : 'hidden lg:block'}`}>
             <CardEquipe equipe={equipe} />
@@ -210,7 +233,8 @@ export default function Social() {
                 </Card>
               ) : (
                 <Card className="overflow-hidden divide-y divide-line/40">
-                  {ordenados.map(a => <LinhaAmigo key={a.id} a={a} hj={hj} presenca={presenca[a.id]} agora={recebidoEm} />)}
+                  {ordenados.map(a => <LinhaAmigo key={a.id} a={a} hj={hj} presenca={presenca[a.id]} agora={recebidoEm}
+                    naoLidas={naoLidasDe[a.id] ?? 0} />)}
                 </Card>
               )}
             </Secao>
@@ -247,7 +271,10 @@ export default function Social() {
                 </Card>
               ) : (
                 <div className="space-y-2.5">
-                  {atividade.map(i => <CardAtividade key={i.id} i={i} hj={hj} />)}
+                  {atividade.map(i => (
+                    <CardAtividade key={i.id} i={i} hj={hj}
+                      podeReagir={!amigos.find(a => a.id === i.pessoaId)?.cartao?.semMensagens} />
+                  ))}
                 </div>
               )}
             </Secao>
@@ -310,7 +337,9 @@ function LinhaRank({ l }: { l: LinhaRanking }) {
 }
 
 /** `agora` e a hora do ultimo sinal do servidor: a presenca se renova a cada 10-20 s, entao o relogio da linha anda junto. */
-function LinhaAmigo({ a, hj, presenca, agora }: { a: Amigo; hj: string; presenca?: PresencaAmigo; agora: number }) {
+function LinhaAmigo({ a, hj, presenca, agora, naoLidas }: {
+  a: Amigo; hj: string; presenca?: PresencaAmigo; agora: number; naoLidas: number
+}) {
   const c = a.cartao
   const estado = descreverPresenca(presenca, agora) ?? linhaDeEstado(c, hj)
   const streak = c ? streakDoCartao(c, hj) : 0
@@ -333,16 +362,24 @@ function LinhaAmigo({ a, hj, presenca, agora }: { a: Amigo; hj: string; presenca
           </span>
         )}
       </Link>
-      {/* a conversa chega na proxima etapa; ate la o botao fica apagado */}
-      <button type="button" disabled aria-label="Mensagem (em breve)" title="Mensagens em breve"
-        className="w-11 h-11 mr-1.5 shrink-0 rounded-xl flex items-center justify-center text-muted opacity-35">
-        <Icone nome="balao" tamanho={20} />
-      </button>
+      {c?.semMensagens ? (
+        <span title={`${(c.nome ?? 'Esse amigo').split(' ')[0]} não está recebendo mensagens`}
+          className="w-11 h-11 mr-1.5 shrink-0 rounded-xl flex items-center justify-center text-muted opacity-35">
+          <Icone nome="balao" tamanho={20} />
+        </span>
+      ) : (
+        <Link to={`/social/conversa?id=${encodeURIComponent(a.id)}`}
+          aria-label={naoLidas > 0 ? `Mensagens de ${c?.nome ?? 'amigo'}, ${naoLidas} novas` : `Mensagem para ${c?.nome ?? 'amigo'}`}
+          className="relative w-11 h-11 mr-1.5 shrink-0 rounded-xl flex items-center justify-center text-muted hover:bg-surface-2 hover:text-txt active:bg-surface-2">
+          <Icone nome="balao" tamanho={20} />
+          {naoLidas > 0 && <Badge valor={naoLidas} className="absolute top-0.5 right-0 ring-2 ring-surface" />}
+        </Link>
+      )}
     </div>
   )
 }
 
-function CardAtividade({ i, hj }: { i: ItemAtividade; hj: string }) {
+function CardAtividade({ i, hj, podeReagir }: { i: ItemAtividade; hj: string; podeReagir: boolean }) {
   const para = `/social/amigo?id=${encodeURIComponent(i.pessoaId)}`
   const quando = quandoFoi(i.dia, hj)
   if (i.tipo === 'recorde') {
@@ -365,8 +402,9 @@ function CardAtividade({ i, hj }: { i: ItemAtividade; hj: string }) {
     )
   }
   return (
-    <Link to={para} className="block">
-      <Card className="p-3.5">
+    <Card className="p-3.5">
+      {/* o botao de reagir nao pode morar dentro do link: sao dois alvos de toque diferentes */}
+      <Link to={para} className="block">
         <div className="flex items-center gap-3">
           <Avatar nome={i.nome} foto={i.foto} tamanho="md" semente={i.pessoaId} />
           <span className="flex-1 min-w-0">
@@ -379,8 +417,11 @@ function CardAtividade({ i, hj }: { i: ItemAtividade; hj: string }) {
           {!!i.volume && <Chip>{volume(i.volume)}</Chip>}
           {!!i.minutos && <Chip>{i.minutos} min</Chip>}
         </div>
-      </Card>
-    </Link>
+      </Link>
+      {podeReagir && (
+        <Reacoes com={i.pessoaId} nome={i.nome} dia={i.dia} treino={i.titulo} className="mt-2.5 pl-[52px]" />
+      )}
+    </Card>
   )
 }
 

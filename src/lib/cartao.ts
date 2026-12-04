@@ -31,6 +31,12 @@ export interface Cartao {
    * (perfil.social.foto) e se cabe no limite do servidor. Nunca SVG.
    */
   foto?: string
+  /**
+   * So existe (true) quando a pessoa desligou "Mensagens" na privacidade. O
+   * servidor recusa mensagem de amigo pra ela e o app dos amigos apaga o botao.
+   * Treinador e aluno seguem conversando: faz parte do acompanhamento.
+   */
+  semMensagens?: true
   xp: number
   /** Como estava no perfil; quem le aplica streakVivo, porque o cartao envelhece. */
   streak: number
@@ -65,7 +71,7 @@ export interface EntradaCartao {
     nome: string; xp: number; streak: number; melhorStreak: number
     ultimoDiaAtivo?: string; metaTreinosSemana: number
     fotoMini?: string
-    social?: { foto?: boolean }
+    social?: { foto?: boolean; mensagens?: boolean }
   }
   /** Sessoes recentes (concluidas ou nao - as abertas sao ignoradas aqui). */
   sessoes: Sessao[]
@@ -114,6 +120,7 @@ export function montarCartao(e: EntradaCartao): Cartao {
     v: 1,
     nome: e.perfil.nome.trim().slice(0, 40) || 'Jogador',
     ...(foto ? { foto } : {}),
+    ...(e.perfil.social?.mensagens === false ? { semMensagens: true as const } : {}),
     xp: Math.max(0, Math.floor(e.perfil.xp)),
     streak: e.perfil.streak,
     melhorStreak: e.perfil.melhorStreak,

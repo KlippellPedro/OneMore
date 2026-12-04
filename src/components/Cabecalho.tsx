@@ -1,7 +1,6 @@
-import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { paiDe } from '../lib/layout'
 import { BarraTopo } from './BarraTopo'
+import { useVoltar } from './useVoltar'
 
 /** Cabecalho de pagina interna, com voltar. A tela de cima (sem historico) vem de `paiDe`, em lib/layout.ts. */
 export function Cabecalho({ titulo, sub, acao, voltarPara, antesDeVoltar }: {
@@ -12,21 +11,7 @@ export function Cabecalho({ titulo, sub, acao, voltarPara, antesDeVoltar }: {
    */
   antesDeVoltar?: () => boolean
 }) {
-  const nav = useNavigate()
-  const loc = useLocation()
-
-  function voltar() {
-    if (antesDeVoltar?.()) return
-    if (voltarPara) return nav(voltarPara)
-    /**
-     * O roteador guarda a posicao no historico em `idx`. Zero = esta e a
-     * primeira tela do app nesta aba: `nav(-1)` saia do app (ou nao fazia
-     * nada, numa aba nova) - o botao parecia quebrado. Ai sobe um nivel.
-     */
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
-    if (idx > 0) return nav(-1)
-    nav(paiDe(loc.pathname), { replace: true })
-  }
+  const voltar = useVoltar(voltarPara, antesDeVoltar)
 
   return (
     <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur-lg border-b border-line/60 safe-t relative">

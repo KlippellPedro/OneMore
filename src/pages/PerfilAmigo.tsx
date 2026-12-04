@@ -7,6 +7,7 @@ import { Avatar } from '../components/Avatar'
 import { Icone } from '../components/Icone'
 import { CartaoTreino } from '../components/CartaoTreino'
 import { SheetEnviar } from '../components/SheetEnviar'
+import { Reacoes } from '../components/Reacoes'
 import { Btn, Chip, Confirmar, Vazio } from '../components/ui'
 import { EsqueletoLista } from '../components/Esqueleto'
 import { useUI } from '../state/ui'
@@ -16,6 +17,9 @@ import { usePresenca, presencaVigente } from '../state/presenca'
 import { useRotinas } from '../state/hooks'
 import { hoje } from '../db'
 import { removerAmigo } from '../lib/amigos'
+import { ErroApi } from '../lib/sync'
+import { mandarMensagem, novoUuid } from '../lib/mensagens'
+import { primeiroNome } from '../lib/conversa'
 import { pacoteDaSemanaAtual } from '../lib/envios'
 import { calcNivel, rankDoNivel } from '../lib/xp'
 import { haQuanto } from '../lib/cartao'
@@ -94,6 +98,21 @@ export default function PerfilAmigo() {
   const presenca = presencaVigente(porAmigo, recebidoEm, id)
   const estadoAgora = descreverPresenca(presenca, recebidoEm)
 
+  const semMensagens = !!c?.semMensagens
+  const ultimo = c?.ultimos[0] ?? null
+
+  async function chamarPraTreinar() {
+    try {
+      await mandarMensagem({ com: id, tipo: 'cutucar', id: novoUuid() })
+      toast(`Chamei ${primeiroNome(nome)} pra treinar`, 'ok', 'O aviso já foi pra lá')
+    } catch (e) {
+      const status = e instanceof ErroApi ? e.status : 0
+      if (status === 429) toast(`Você já chamou ${primeiroNome(nome)} faz pouco tempo`, 'info', 'Dá pra chamar de novo daqui a pouco')
+      else if (status === 403) toast(`${primeiroNome(nome)} não está recebendo mensagens`, 'erro')
+      else toast('Não deu pra chamar', 'erro', (e as Error).message)
+    }
+  }
+
   async function confirmarDesfazer() {
     try {
       await removerAmigo(id)
@@ -159,10 +178,26 @@ export default function PerfilAmigo() {
         )}
 
         <div className="grid grid-cols-3 gap-2 mb-5">
-          <AcaoDoAmigo icone="balao" rotulo="Mensagem" />
-          <AcaoDoAmigo icone="halter" rotulo="Chamar pra treinar" />
+          <AcaoDoAmigo icone="balao" rotulo="Mensagem" desligada={semMensagens}
+            onClick={() => nav(`/social/conversa?id=${encodeURIComponent(id)}`)} />
+          <AcaoDoAmigo icone="halter" rotulo="Chamar pra treinar" desligada={semMensagens} onClick={chamarPraTreinar} />
           <AcaoDoAmigo icone="enviar" rotulo="Mandar treino" onClick={() => { setOQue('semana'); setEnviar(true) }} />
         </div>
+        {semMensagens && (
+          <p className="texto-apoio text-muted text-center -mt-2 mb-5">
+            {primeiroNome(nome)} não está recebendo mensagens agora.
+          </p>
+        )}
+
+        {ultimo && !semMensagens && (
+          <div className="mb-5 rounded-2xl border border-line/70 cartao px-4 py-3 flex items-center gap-3">
+            <span className="flex-1 min-w-0">
+              <span className="block texto-apoio text-muted">Reagir ao último treino</span>
+              <span className="block texto-corpo font-semibold truncate">{ultimo.nome}</span>
+            </span>
+            <Reacoes com={id} nome={nome} dia={ultimo.dia} treino={ultimo.nome} />
+          </div>
+        )}
 
         {c && (
           <CartaoTreino cartao={c} hoje={hj} semCabecalho
@@ -188,17 +223,19 @@ export default function PerfilAmigo() {
       </SheetEnviar>
 
       <Confirmar aberto={desfazer} perigo titulo="Desfazer amizade?"
-        texto={`${nome} deixa de ver o seu cartão, e você deixa de ver o cartão dessa pessoa. Pra voltar, um dos dois precisa usar o código do outro de novo.`}
+        texto={`${nome} deixa de ver o seu cartão, e você deixa de ver o cartão dessa pessoa. A conversa de vocês também é apagada, dos dois lados. Pra voltar a ser amigos, um dos dois precisa usar o código do outro de novo.`}
         sim="Desfazer" onNao={() => setDesfazer(false)} onSim={confirmarDesfazer} />
     </div>
   )
 }
 
-/** Botao de acao do perfil: icone em cima, texto embaixo. Sem `onClick` fica apagado (chega na proxima etapa). */
-function AcaoDoAmigo({ icone, rotulo, onClick }: { icone: string; rotulo: string; onClick?: () => void }) {
+/** Botao de acao do perfil: icone em cima, texto embaixo. `desligada` apaga o botao (o amigo nao recebe mensagens). */
+function AcaoDoAmigo({ icone, rotulo, onClick, desligada }: {
+  icone: string; rotulo: string; onClick?: () => void; desligada?: boolean
+}) {
   return (
-    <button type="button" onClick={onClick} disabled={!onClick}
-      title={onClick ? undefined : 'Em breve'}
+    <button type="button" onClick={onClick} disabled={!onClick || desligada}
+      title={desligada ? 'Não está recebendo mensagens' : undefined}
       className="min-h-[68px] rounded-2xl border border-line/70 cartao flex flex-col items-center justify-center gap-1.5 px-1 py-2 text-[11.5px] font-semibold leading-tight text-center active:scale-[.97] transition-transform disabled:opacity-40 disabled:active:scale-100">
       <Icone nome={icone} tamanho={22} className="text-accent" />
       {rotulo}

@@ -19,6 +19,7 @@ import { promisify } from 'node:util'
 import { brotliCompress, gzip as gzipCompress, constants as zlib } from 'node:zlib'
 import { conectarComRetentativa, configurado } from './servidor/banco.js'
 import { iniciarPush, iniciarEntregas } from './servidor/push.js'
+import { iniciarLimpezaDeMensagens } from './servidor/mensagens.js'
 import { tratarApi } from './servidor/api.js'
 import { CABECALHOS_SEGURANCA } from './servidor/seguranca.js'
 
@@ -208,6 +209,8 @@ servidor.listen(PORTA, '0.0.0.0', () => {
 conectarComRetentativa()
   .then(async () => {
     if (!configurado) return
+    // a limpeza de mensagens antigas nao depende do push: sobe primeiro
+    iniciarLimpezaDeMensagens()
     await iniciarPush()
     iniciarEntregas()
   })

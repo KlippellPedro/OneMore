@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Cabecalho } from '../components/Cabecalho'
 import { Avatar } from '../components/Avatar'
 import { Icone } from '../components/Icone'
@@ -7,6 +7,9 @@ import { EsqueletoLista } from '../components/Esqueleto'
 import { Btn, Card, Vazio } from '../components/ui'
 import { useConta } from '../state/conta'
 import { useSocial } from '../state/social'
+import { useUI } from '../state/ui'
+import { hoje } from '../db'
+import { mandarMensagem } from '../lib/mensagens'
 import { ErroApi } from '../lib/sync'
 import { lerTreinoAoVivo, type RespostaAoVivo } from '../lib/pulso'
 import {
@@ -39,6 +42,9 @@ export default function AoVivo() {
   const [erro, setErro] = useState<Erro | null>(null)
   const [msgErro, setMsgErro] = useState('')
   const [agora, setAgora] = useState(() => Date.now())
+  const [mandando, setMandando] = useState(false)
+  const nav = useNavigate()
+  const { toast } = useUI()
 
   const amigo = amigos?.find(a => a.id === id)
   const nome = amigo?.cartao?.nome ?? 'Seu amigo'
@@ -140,6 +146,23 @@ export default function AoVivo() {
 
   const treinando = r.estado === 'treinando' && !!r.treino
 
+  /** A reacao leva o treino de agora (aoVivo): quem recebe, treinando, so ve um aviso discreto "Leo mandou 💪". */
+  async function mandarForca() {
+    if (!r?.treino || mandando) return
+    setMandando(true)
+    try {
+      await mandarMensagem({ com: id, tipo: 'reacao', texto: '💪', ref: { dia: hoje(), nome: r.treino.nome, aoVivo: true } })
+      toast(`💪 pra ${primeiro}`, 'ok')
+    } catch (e) {
+      const status = e instanceof ErroApi ? e.status : 0
+      toast(status === 403 ? `${primeiro} não está recebendo mensagens` : status === 429 ? 'Calma, é muita força de uma vez' : 'Não deu pra mandar',
+        status === 403 || status === 429 ? 'info' : 'erro', status === 403 || status === 429 ? undefined : (e as Error).message)
+    } finally {
+      // um respiro entre uma e outra: uma rajada de toques vira uma rajada de avisos pra quem esta na serie
+      setTimeout(() => setMandando(false), 1500)
+    }
+  }
+
   return (
     <div>
       <Cabecalho titulo={titulo} />
@@ -163,13 +186,18 @@ export default function AoVivo() {
           <Terminou visto={visto} estado={r.estado} primeiro={primeiro} agora={agora} id={id} />
         )}
 
-        <div className="grid grid-cols-2 gap-2 mt-5">
-          {/* reagir e escrever chegam com o chat; ate la ficam apagados */}
-          <span title="Em breve" className="contents">
-            <Btn disabled><Icone nome="faisca" tamanho={17} /> Mandar força</Btn>
-            <Btn disabled><Icone nome="balao" tamanho={17} /> Mensagem</Btn>
-          </span>
-        </div>
+        {amigo?.cartao?.semMensagens ? (
+          <p className="texto-apoio text-muted text-center mt-5">{primeiro} não está recebendo mensagens agora.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2 mt-5">
+            <Btn onClick={mandarForca} disabled={!treinando || mandando}>
+              <Icone nome="faisca" tamanho={17} /> Mandar força
+            </Btn>
+            <Btn onClick={() => nav(`/social/conversa?id=${encodeURIComponent(id)}`)}>
+              <Icone nome="balao" tamanho={17} /> Mensagem
+            </Btn>
+          </div>
+        )}
       </div>
     </div>
   )

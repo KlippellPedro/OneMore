@@ -244,6 +244,151 @@ checar(sqli.s === 400, 'id com SQL recusado antes do banco')
 const prescTipo = await req('PUT', '/equipe/prescricao', { aluno: idA, tipo: 'programa = null, dieta', nome: 'x', conteudo: pacote }, C.cookie)
 checar(prescTipo.s === 400, 'tipo fora da lista nao vira SQL')
 
+console.log('# conversas')
+{
+  const idA2 = idAvistoPorB          // A, como o B enxerga
+  const idB2 = idBvistoPorA          // B, como o A enxerga
+  const idC2 = entra.j.participo.treinadorId // C (treinador de A), como o A enxerga
+  checar(/^[0-9a-f-]{36}$/.test(idC2 ?? ''), 'o aluno recebe o id do treinador pra abrir a conversa')
+  const enviar = (de, para, corpo) => req('POST', '/conversas/mensagens', { com: para, ...corpo }, de.cookie)
+  const ler = (de, com, q = '') => req('GET', `/conversas/mensagens?com=${com}${q}`, undefined, de.cookie)
+
+  // sem login e cross-site
+  checar((await req('GET', '/conversas')).s === 401, 'lista de conversas sem login = 401')
+  checar((await req('GET', `/conversas/mensagens?com=${idB2}`)).s === 401, 'ler conversa sem login = 401')
+  checar((await req('POST', '/conversas/mensagens', { com: idB2, tipo: 'texto', texto: 'oi' })).s === 401, 'mandar mensagem sem login = 401')
+  checar((await req('PUT', '/conversas/lida', { com: idB2 })).s === 401, 'marcar lida sem login = 401')
+  checar((await req('POST', '/conversas/mensagens', { com: idB2, tipo: 'texto', texto: 'oi' }, A.cookie, { 'sec-fetch-site': 'cross-site' })).s === 403,
+    'mandar mensagem cross-site = 403')
+
+  // amigos conversam; o texto e guardado como texto
+  const m1 = await enviar(A, idB2, { tipo: 'texto', texto: 'Bora treinar amanha?' })
+  checar(m1.s === 201 && m1.j.mensagem.texto === 'Bora treinar amanha?' && m1.j.mensagem.de === idA2, 'A manda texto pra B (201)', `${m1.s} ${m1.t}`)
+  const script = '<script>alert(1)</script><img src=x onerror=alert(2)>'
+  const m2 = await enviar(A, idB2, { tipo: 'texto', texto: script })
+  checar(m2.s === 201 && m2.j.mensagem.texto === script, '<script> e guardado como texto, sem mexer')
+  const lidoB = await ler(Bc, idA2)
+  checar(lidoB.s === 200 && lidoB.j.mensagens.some(m => m.texto === script) && /^application\/json/.test(lidoB.h.get('content-type')),
+    'B le a conversa; o texto volta igual e a resposta e JSON, nunca HTML')
+
+  // validacao
+  const ruins = [
+    [{ tipo: 'sistema', texto: 'x' }, 'tipo fora da lista'],
+    [{ tipo: 'texto', texto: '   ' }, 'texto vazio'],
+    [{ tipo: 'texto' }, 'texto ausente'],
+    [{ tipo: 'reacao', texto: '💩' }, 'emoji fora da lista'],
+    [{ tipo: 'treino', ref: { nome: 'x', dia: 'ontem' } }, 'treino sem dia valido'],
+  ]
+  for (const [corpo, nome] of ruins) checar((await enviar(A, idB2, corpo)).s === 400, `recusa: ${nome}`)
+  checar((await req('POST', '/conversas/mensagens', { com: 'lixo', tipo: 'texto', texto: 'x' }, A.cookie)).s === 400, 'conversa com id invalido = 400')
+  const longo = await enviar(A, idB2, { tipo: 'texto', texto: 'a'.repeat(1500) })
+  checar(longo.s === 201 && longo.j.mensagem.texto.length === 1000, 'texto acima de 1000 e cortado em 1000')
+  const gigante = await enviar(A, idB2, { tipo: 'texto', texto: 'x'.repeat(20000) }).catch(() => ({ s: 'conexao-cortada' }))
+  checar(gigante.s === 413 || gigante.s === 'conexao-cortada', 'corpo gigante de mensagem recusado (413)', gigante.s)
+
+  // quem nao e amigo nem equipe: 403, e nada vaza
+  checar((await ler(C, idB2)).s === 403, 'C (nao amigo de B) nao le a conversa com B (403)')
+  const cEnviaB = await enviar(C, idB2, { tipo: 'texto', texto: 'oi B' })
+  checar(cEnviaB.s === 403 && !/Bora treinar|script/.test(cEnviaB.t), 'C nao manda mensagem pra B (403), sem vazar nada')
+  checar((await enviar(Bc, idC2, { tipo: 'texto', texto: 'oi C' })).s === 403, 'B nao manda mensagem pra C (403)')
+  checar((await ler(Bc, '00000000-0000-4000-8000-000000000000')).s === 403, 'conta que nao existe responde igual a nao-amigo (403)')
+  checar((await enviar(A, idA2, { tipo: 'texto', texto: 'eu comigo' })).s === 403, 'ninguem conversa consigo mesmo (403)')
+  const cLeA = await ler(C, idA2)
+  checar(cLeA.s === 200 && !cLeA.t.includes('Bora treinar') && !cLeA.t.includes('script'),
+    'C (treinador de A) le so a conversa C-A: as de A com os amigos ficam fora')
+
+  // contadores e leitura
+  const pulsoB = await req('PUT', '/social/pulso', { estado: 'online' }, Bc.cookie)
+  checar(pulsoB.j.naoLidas === 3 && pulsoB.j.porAmigo[idA2] === 3, 'o pulso de B traz as nao lidas, no total e por amigo', JSON.stringify(pulsoB.j.porAmigo))
+  checar((await req('PUT', '/conversas/lida', { com: idA2 }, C.cookie)).s === 204
+    && (await req('PUT', '/social/pulso', { estado: 'online' }, Bc.cookie)).j.naoLidas === 3,
+    'marcar lida a conversa de outra pessoa nao zera a de B')
+  const listaB = await req('GET', '/conversas', undefined, Bc.cookie)
+  checar(listaB.j.conversas.length === 1 && listaB.j.conversas[0].com === idA2 && listaB.j.conversas[0].naoLidas === 3
+    && listaB.j.conversas[0].ultima.texto.length === 1000, 'B lista a conversa com A, com a ultima mensagem e o contador')
+  checar((await req('PUT', '/conversas/lida', { com: idA2 }, Bc.cookie)).s === 204, 'B marca a conversa como lida (204)')
+  const pulsoB2 = await req('PUT', '/social/pulso', { estado: 'online' }, Bc.cookie)
+  checar(pulsoB2.j.naoLidas === 0 && !(idA2 in pulsoB2.j.porAmigo), 'depois de ler, o contador zera')
+  const lidoA = await ler(A, idB2)
+  checar(lidoA.j.lidaAte >= m2.j.mensagem.seq, 'A ve que B leu (lidaAte)')
+
+  // reacao, cutucar e repeticao
+  const reacao = { tipo: 'reacao', texto: '💪', ref: { dia: '2026-12-03', nome: 'Pernas', x: 'lixo' } }
+  const r1 = await enviar(A, idB2, reacao)
+  const r2 = await enviar(A, idB2, reacao)
+  checar(r1.s === 201 && r2.s === 200 && r1.j.mensagem.id === r2.j.mensagem.id, 'a mesma reacao ao mesmo treino nao vira duas mensagens')
+  checar(!('x' in r1.j.mensagem.ref) && r1.j.mensagem.ref.nome === 'Pernas', 'a referencia da reacao so leva dia e nome')
+  const f1 = await enviar(A, idB2, { tipo: 'reacao', texto: '💪', ref: { dia: '2026-12-04', nome: 'Pernas', aoVivo: true } })
+  const f2 = await enviar(A, idB2, { tipo: 'reacao', texto: '💪', ref: { dia: '2026-12-04', nome: 'Pernas', aoVivo: true } })
+  checar(f1.s === 201 && f2.s === 201, '"mandar forca" ao vivo pode repetir')
+  const c1 = await enviar(A, idB2, { tipo: 'cutucar' })
+  const c2 = await enviar(A, idB2, { tipo: 'cutucar' })
+  checar(c1.s === 201 && c2.s === 429, 'chamar pra treinar: uma por hora por amigo (429)', `${c1.s} ${c2.s}`)
+  const tr = await enviar(A, idB2, { tipo: 'treino', ref: { nome: 'Costas', dia: '2026-12-03', series: 12, volume: 4000, minutos: 55, peso: 80 } })
+  checar(tr.s === 201 && !('peso' in tr.j.mensagem.ref), 'treino compartilhado so leva os campos do cartao')
+
+  // repetir com o mesmo id nao duplica; o id de outra conta nao se pega
+  const ID = '7c1f0c9e-3b6a-4d55-9a49-0a1b2c3d4e5f'
+  const i1 = await enviar(A, idB2, { id: ID, tipo: 'texto', texto: 'com id' })
+  const i2 = await enviar(A, idB2, { id: ID, tipo: 'texto', texto: 'com id' })
+  checar(i1.s === 201 && i2.s === 200 && i1.j.mensagem.seq === i2.j.mensagem.seq, 'tentar de novo com o mesmo id nao duplica')
+  checar((await enviar(Bc, idA2, { id: ID, tipo: 'texto', texto: 'roubei o id' })).s === 409, 'o id de uma mensagem de outra conta nao se reaproveita (409)')
+
+  // quem nao quer receber mensagem de amigo
+  await req('PUT', '/amigos/cartao', { cartao: { nome: 'A', semMensagens: true } }, A.cookie)
+  const bloq = await enviar(Bc, idA2, { tipo: 'texto', texto: 'oi' })
+  checar(bloq.s === 403 && /não está recebendo/.test(bloq.j.erro), 'amigo que desligou as mensagens nao recebe (403)', `${bloq.s} ${bloq.t}`)
+  checar((await enviar(Bc, idA2, { tipo: 'reacao', texto: '🔥', ref: { dia: '2026-12-01', nome: 'X' } })).s === 403, 'nem reacao chega pra quem desligou')
+  checar((await enviar(A, idB2, { tipo: 'texto', texto: 'eu posso escrever' })).s === 201, 'quem desligou ainda consegue escrever')
+
+  // equipe: treinador e aluno conversam sem ser amigos, e mesmo com as mensagens de amigos desligadas
+  const eqIda = await enviar(C, idA2, { tipo: 'texto', texto: 'Oi A, como foi o treino?' })
+  checar(eqIda.s === 201, 'treinador manda mensagem pro aluno (mesmo com mensagens de amigos desligadas)', `${eqIda.s} ${eqIda.t}`)
+  checar((await enviar(A, idC2, { tipo: 'texto', texto: 'Foi bom!' })).s === 201, 'aluno responde ao treinador')
+  const listaA = await req('GET', '/conversas', undefined, A.cookie)
+  checar(listaA.j.conversas.some(c => c.com === idC2 && c.nome === 'Treinador C'), 'a lista traz o nome do treinador pra quem nao e amigo')
+  await req('PUT', '/amigos/cartao', { cartao: { nome: 'A' } }, A.cookie)
+  checar((await enviar(Bc, idA2, { tipo: 'texto', texto: 'voltou?' })).s === 201, 'religou as mensagens: o amigo volta a poder escrever')
+
+  // freio e paginacao, num par a parte (o freio trava a conta por um minuto)
+  const E = await conta('e'), F = await conta('f')
+  const convE = (await req('POST', '/amigos/convite', {}, E.cookie)).j.convite
+  await req('POST', '/amigos', { codigo: convE }, F.cookie)
+  const idE = (await req('GET', '/amigos', undefined, F.cookie)).j.amigos[0].id
+  const idF = (await req('GET', '/amigos', undefined, E.cookie)).j.amigos[0].id
+  let n429 = 0, enviadas = 0
+  for (let i = 0; i < 34; i++) {
+    const r = await enviar(F, idE, { tipo: 'texto', texto: `rajada ${i}` })
+    if (r.s === 429) n429++; else if (r.s === 201) enviadas++
+  }
+  checar(n429 > 0 && enviadas === 30, 'mais de 30 mensagens por minuto trava (429)', `${enviadas} enviadas, ${n429} barradas`)
+  for (let i = 0; i < 24; i++) await enviar(E, idF, { tipo: 'texto', texto: `volume ${i}` })
+  const p1 = await ler(E, idF)
+  checar(p1.j.mensagens.length === 50 && p1.j.mais === true, 'a primeira pagina tem 50 e avisa que ha mais', `${p1.j.mensagens.length} ${p1.j.mais}`)
+  const seqs = p1.j.mensagens.map(m => m.seq)
+  checar(seqs.every((s, i) => i === 0 || s > seqs[i - 1]), 'as mensagens vem da mais velha pra mais nova')
+  const p0 = await ler(E, idF, `&antes=${seqs[0]}`)
+  checar(p0.j.mensagens.length === 4 && p0.j.mensagens.every(m => m.seq < seqs[0]) && p0.j.mais === false, '`antes` traz as mais velhas e acaba', `${p0.j.mensagens.length}`)
+  const pN = await ler(E, idF, `&depois=${seqs[seqs.length - 3]}`)
+  checar(pN.j.mensagens.length === 2 && pN.j.mais === false, '`depois` traz so as mais novas que o cursor')
+  checar((await ler(E, idF, '&antes=abc')).s === 400, 'cursor que nao e numero = 400')
+  checar((await ler(E, idF, '&depois=-1')).s === 400, 'cursor negativo = 400')
+
+  // desfazer a amizade apaga a conversa, dos dois lados
+  checar((await req('GET', '/conversas', undefined, E.cookie)).j.conversas.length === 1, 'E e F tem uma conversa')
+  await req('DELETE', '/amigos', { id: idE }, F.cookie)
+  checar((await req('GET', '/conversas', undefined, E.cookie)).j.conversas.length === 0
+    && (await req('GET', '/conversas', undefined, F.cookie)).j.conversas.length === 0, 'desfazer a amizade apaga a conversa dos dois lados')
+  checar((await ler(E, idF)).s === 403 && (await enviar(E, idF, { tipo: 'texto', texto: 'ainda ai?' })).s === 403, 'ex-amigos nao conversam mais (403)')
+
+  // ... mas se ha vinculo de equipe, a conversa fica
+  const convA2 = (await req('POST', '/amigos/convite', {}, A.cookie)).j.convite
+  await req('POST', '/amigos', { codigo: convA2 }, C.cookie)
+  await req('DELETE', '/amigos', { id: idA2 }, C.cookie)
+  const aindaC = await ler(C, idA2)
+  checar(aindaC.s === 200 && aindaC.j.mensagens.some(m => m.texto === 'Foi bom!'), 'desfazer a amizade nao apaga a conversa de treinador e aluno')
+}
+
 console.log('# limites')
 const grande = await req('PUT', '/amigos/cartao', { cartao: { nome: 'x'.repeat(40000) } }, A.cookie).catch(e => ({ s: 'conexao-cortada', e }))
 checar(grande.s === 413 && /grande demais/.test(grande.j?.erro ?? ''), 'corpo acima do teto da rota = 413 com mensagem', grande.s)
@@ -295,6 +440,7 @@ const excl = await req('DELETE', '/conta', { senha: 'Senha-forte-b' }, Bc.cookie
 checar(excl.s === 200, 'B exclui a conta')
 checar((await req('GET', '/eu', undefined, Bc.cookie)).s === 204, 'sessao de B morreu junto')
 checar((await req('GET', '/amigos', undefined, A.cookie)).j.amigos.length === 0, 'amizade com B sumiu (cascade)')
+checar(!(await req('GET', '/conversas', undefined, A.cookie)).j.conversas.some(c => c.com === idBvistoPorA), 'as mensagens de B sumiram com a conta (cascade)')
 
 console.log(`\n${ok} ok, ${falhas} falha(s)`)
 process.exit(falhas ? 1 : 0)

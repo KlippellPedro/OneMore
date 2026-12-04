@@ -119,6 +119,7 @@ export function validarCartao(c) {
     v: VERSAO_CARTAO,
     nome: texto(c.nome, 40) || 'Jogador',
     ...(fotoOk ? { foto: fotoOk } : {}),
+    ...(c.semMensagens === true ? { semMensagens: true } : {}),
     xp: inteiro(c.xp, 1_000_000_000),
     streak: inteiro(c.streak, 100_000),
     melhorStreak: inteiro(c.melhorStreak, 100_000),

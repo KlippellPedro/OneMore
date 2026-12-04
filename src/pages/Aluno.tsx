@@ -104,6 +104,10 @@ export default function Aluno() {
             <Icone nome="prato" tamanho={17} /> {d.dieta ? 'Editar dieta' : 'Montar dieta'}
           </Btn>
         </div>
+        <Btn className="w-full mb-5"
+          onClick={() => nav(`/social/conversa?id=${id}&nome=${encodeURIComponent(nome.slice(0, 40))}`)}>
+          <Icone nome="balao" tamanho={17} /> Mensagem pra {nome.split(' ')[0]}
+        </Btn>
         {(d.aluno.programaEm || d.aluno.dietaEm) && (
           <p className="text-[11.5px] text-muted -mt-3 mb-5 px-1">
             {d.aluno.programaEm && `Treino mandado em ${new Date(d.aluno.programaEm).toLocaleDateString('pt-BR')}. `}

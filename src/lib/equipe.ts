@@ -33,6 +33,8 @@ export interface MinhaEquipe {
 export interface EquipeQueParticipo {
   nome: string
   treinador: string
+  /** Quem e o treinador (so um id): abre a conversa com ele. */
+  treinadorId: string
   entrouEm: string
   permissoes: Permissoes
   programaEm: string | null

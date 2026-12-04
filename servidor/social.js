@@ -219,7 +219,8 @@ export async function usaSocial(usuarioId) {
   const { rows } = await consultar(
     `select exists (select 1 from convites where usuario_id = $1)
          or exists (select 1 from amizades where a = $1 or b = $1)
-         or exists (select 1 from equipe_membros where usuario_id = $1) as usa`,
+         or exists (select 1 from equipe_membros where usuario_id = $1)
+         or exists (select 1 from equipes where dono = $1) as usa`,
     [usuarioId],
   )
   return rows[0].usa

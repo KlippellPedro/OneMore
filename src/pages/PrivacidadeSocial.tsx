@@ -36,7 +36,7 @@ const OPCOES: { chave: keyof PrefsSocial; icone: string; titulo: string; ligado:
   {
     chave: 'mensagens', icone: 'balao', titulo: 'Mensagens',
     ligado: 'Seus amigos podem te escrever',
-    desligado: 'Ninguém consegue te escrever',
+    desligado: 'Seus amigos não conseguem te escrever. Seu treinador continua podendo',
   },
 ]
 
@@ -53,7 +53,8 @@ export default function PrivacidadeSocial() {
   async function mudar(chave: keyof PrefsSocial, valor: boolean) {
     await salvarPerfil({ social: { ...perfil.social, [chave]: valor } })
     // a mudanca vale na hora: o sinal de presenca e o cartao saem agora, sem esperar a rodada de 20 s
-    if (chave === 'foto') publicarCartao(true).catch(() => {})
+    // foto e mensagens moram no cartao (semMensagens): publica na hora
+    if (chave === 'foto' || chave === 'mensagens') publicarCartao(true).catch(() => {})
     else pedirPulso(300)
   }
 

@@ -161,7 +161,7 @@ export async function minhaEquipe(usuarioId) {
 /** A equipe em que a conta e aluna, se for. */
 export async function equipeQueParticipo(usuarioId) {
   const { rows } = await consultar(
-    `select e.nome, e.treinador, m.entrou_em, m.permissoes, m.programa_em, m.dieta_em
+    `select e.nome, e.treinador, e.dono, m.entrou_em, m.permissoes, m.programa_em, m.dieta_em
        from equipe_membros m join equipes e on e.id = m.equipe_id
       where m.usuario_id = $1`,
     [usuarioId],
@@ -169,7 +169,8 @@ export async function equipeQueParticipo(usuarioId) {
   const r = rows[0]
   if (!r) return null
   return {
-    nome: r.nome, treinador: r.treinador, entrouEm: r.entrou_em, permissoes: validarPermissoes(r.permissoes),
+    // treinadorId: so um identificador opaco, e o que deixa o aluno abrir a conversa com o treinador
+    nome: r.nome, treinador: r.treinador, treinadorId: r.dono, entrouEm: r.entrou_em, permissoes: validarPermissoes(r.permissoes),
     programaEm: r.programa_em, dietaEm: r.dieta_em,
   }
 }

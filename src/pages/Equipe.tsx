@@ -286,6 +286,7 @@ const TEXTO_DIETA = 'Seu plano alimentar, o que você registra de comida e água
 
 function MeuTreinador({ participo, mudou }: { participo: EquipeQueParticipo; mudou: () => void }) {
   const { toast } = useUI()
+  const nav = useNavigate()
   const [perm, setPerm] = useState(participo.permissoes)
   const [sair, setSair] = useState(false)
 
@@ -322,6 +323,10 @@ function MeuTreinador({ participo, mudou }: { participo: EquipeQueParticipo; mud
           O treino e a dieta montados pelo treinador chegam aqui e nas telas de Treino e Dieta. Você escolhe quando usar,
           e o que você tinha antes fica guardado.
         </p>
+        <Btn className="w-full mt-3"
+          onClick={() => nav(`/social/conversa?id=${participo.treinadorId}&nome=${encodeURIComponent(participo.treinador.slice(0, 40))}`)}>
+          <Icone nome="balao" tamanho={17} /> Mandar mensagem
+        </Btn>
       </Card>
 
       <Recebidos tipo="treino" />

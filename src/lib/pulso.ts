@@ -3,7 +3,10 @@ import { db } from '../db'
 import { useConta } from '../state/conta'
 import { useSocial } from '../state/social'
 import { usePresenca } from '../state/presenca'
+import { useUI } from '../state/ui'
 import type { PresencaAmigo, TreinoAoVivo } from './aoVivo'
+import { previaDaConversa, primeiroNome, quemMandouAgora } from './conversa'
+import { listarConversas } from './mensagens'
 
 /**
  * O "pulso": a cada 20 s, com o app na tela e a pessoa logada, o aparelho
@@ -92,6 +95,45 @@ async function corpoDoPulso() {
   return { estado: 'online' as const, conversa: conversaAberta }
 }
 
+let jaViuSinal = false
+
+/** O id da conversa que esta na tela (rota #/social/conversa?id=...), ou null. */
+function conversaNaTela(): string | null {
+  const m = location.hash.match(/^#\/social\/conversa\?(?:[^#]*&)?id=([^&#]+)/)
+  return m ? decodeURIComponent(m[1]) : null
+}
+
+/**
+ * Chegou mensagem enquanto o app esta aberto e a pessoa nao esta naquela
+ * conversa: um aviso discreto no alto, com "Responder". "Mandar forca" durante
+ * o treino so mostra o emoji, sem botao: nao tira ninguem da serie.
+ */
+function avisarDeMensagens(antes: Record<string, number>, depois: Record<string, number>) {
+  const ids = quemMandouAgora(antes, depois).filter(id => id !== conversaNaTela() && id !== conversaAberta)
+  if (!ids.length) return
+  const { toast } = useUI.getState()
+  const abrir = (id: string) => { location.hash = `#/social/conversa?id=${encodeURIComponent(id)}` }
+
+  if (ids.length > 1) {
+    toast(`${ids.length} pessoas te escreveram`, 'info', undefined, {
+      rotulo: 'Abrir', fazer: () => { location.hash = '#/social?aba=conversas' },
+    })
+    return
+  }
+  const id = ids[0]
+  listarConversas().then(lista => {
+    const c = lista.find(x => x.com === id)
+    const amigo = useSocial.getState().amigos?.find(a => a.id === id)
+    const nome = c?.nome ?? amigo?.cartao?.nome ?? 'Nova mensagem'
+    if (!c) return toast(nome, 'info', undefined, { rotulo: 'Responder', fazer: () => abrir(id) })
+    const ref = c.ultima.ref as { aoVivo?: boolean } | null
+    if (c.ultima.tipo === 'reacao' && ref?.aoVivo) return toast(`${primeiroNome(nome)} mandou ${c.ultima.texto}`, 'info')
+    const previa = previaDaConversa(c.ultima, '', nome)
+    if (c.ultima.tipo === 'texto') toast(nome, 'info', previa, { rotulo: 'Responder', fazer: () => abrir(id) })
+    else toast(previa, 'info', undefined, { rotulo: 'Responder', fazer: () => abrir(id) })
+  }).catch(() => { /* sem rede: o contador ja mostra que chegou */ })
+}
+
 function aplicar(r: RespostaPulso) {
   const porAmigo: Record<string, PresencaAmigo> = {}
   for (const a of r.amigos) porAmigo[a.id] = a
@@ -99,7 +141,11 @@ function aplicar(r: RespostaPulso) {
   if (!r.usaSocial) return
 
   const social = useSocial.getState()
-  social.definir({ envios: r.envios, naoLidas: r.naoLidas })
+  const antes = social.porAmigo
+  social.definir({ envios: r.envios, naoLidas: r.naoLidas, porAmigo: r.porAmigo ?? {} })
+  // o primeiro sinal depois de abrir o app so diz o que ja estava la: aviso e pro que chega com o app aberto
+  if (jaViuSinal) avisarDeMensagens(antes, r.porAmigo ?? {})
+  jaViuSinal = true
 
   // a lista de amigos so e baixada de novo quando algo mudou: gente nova, gente que saiu, cartao novo
   const lista = social.amigos
@@ -132,6 +178,7 @@ export function iniciarPulso(): () => void {
   marcarPulso = agendar
 
   const intervalo = () => (location.hash.startsWith('#/social') ? INTERVALO_SOCIAL_MS : INTERVALO_MS)
+  jaViuSinal = false
 
   async function tick() {
     timer = undefined

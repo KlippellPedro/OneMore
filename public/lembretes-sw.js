@@ -76,13 +76,14 @@ const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').
  * Como o aviso aparece. TEM que bater com opcoesNotificacao em lib/lembretes.ts:
  * o mesmo aviso sai daqui (app fechado) ou de la (app aberto).
  */
-function opcoes(tipo, corpo, rota, ts) {
+function opcoes(tipo, corpo, rota, ts, tag) {
   return {
     body: corpo,
     icon: 'icon-192.png',
     // silhueta branca: o Android pinta o selo da barra de status inteiro de branco
     badge: 'badge-96.png',
-    tag: tipo,
+    // lembrete: um aviso por tipo; mensagem: um por conversa (a tag vem do servidor)
+    tag: tag || tipo,
     // sem renotify, o aviso que substitui outro do mesmo tipo chega mudo
     renotify: true,
     timestamp: ts,
@@ -199,6 +200,12 @@ async function entregarPush(aviso) {
   // app aberto na tela: o rodizio de la avisa no mesmo minuto - nao duplica
   const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
   if (janelas.some(c => c.visibilityState === 'visible')) return
+
+  // mensagem de amigo: nao e lembrete, nao tem o que "avaliar" - so mostra. O app
+  // aberto ja avisou por dentro (balao), por isso a checagem de cima vale aqui tambem
+  if (aviso.tipo === 'mensagem') {
+    return self.registration.showNotification(aviso.titulo, opcoes('mensagem', aviso.corpo, aviso.rota, Date.now(), aviso.tag))
+  }
 
   let bd = null
   let l = null

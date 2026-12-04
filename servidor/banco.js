@@ -184,6 +184,27 @@ create table if not exists presenca (
   usuario_id  uuid primary key references usuarios(id) on delete cascade,
   visto_em    timestamptz not null
 );
+
+-- MENSAGENS (ver servidor/mensagens.js): conversa 1 pra 1 entre amigos ou entre
+-- treinador e aluno. Sem criptografia de ponta a ponta, e some em 180 dias, ao
+-- desfazer a amizade ou ao excluir a conta. seq da a ordem e serve de cursor
+create table if not exists mensagens (
+  id         uuid primary key,
+  seq        bigserial not null,
+  de         uuid not null references usuarios(id) on delete cascade,
+  para       uuid not null references usuarios(id) on delete cascade,
+  tipo       text not null default 'texto',
+  texto      text not null default '',
+  ref        jsonb,
+  criado_em  timestamptz not null default now(),
+  lida_em    timestamptz,
+  check (de <> para)
+);
+create unique index if not exists mensagens_seq on mensagens (seq);
+create index if not exists mensagens_de_para on mensagens (de, para, seq desc);
+create index if not exists mensagens_para_de on mensagens (para, de, seq desc);
+create index if not exists mensagens_nao_lidas on mensagens (para) where lida_em is null;
+create index if not exists mensagens_criado on mensagens (criado_em);
 `
 
 /**

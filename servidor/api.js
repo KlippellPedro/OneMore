@@ -29,6 +29,10 @@
  *   PUT    /api/amigos/cartao   o resumo que meus amigos veem (logado)
  *   PUT    /api/social/pulso    o sinal deste aparelho (online, treinando) e a resposta com a presenca dos amigos (logado)
  *   GET    /api/social/ao-vivo?id=  a foto do momento do treino de um amigo (logado, so amigo)
+ *   GET    /api/conversas       minhas conversas: a ultima mensagem de cada e quantas nao li (logado)
+ *   GET    /api/conversas/mensagens?com=&antes=|depois=  uma pagina da conversa (logado, amigo ou equipe)
+ *   POST   /api/conversas/mensagens  manda texto, reacao, "bora treinar?" ou treino (logado, amigo ou equipe)
+ *   PUT    /api/conversas/lida  marco a conversa como lida (logado)
  *   GET    /api/envios          treinos e dietas que mandaram pra mim, pendentes (logado)
  *   POST   /api/envios          manda treino ou dieta pra amigos (logado)
  *   DELETE /api/envios          usei ou recusei: tira da caixa (logado)
@@ -49,8 +53,13 @@ import { consultar, configurado, pronto } from './banco.js'
 import { CABECALHOS_SEGURANCA } from './seguranca.js'
 import {
   chaveVapid, validarInscricao, validarAgenda, salvarInscricao, apagarInscricao,
-  salvarAgenda, enviarTeste,
+  salvarAgenda, enviarTeste, avisarAgora,
 } from './push.js'
+import {
+  validarMensagem, resumoDaMensagem, mensagensDemais, ligacao, naoRecebe, nomeDe, cutucouRecentemente,
+  reacaoRepetida, criarMensagem, lerMensagens, marcarLida, naoLidas, listarConversas,
+  apagarConversaSeSemVinculo, apagarConversasSemVinculo,
+} from './mensagens.js'
 import {
   normalizarConvite, formatarConvite, uuidValido, validarCartao,
   meuConvite, novoConvite, apagarConvite, adicionarAmigo, removerAmigo, listarAmigos, salvarCartao,
@@ -94,6 +103,8 @@ const LIMITE_CORPO_AGENDA = 128 * 1024
 const LIMITE_CORPO_CARTAO = 32 * 1024
 /** Sinal de presenca: o cheio leva a foto do treino (ate 25 exercicios de 15 series, ~15 KB); o normal tem 1 a 3 KB. */
 const LIMITE_CORPO_PULSO = 24 * 1024
+/** Mensagem: ate 1000 caracteres (4 bytes por emoji no pior caso) mais a referencia do treino. */
+const LIMITE_CORPO_MENSAGEM = 8 * 1024
 
 /* ------------------------------------------------------------------ */
 /* HELPERS                                                             */
@@ -666,6 +677,8 @@ async function deleteAmigo(req, res) {
   const { id } = await lerCorpo(req, LIMITE_CORPO_CONTA)
   if (!uuidValido(id)) return erro(res, 400, 'Amigo inválido.')
   await removerAmigo(u.id, id)
+  // a conversa vai embora junto, dos dois lados - exceto se ainda ha vinculo de equipe
+  await apagarConversaSeSemVinculo(u.id, id.toLowerCase())
   responder(res, 200, { ok: true })
 }
 
@@ -699,12 +712,12 @@ async function putPulso(req, res) {
   // escrita no banco so de vez em quando (ver VISTO_GRAVA_MS) e sem esperar resposta de ninguem
   if (acao.gravarVisto) await gravarVisto(u.id)
   if (acao.apagarVisto) await apagarVisto(u.id)
-  const [linhas, envios] = await Promise.all([amigosComVisto(u.id), contarEnvios(u.id)])
+  const [linhas, envios, nao] = await Promise.all([amigosComVisto(u.id), contarEnvios(u.id), naoLidas(u.id)])
   responder(res, 200, {
     usaSocial: true,
     amigos: montarAmigos(linhas),
-    naoLidas: 0,
-    porAmigo: {},
+    naoLidas: nao.total,
+    porAmigo: nao.porAmigo,
     cartoes: versoesDosCartoes(linhas),
     envios,
   })
@@ -720,6 +733,91 @@ async function getAoVivo(req, res) {
   if (r.negado === 'amigo') return erro(res, 403, 'Só amigos acompanham o treino.')
   if (r.negado === 'privado') return erro(res, 403, 'Esse amigo não deixa acompanhar o treino ao vivo.')
   responder(res, 200, r)
+}
+
+/* ------------------------------------------------------------------ */
+/* CONVERSAS (ver servidor/mensagens.js)                               */
+/* ------------------------------------------------------------------ */
+
+const MSG_SEM_LIGACAO = 'Só dá pra conversar com amigos e com a sua equipe.'
+const MSG_SEM_MENSAGENS = 'Essa pessoa não está recebendo mensagens.'
+
+async function getConversas(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  responder(res, 200, { conversas: await listarConversas(u.id) })
+}
+
+/** `antes` e `depois` sao a seq de uma mensagem (cursor); ausente = undefined, lixo = NaN. */
+function cursor(valor) {
+  if (valor == null) return undefined
+  const n = Number(valor)
+  return Number.isSafeInteger(n) && n >= 0 ? n : NaN
+}
+
+async function getMensagens(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  const q = new URL(req.url, 'http://local').searchParams
+  const com = q.get('com')
+  if (!uuidValido(com)) return erro(res, 400, 'Conversa inválida.')
+  const antes = cursor(q.get('antes'))
+  const depois = cursor(q.get('depois'))
+  if (Number.isNaN(antes) || Number.isNaN(depois)) return erro(res, 400, 'Cursor inválido.')
+  // 403 tanto pra "nao e amigo" quanto pra "conta que nao existe": nao entrega quem existe
+  if (!(await ligacao(u.id, com.toLowerCase()))) return erro(res, 403, MSG_SEM_LIGACAO)
+  responder(res, 200, await lerMensagens(u.id, com.toLowerCase(), { antes, depois }))
+}
+
+/** Push de mensagem: no maximo um a cada 10 s por par (rajada de reacoes nao vira rajada de avisos). */
+const ultimoAviso = new Map()
+const AVISO_MIN_MS = 10_000
+
+function avisarDaMensagem(de, m) {
+  const chave = `${de}>${m.para}`
+  const agora = Date.now()
+  if (agora - (ultimoAviso.get(chave) ?? 0) < AVISO_MIN_MS) return
+  // quem esta com essa conversa aberta na tela ja esta vendo
+  if (presenca.conversaAberta(m.para) === de) return
+  ultimoAviso.set(chave, agora)
+  if (ultimoAviso.size > 5000) for (const [k, t] of ultimoAviso) if (agora - t > 60_000) ultimoAviso.delete(k)
+  nomeDe(de)
+    .then(nome => avisarAgora(m.para, {
+      id: m.id, tipo: 'mensagem', titulo: nome, corpo: resumoDaMensagem(m), ts: agora,
+      rota: `#/social/conversa?id=${de}`, tag: `conv-${de}`,
+    }, `m-${de.replace(/-/g, '').slice(0, 20)}`))
+    .catch(e => console.error('[mensagens] aviso falhou:', e.message))
+}
+
+async function postMensagem(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  const m = validarMensagem(await lerCorpo(req, LIMITE_CORPO_MENSAGEM))
+  if (!m) return erro(res, 400, 'Mensagem inválida.')
+  const lig = await ligacao(u.id, m.com)
+  if (!lig) return erro(res, 403, MSG_SEM_LIGACAO)
+  if (mensagensDemais(u.id)) return erro(res, 429, 'Você está mandando mensagens rápido demais. Espere um instante.')
+  // equipe fala sempre; amigo so se a pessoa deixou
+  if (lig === 'amigos' && (await naoRecebe(m.com))) return erro(res, 403, MSG_SEM_MENSAGENS)
+  if (m.tipo === 'cutucar' && (await cutucouRecentemente(u.id, m.com))) {
+    return erro(res, 429, 'Você já chamou essa pessoa faz pouco tempo.')
+  }
+  // a mesma reacao ao mesmo treino nao vira duas mensagens
+  const repetida = await reacaoRepetida(u.id, m)
+  if (repetida) return responder(res, 200, { mensagem: repetida })
+  const r = await criarMensagem(u.id, m)
+  if (!r) return erro(res, 409, 'Essa mensagem já existe.')
+  if (r.nova) avisarDaMensagem(u.id, r.mensagem)
+  responder(res, r.nova ? 201 : 200, { mensagem: r.mensagem })
+}
+
+async function putLida(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  const { com } = await lerCorpo(req, LIMITE_CORPO_CONTA)
+  if (!uuidValido(com)) return erro(res, 400, 'Conversa inválida.')
+  await marcarLida(u.id, com.toLowerCase())
+  responder(res, 204)
 }
 
 /* ------------------------------------------------------------------ */
@@ -787,6 +885,7 @@ async function deleteEquipe(req, res) {
   const u = await exigirLogin(req, res)
   if (!u) return
   await apagarEquipe(u.id)
+  await apagarConversasSemVinculo(u.id)
   responder(res, 200, { ok: true })
 }
 
@@ -823,6 +922,7 @@ async function deleteSairEquipe(req, res) {
   const u = await exigirLogin(req, res)
   if (!u) return
   await sairDaEquipe(u.id)
+  await apagarConversasSemVinculo(u.id)
   responder(res, 200, { ok: true })
 }
 
@@ -843,6 +943,7 @@ async function deleteAluno(req, res) {
   const { id } = await lerCorpo(req, LIMITE_CORPO_CONTA)
   if (!uuidValido(id)) return erro(res, 400, 'Aluno inválido.')
   await removerAluno(u.id, id)
+  await apagarConversasSemVinculo(u.id)
   responder(res, 200, { ok: true })
 }
 
@@ -880,6 +981,10 @@ const ROTAS = {
   'PUT /api/amigos/cartao': putCartao,
   'PUT /api/social/pulso': putPulso,
   'GET /api/social/ao-vivo': getAoVivo,
+  'GET /api/conversas': getConversas,
+  'GET /api/conversas/mensagens': getMensagens,
+  'POST /api/conversas/mensagens': postMensagem,
+  'PUT /api/conversas/lida': putLida,
   'GET /api/push/chave': getChavePush,
   'POST /api/push/inscricao': postInscricao,
   'DELETE /api/push/inscricao': deleteInscricao,

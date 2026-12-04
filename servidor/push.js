@@ -168,16 +168,44 @@ export const opcoesEnvio = tipo => ({
   topic: tipo,
 })
 
-async function enviar(insc, payload) {
+async function enviar(insc, payload, topico = payload.tipo) {
   return webpush.sendNotification(
     { endpoint: insc.endpoint, keys: { p256dh: insc.p256dh, auth: insc.auth } },
     JSON.stringify(payload),
-    opcoesEnvio(payload.tipo),
+    opcoesEnvio(topico),
   )
 }
 
 /** Inscricao que o navegador matou (app desinstalado, permissao revogada). */
 const morta = e => e?.statusCode === 404 || e?.statusCode === 410
+
+/**
+ * Aviso na hora, pra TODOS os aparelhos da conta (mensagem nova, convite). Nunca
+ * lanca: quem chama (uma mensagem que ja foi guardada) nao pode falhar porque o
+ * servico de push esta fora. `topico` junta avisos da mesma conversa quando o
+ * aparelho esta sem sinal (so o ultimo chega); 32 caracteres no maximo.
+ * Devolve quantos aparelhos receberam.
+ */
+export async function avisarAgora(usuarioId, payload, topico = payload.tipo) {
+  if (!chavePublica) return 0
+  let rows
+  try {
+    ;({ rows } = await consultar(
+      'select endpoint, p256dh, auth from push_inscricoes where usuario_id = $1', [usuarioId],
+    ))
+  } catch { return 0 }
+  const resultados = await Promise.allSettled(rows.map(async r => {
+    try {
+      await enviar(r, payload, String(topico).slice(0, 32))
+      return true
+    } catch (e) {
+      if (morta(e)) await consultar('delete from push_inscricoes where endpoint = $1', [r.endpoint]).catch(() => {})
+      else console.error(`[push] aviso falhou (${e?.statusCode ?? e?.message})`)
+      return false
+    }
+  }))
+  return resultados.filter(r => r.status === 'fulfilled' && r.value).length
+}
 
 /** Manda agora um aviso de teste pro aparelho - e o botao "Testar" da tela de lembretes. */
 export async function enviarTeste(usuarioId, endpoint) {

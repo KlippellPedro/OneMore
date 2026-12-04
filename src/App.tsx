@@ -55,6 +55,7 @@ const PAGINAS = {
   AdicionarAmigo: () => import('./pages/AdicionarAmigo'),
   PerfilAmigo: () => import('./pages/PerfilAmigo'),
   AoVivo: () => import('./pages/AoVivo'),
+  Conversa: () => import('./pages/Conversa'),
   PrivacidadeSocial: () => import('./pages/PrivacidadeSocial'),
   Notificacoes: () => import('./pages/Notificacoes'),
   Equipe: () => import('./pages/Equipe'),
@@ -89,6 +90,7 @@ const Social = lazy(PAGINAS.Social)
 const AdicionarAmigo = lazy(PAGINAS.AdicionarAmigo)
 const PerfilAmigo = lazy(PAGINAS.PerfilAmigo)
 const AoVivo = lazy(PAGINAS.AoVivo)
+const Conversa = lazy(PAGINAS.Conversa)
 const PrivacidadeSocial = lazy(PAGINAS.PrivacidadeSocial)
 const Notificacoes = lazy(PAGINAS.Notificacoes)
 const Equipe = lazy(PAGINAS.Equipe)
@@ -334,6 +336,7 @@ export default function App() {
           <Route path="/social/adicionar" element={<AdicionarAmigo />} />
           <Route path="/social/amigo" element={<PerfilAmigo />} />
           <Route path="/social/ao-vivo" element={<AoVivo />} />
+          <Route path="/social/conversa" element={<Conversa />} />
           <Route path="/amigos" element={<RedirecionaAmigos />} />
           <Route path="/notificacoes" element={<Notificacoes />} />
           <Route path="/equipe" element={<Equipe />} />

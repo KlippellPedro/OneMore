@@ -19,7 +19,11 @@ interface SocialState {
   naoLidas: number
   /** Treinos e dietas recebidos que ainda nao decidi. */
   envios: number
-  definir: (p: Partial<Pick<SocialState, 'naoLidas' | 'envios'>>) => void
+  /** Quantas mensagens nao li de cada pessoa (id da outra conta -> numero). */
+  porAmigo: Record<string, number>
+  definir: (p: Partial<Pick<SocialState, 'naoLidas' | 'envios' | 'porAmigo'>>) => void
+  /** Abri a conversa: zera o contador dela na hora, sem esperar o proximo sinal. */
+  lerConversa: (id: string) => void
 
   /** null = ainda nao carregou (ou a conta mudou). */
   amigos: Amigo[] | null
@@ -37,7 +41,15 @@ let emVoo: Promise<void> | null = null
 export const useSocial = create<SocialState>((set, get) => ({
   naoLidas: 0,
   envios: 0,
+  porAmigo: {},
   definir: p => set(p),
+  lerConversa: id => set(s => {
+    const n = s.porAmigo[id] ?? 0
+    if (!n) return s
+    const resto = { ...s.porAmigo }
+    delete resto[id]
+    return { porAmigo: resto, naoLidas: Math.max(0, s.naoLidas - n) }
+  }),
 
   amigos: null,
   convite: null,
@@ -67,7 +79,7 @@ export const useSocial = create<SocialState>((set, get) => ({
 
   limparSocial: () => {
     usePresenca.getState().limpar()
-    set({ amigos: null, convite: null, carga: 'inicial', naoLidas: 0, envios: 0 })
+    set({ amigos: null, convite: null, carga: 'inicial', naoLidas: 0, envios: 0, porAmigo: {} })
   },
 }))
 
