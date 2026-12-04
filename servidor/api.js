@@ -10,8 +10,9 @@
  *   POST   /api/sessao   entra
  *   DELETE /api/sessao   sai
  *   GET    /api/eu       quem esta logado (204 se ninguem)
- *   POST   /api/recuperacao  gera um codigo de recuperacao novo (logado)
- *   POST   /api/senha        troca a senha usando o codigo (sem estar logado)
+ *   POST   /api/senha/esqueci    manda por e-mail o link de redefinir a senha (sem login; sempre 204)
+ *   POST   /api/senha/link       confere se o link do e-mail ainda vale (sem login)
+ *   POST   /api/senha/redefinir  cria a senha nova com o link do e-mail e ja entra (sem login)
  *   PUT    /api/senha        troca a senha sabendo a atual (logado); fecha as OUTRAS sessoes
  *   DELETE /api/sessoes/outras  sai de todos os outros aparelhos, menos este (logado)
  *   GET    /api/dados    baixa o backup da conta (204 se ainda nao enviou nada)
@@ -77,16 +78,20 @@ import {
 import {
   COOKIE, hashSenha, conferirSenha, criarSessao, usuarioDaSessao, encerrarSessao,
   criarUsuario, acharPorEmail, normalizarEmail, emailCanonico, emailValido, problemaNaSenha,
-  gerarCodigo, hashCodigo, conferirCodigo, trocarSenha, mudarSenha, encerrarOutras,
-  lerCookie, cookieSessao, cookieLimpo,
+  mudarSenha, encerrarOutras, lerCookie, cookieSessao, cookieLimpo,
+  criarRedefinicao, usuarioDaRedefinicao, redefinirComToken, VALIDADE_REDEFINICAO_MIN, FORMATO_TOKEN,
 } from './auth.js'
+import { mascararEmail } from './email.js'
+import { emailConfigurado, enviarEmail, linkDeRedefinicao, urlPublica } from './correio.js'
+import { emailRedefinirSenha, emailSenhaAlterada } from './modelos-email.js'
 
 /** O backup inteiro vai num JSON so. 12 MB cobre anos de treino com folga. */
 const LIMITE_CORPO = 12 * 1024 * 1024
-/** E-mail + senha (+ codigo): cabe de sobra em 4 KB, mesmo com folga generosa. */
+/** E-mail + senha (ou token + senha): cabe de sobra em 4 KB, mesmo com folga generosa. */
 export const LIMITE_CORPO_CONTA = 4 * 1024
 const SENHA_MINIMA = 8
 const MSG_EMAIL_EM_USO = 'Já existe uma conta com esse e-mail. Entre nela ou use "Esqueci a senha".'
+const MSG_LINK_INVALIDO = 'Esse link venceu ou já foi usado. Peça um novo.'
 /**
  * Nenhuma senha de verdade chega perto disso. Sem um teto, um corpo de ate
  * 12 MB (o limite do lerCorpo acima) virava uma senha gigante jogada direto
@@ -95,8 +100,6 @@ const MSG_EMAIL_EM_USO = 'Já existe uma conta com esse e-mail. Entre nela ou us
  * CPU e os 512 MB de RAM do processo, e essas rotas nao exigem login.
  */
 export const SENHA_MAXIMA = 128
-/** Sobra generosa: o codigo de verdade tem 12 caracteres uteis (ver gerarCodigo em auth.js). */
-export const CODIGO_MAXIMO = 32
 /** Agenda de push: ate 200 avisos de ~300 bytes cada. */
 const LIMITE_CORPO_AGENDA = 128 * 1024
 /** Cartao de amigos: o cheio (40 dias, 5 treinos, 3 recordes) tem ~2 KB, mais a foto de ate 16 mil caracteres. */
@@ -213,11 +216,11 @@ export function ipDe(req) {
   return req.socket.remoteAddress || '?'
 }
 
-function contar(chave, max) {
+function contar(chave, max, janelaMs = JANELA_MS) {
   const agora = Date.now()
   const reg = tentativas.get(chave)
   if (!reg || agora > reg.ate) {
-    tentativas.set(chave, { n: 1, ate: agora + JANELA_MS })
+    tentativas.set(chave, { n: 1, ate: agora + janelaMs })
     return false
   }
   reg.n++
@@ -245,6 +248,17 @@ function desfrearConvite(req, usuarioId) {
   tentativas.delete(`convite-ip:${ipDe(req)}`)
   tentativas.delete(`convite-conta:${usuarioId}`)
 }
+
+/**
+ * Freios do "esqueci a senha". Por IP (quem dispara pedidos em massa) e por
+ * E-MAIL ALVO, 3 por hora: ninguem enche a caixa de entrada de outra pessoa de
+ * links. O freio por conta nunca muda a resposta (ver postSenhaEsqueci).
+ */
+export const MAX_ESQUECI_POR_IP = 8
+export const MAX_ESQUECI_POR_CONTA = 3
+const HORA_MS = 60 * 60 * 1000
+export const esqueciPorIpDemais = req => contar(`esqueci-ip:${ipDe(req)}`, MAX_ESQUECI_POR_IP)
+export const esqueciPorContaDemais = email => contar(`esqueci-conta:${emailCanonico(email)}`, MAX_ESQUECI_POR_CONTA, HORA_MS)
 
 /** Sucesso limpa os dois contadores - senao o uso normal ia acumulando ate travar. */
 function desfrear(req, email) {
@@ -331,9 +345,7 @@ async function postConta(req, res) {
 
   const { token, expira } = await criarSessao(usuario.id)
   desfrear(req, email)
-  // o codigo de recuperacao volta AQUI e so aqui - depois disso so existe o hash
-  responder(res, 201, { email: usuario.email, codigo: usuario.codigo },
-    { 'Set-Cookie': cookieSessao(req, token, expira) })
+  responder(res, 201, { email: usuario.email }, { 'Set-Cookie': cookieSessao(req, token, expira) })
 }
 
 /**
@@ -361,43 +373,71 @@ async function deleteConta(req, res) {
 }
 
 /**
- * Gera um codigo novo pra quem esta logado. Serve pra dois casos: conta criada
- * antes de existir codigo, e "perdi o papel mas ainda estou dentro".
- * O codigo antigo para de valer na hora.
+ * "Esqueci a senha": manda por e-mail um link de uso unico (1 hora) que abre a
+ * tela de criar senha nova.
+ *
+ * A resposta e SEMPRE a mesma - 204 - exista a conta ou nao, esteja o freio
+ * por conta estourado ou nao, e o resto do trabalho roda DEPOIS de responder:
+ * assim nem a mensagem nem o tempo entregam quem tem conta aqui (a mesma
+ * logica do login). O que muda a resposta e so o que nao depende da conta:
+ * e-mail com formato invalido (400), freio por IP (429) e servidor sem
+ * provedor de e-mail (503).
  */
-async function postRecuperacao(req, res) {
-  const u = await exigirLogin(req, res)
-  if (!u) return
-  const codigo = gerarCodigo()
-  await consultar('update usuarios set codigo_hash = $2 where id = $1', [u.id, await hashCodigo(codigo)])
-  responder(res, 200, { codigo })
+async function postSenhaEsqueci(req, res) {
+  if (esqueciPorIpDemais(req)) return erro(res, 429, 'Muitas tentativas. Espere uns minutos.')
+  const corpo = await lerCorpo(req, LIMITE_CORPO_CONTA)
+  const email = normalizarEmail(corpo.email)
+  if (!emailValido(email)) return erro(res, 400, 'E-mail inválido.')
+  if (!emailConfigurado()) {
+    console.error('[senha] pedido de redefinicao, mas o envio de e-mail nao esta configurado (veja .env.example)')
+    return erro(res, 503, 'O envio de e-mail não está disponível agora. Tente mais tarde.')
+  }
+  responder(res, 204)
+  try {
+    await mandarLinkDeRedefinicao(email)
+  } catch (e) {
+    // so no log: a resposta ja saiu, e dizer "falhou" entregaria que a conta existe
+    console.error('[senha] nao consegui mandar o link de redefinicao:', e.message)
+  }
+}
+
+/** O trabalho do "esqueci a senha" depois que a resposta saiu. Exportado pros testes. */
+export async function mandarLinkDeRedefinicao(email) {
+  // conta o e-mail ALVO existindo ou nao: ninguem enche a caixa de outra pessoa
+  if (esqueciPorContaDemais(email)) return
+  const usuario = await acharPorEmail(email)
+  if (!usuario) return
+  const token = await criarRedefinicao(usuario.id)
+  const modelo = emailRedefinirSenha({
+    email: usuario.email, link: linkDeRedefinicao(token),
+    validadeMin: VALIDADE_REDEFINICAO_MIN, urlBase: urlPublica(),
+  })
+  await enviarEmail({ para: usuario.email, ...modelo })
 }
 
 /**
- * Troca a senha usando o codigo de recuperacao. E a unica porta sem servidor de
- * e-mail, entao ela e o alvo obvio de quem quiser invadir conta - por isso o
- * freio por IP vale aqui tambem.
- *
- * Erro generico de proposito: dizer "esse e-mail nao existe" ou "o codigo esta
- * errado" entregaria quem tem conta aqui e ajudaria a garimpar codigo.
+ * A tela de redefinir confere o link ANTES de a pessoa digitar a senha: link
+ * vencido ou ja usado avisa na hora, em vez de depois do esforco. Nao gasta o
+ * link. O token tem 256 bits - nao ha o que adivinhar -, mas o freio por IP vale.
  */
-async function postSenha(req, res) {
+async function postSenhaLink(req, res) {
   if (freadoPorIp(req)) return erro(res, 429, 'Muitas tentativas. Espere uns minutos.')
-
   const corpo = await lerCorpo(req, LIMITE_CORPO_CONTA)
-  const email = normalizarEmail(corpo.email)
-  const senha = String(corpo.senha ?? '')
-  /**
-   * Corta ANTES de qualquer hash, sem virar mensagem de erro nova: `codigo` e
-   * um segredo sendo ADIVINHADO (como a senha no login), nao uma senha nova
-   * sendo validada - o excesso so vira mais um jeito de errar, do mesmo jeito
-   * que qualquer outro codigo incorreto (ver o comentario acima da funcao).
-   */
-  const codigo = String(corpo.codigo ?? '').slice(0, CODIGO_MAXIMO)
+  const usuario = await usuarioDaRedefinicao(String(corpo.token ?? '').slice(0, 64))
+  if (!usuario) return erro(res, 410, MSG_LINK_INVALIDO)
+  responder(res, 200, { email: mascararEmail(usuario.email) })
+}
 
-  // pelo e-mail ALVO, nao pelo IP de quem pede - pega quem distribui as
-  // tentativas entre varios IPs (ou forja o cabecalho) contra a mesma conta
-  if (freadoPorConta(email)) return erro(res, 429, 'Muitas tentativas. Espere uns minutos.')
+/**
+ * Cria a senha nova com o link do e-mail. Gasta o link, derruba todas as
+ * sessoes da conta e ja deixa este aparelho logado: abrir o link no e-mail
+ * prova que a pessoa e dona da caixa.
+ */
+async function postSenhaRedefinir(req, res) {
+  if (freadoPorIp(req)) return erro(res, 429, 'Muitas tentativas. Espere uns minutos.')
+  const corpo = await lerCorpo(req, LIMITE_CORPO_CONTA)
+  const token = String(corpo.token ?? '').slice(0, 64)
+  const senha = String(corpo.senha ?? '')
 
   if (senha.length < SENHA_MINIMA) {
     return erro(res, 400, `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`)
@@ -405,22 +445,30 @@ async function postSenha(req, res) {
   if (senha.length > SENHA_MAXIMA) {
     return erro(res, 400, `A senha pode ter no máximo ${SENHA_MAXIMA} caracteres.`)
   }
-
-  const ruim = problemaNaSenha(senha, email)
+  // confere o link antes (barato) pra senha fraca nao gastar o link, e porque
+  // a regra "nao pode ser o e-mail" precisa saber de quem e a conta
+  const dono = FORMATO_TOKEN.test(token) ? await usuarioDaRedefinicao(token) : null
+  if (!dono) return erro(res, 410, MSG_LINK_INVALIDO)
+  const ruim = problemaNaSenha(senha, dono.email)
   if (ruim) return erro(res, 400, ruim)
 
-  const usuario = await acharPorEmail(email)
-  const ok = usuario?.codigo_hash
-    ? await conferirCodigo(codigo, usuario.codigo_hash)
-    : (await hashSenha(codigo), false)
-  if (!ok) return erro(res, 401, 'E-mail ou código de recuperação incorretos.')
+  const usuario = await redefinirComToken(token, senha)
+  if (!usuario) return erro(res, 410, MSG_LINK_INVALIDO)
 
-  const novoCodigo = await trocarSenha(usuario.id, senha)
-  // entra ja logado: a pessoa acabou de provar que e dona da conta
-  const { token, expira } = await criarSessao(usuario.id)
-  desfrear(req, email)
-  responder(res, 200, { email: usuario.email, codigo: novoCodigo },
-    { 'Set-Cookie': cookieSessao(req, token, expira) })
+  const { token: sessao, expira } = await criarSessao(usuario.id)
+  desfrear(req, usuario.email)
+  avisarSenhaAlterada(usuario.email)
+  responder(res, 200, { email: usuario.email }, { 'Set-Cookie': cookieSessao(req, sessao, expira) })
+}
+
+/** Aviso "sua senha foi alterada". Sem esperar: se o e-mail falhar, a troca ja valeu. */
+function avisarSenhaAlterada(email) {
+  if (!emailConfigurado()) return
+  const quando = new Date().toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }) + ' (horário de Brasília)'
+  enviarEmail({ para: email, ...emailSenhaAlterada({ email, quando, urlBase: urlPublica() }) })
+    .catch(e => console.error('[senha] nao consegui mandar o aviso de senha alterada:', e.message))
 }
 
 /**
@@ -429,8 +477,8 @@ async function postSenha(req, res) {
  * pra fora da propria conta. A atual esta sendo adivinhada aqui, entao passa
  * pelo mesmo freio por conta do login.
  *
- * Fecha as outras sessoes (nao a deste aparelho) e mantem o codigo de
- * recuperacao: a pessoa nao esqueceu nada, so quis uma senha nova.
+ * Fecha as outras sessoes (nao a deste aparelho) e manda o aviso de senha
+ * alterada por e-mail.
  */
 async function putSenha(req, res) {
   const u = await exigirLogin(req, res)
@@ -460,6 +508,7 @@ async function putSenha(req, res) {
 
   await mudarSenha(u.id, nova, lerCookie(req, COOKIE))
   desfrear(req, u.email)
+  avisarSenhaAlterada(u.email)
   responder(res, 204)
 }
 
@@ -482,7 +531,7 @@ async function postSessao(req, res) {
    */
   const senha = String(corpo.senha ?? '').slice(0, SENHA_MAXIMA)
 
-  // pelo e-mail ALVO, nao pelo IP de quem pede - mesmo motivo do postSenha
+  // pelo e-mail ALVO, nao pelo IP de quem pede - mesmo motivo do postSenhaRedefinir
   if (freadoPorConta(email)) return erro(res, 429, 'Muitas tentativas. Espere uns minutos.')
 
   const usuario = await acharPorEmail(email)
@@ -995,8 +1044,9 @@ const ROTAS = {
   'POST /api/sessao': postSessao,
   'DELETE /api/sessao': deleteSessao,
   'GET /api/eu': getEu,
-  'POST /api/recuperacao': postRecuperacao,
-  'POST /api/senha': postSenha,
+  'POST /api/senha/esqueci': postSenhaEsqueci,
+  'POST /api/senha/link': postSenhaLink,
+  'POST /api/senha/redefinir': postSenhaRedefinir,
   'PUT /api/senha': putSenha,
   'DELETE /api/sessoes/outras': deleteSessoesOutras,
   'GET /api/dados': getDados,

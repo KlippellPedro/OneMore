@@ -1,61 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  gerarCodigo, normalizarCodigo, hashCodigo, conferirCodigo,
-  hashSenha, conferirSenha, normalizarEmail, emailValido,
+  hashSenha, conferirSenha, normalizarEmail, emailValido, FORMATO_TOKEN, VALIDADE_REDEFINICAO_MIN,
 } from './auth.js'
-
-test('o codigo sai no formato legivel de tres blocos', () => {
-  const c = gerarCodigo()
-  assert.match(c, /^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/)
-})
-
-test('o codigo nao usa caracteres que se confundem no papel', () => {
-  const juntos = Array.from({ length: 400 }, gerarCodigo).join('')
-  for (const ruim of ['0', 'O', '1', 'I', 'L']) {
-    assert.ok(!juntos.includes(ruim), `codigo nao pode conter "${ruim}"`)
-  }
-})
-
-test('dois codigos nunca saem iguais', () => {
-  const s = new Set(Array.from({ length: 500 }, gerarCodigo))
-  assert.equal(s.size, 500)
-})
-
-test('normalizar aceita minuscula, sem hifen e com espaco', () => {
-  const c = 'ABCD-2345-EFGH'
-  for (const variante of ['abcd-2345-efgh', 'ABCD2345EFGH', ' abcd 2345 efgh ', 'AbCd-2345-EfGh']) {
-    assert.equal(normalizarCodigo(variante), normalizarCodigo(c), variante)
-  }
-})
-
-test('o codigo confere depois de virar hash, em qualquer caixa', async () => {
-  const c = gerarCodigo()
-  const h = await hashCodigo(c)
-  assert.ok(await conferirCodigo(c, h), 'o proprio codigo tem que conferir')
-  assert.ok(await conferirCodigo(c.toLowerCase(), h), 'minuscula tem que conferir')
-  assert.ok(await conferirCodigo(c.replace(/-/g, ''), h), 'sem hifen tem que conferir')
-})
-
-test('codigo errado nao confere', async () => {
-  const h = await hashCodigo(gerarCodigo())
-  assert.ok(!await conferirCodigo(gerarCodigo(), h))
-  assert.ok(!await conferirCodigo('', h))
-  assert.ok(!await conferirCodigo('AAAA-AAAA-AAAA', h))
-})
-
-test('o hash guardado nao contem o codigo em texto puro', async () => {
-  const c = gerarCodigo()
-  const h = await hashCodigo(c)
-  assert.ok(!h.includes(normalizarCodigo(c)))
-  assert.ok(h.startsWith('scrypt$'))
-})
-
-test('conferir contra hash invalido devolve false em vez de estourar', async () => {
-  for (const lixo of [null, undefined, '', 'nao-e-hash', 'scrypt$so$isso']) {
-    assert.equal(await conferirCodigo('ABCD-2345-EFGH', lixo), false, String(lixo))
-  }
-})
+import { mascararEmail } from './email.js'
 
 test('senha continua funcionando como antes', async () => {
   const h = await hashSenha('senhaforte123')
@@ -122,4 +70,29 @@ test('problemaNaSenha: recusa senha comum, repetida e igual ao e-mail', () => {
   assert.ok(problemaNaSenha('pedro@teste.com', 'pedro@teste.com'))
   assert.ok(problemaNaSenha('pedroklippel', 'pedroklippel@teste.com'))
   assert.equal(problemaNaSenha('cavalo-bateria-grampo', 'pedro@teste.com'), null)
+})
+
+/* ---------- redefinir a senha por link ---------- */
+
+test('o formato do token barra lixo antes de chegar ao banco', () => {
+  const bom = 'A'.repeat(43)
+  assert.ok(FORMATO_TOKEN.test(bom))
+  assert.ok(FORMATO_TOKEN.test('abc_DEF-123'.padEnd(43, 'x')))
+  for (const ruim of ['', 'curto', 'A'.repeat(42), 'A'.repeat(44), `${'A'.repeat(42)}!`, `${'A'.repeat(42)}=`,
+    `${'A'.repeat(42)} `, `'; drop table usuarios;--${'A'.repeat(30)}`]) {
+    assert.ok(!FORMATO_TOKEN.test(ruim), `deveria recusar: ${JSON.stringify(ruim)}`)
+  }
+})
+
+test('o link vale por pouco tempo (uma chave da conta largada na caixa de entrada)', () => {
+  assert.ok(VALIDADE_REDEFINICAO_MIN >= 15 && VALIDADE_REDEFINICAO_MIN <= 120, String(VALIDADE_REDEFINICAO_MIN))
+})
+
+test('mascararEmail: mostra a primeira letra e o dominio, e nunca o e-mail inteiro', () => {
+  assert.equal(mascararEmail('pedro@gmail.com'), 'p****@gmail.com')
+  assert.equal(mascararEmail('  PEDRO@Gmail.com '), 'p****@gmail.com')
+  assert.equal(mascararEmail('a@x.com'), 'a**@x.com')
+  assert.equal(mascararEmail('nome.muito.comprido@empresa.com.br'), 'n******@empresa.com.br')
+  assert.equal(mascararEmail('semarroba'), '')
+  assert.equal(mascararEmail(undefined), '')
 })

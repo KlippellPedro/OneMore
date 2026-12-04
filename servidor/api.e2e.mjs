@@ -10,6 +10,12 @@
  *   DATABASE_URL=postgres://postgres:teste@127.0.0.1:55432/onemore node servidor.js --porta=8099
  *   npm run test:api            (ou ONEMORE_API=http://127.0.0.1:8099/api npm run test:api)
  *
+ * O bloco "esqueci a senha" precisa ler os e-mails que o servidor mandou: suba o
+ * servidor com EMAIL_CAIXA=<pasta> (ele grava cada e-mail la, sem mandar pra
+ * ninguem) e rode o teste com ONEMORE_CAIXA=<a mesma pasta>. Pra testar o
+ * vencimento do link, passe tambem ONEMORE_DB=<a DATABASE_URL do banco
+ * descartavel>. Sem isso, o bloco inteiro e pulado e avisa.
+ *
  * NUNCA aponte isto pra producao: ele cria contas e as apaga. Por isso so
  * aceita localhost.
  */
@@ -49,7 +55,7 @@ console.log('# contas')
 const A = await conta('a'), Bc = await conta('b'), C = await conta('c')
 checar(A.r.s === 201 && A.cookie.startsWith('onemore_sessao='), 'cria conta A com cookie')
 checar(/HttpOnly/.test(A.r.h.get('set-cookie')) && /SameSite=Lax/.test(A.r.h.get('set-cookie')), 'cookie HttpOnly + SameSite')
-checar(typeof A.r.j?.codigo === 'string', 'codigo de recuperacao devolvido 1x')
+checar(A.r.j?.codigo === undefined, 'o cadastro nao devolve mais codigo de recuperacao (a senha se redefine por e-mail)')
 const dup = await req('POST', '/conta', { email: A.email.replace('@', '+x@'), senha: 'Outra-senha-123' })
 checar(dup.s === 409, 'mesma caixa com +tag nao cria 2a conta', dup.s)
 const fraca = await req('POST', '/conta', { email: `f-${sufixo}@teste.dev`, senha: '12345678' })
@@ -104,6 +110,160 @@ console.log('# trocar senha e sair dos outros aparelhos')
   checar((await req('GET', '/eu', undefined, A.cookie)).s === 200, 'sessao de OUTRA conta nao e tocada')
   const vazio = await req('DELETE', '/sessoes/outras', undefined, D3)
   checar(vazio.s === 200 && vazio.j?.encerradas === 0, 'sem outras sessoes, encerra 0')
+}
+
+console.log('# esqueci a senha (link por e-mail)')
+{
+  const CAIXA = process.env.ONEMORE_CAIXA
+  const DBURL = process.env.ONEMORE_DB
+  checar((await req('POST', '/recuperacao', {}, A.cookie)).s === 404, 'a rota do codigo de recuperacao nao existe mais')
+  checar((await req('POST', '/senha', { email: A.email, codigo: 'ABCD-2345-EFGH', senha: 'Nova-senha-123' })).s === 404, 'a troca de senha por codigo nao existe mais')
+  if (!CAIXA) {
+    console.log('  pulado: suba o servidor com EMAIL_CAIXA=<pasta> e rode com ONEMORE_CAIXA=<a mesma pasta>')
+  } else {
+    const { readdir, readFile } = await import('node:fs/promises')
+    const { join } = await import('node:path')
+    const esperar = ms => new Promise(ok => setTimeout(ok, ms))
+    /** Os e-mails que chegaram pra este endereco, do mais antigo pro mais novo. */
+    async function caixaDe(email) {
+      const achados = []
+      for (const nome of (await readdir(CAIXA).catch(() => [])).sort()) {
+        const j = JSON.parse(await readFile(join(CAIXA, nome), 'utf8').catch(() => 'null'))
+        if (j && j.para === email) achados.push(j)
+      }
+      return achados
+    }
+    /** O servidor responde antes de mandar: espera o e-mail aparecer (ate ~4 s). */
+    async function esperarEmail(email, quantos) {
+      for (let i = 0; i < 40; i++) {
+        const l = await caixaDe(email)
+        if (l.length >= quantos) return l
+        await esperar(100)
+      }
+      return caixaDe(email)
+    }
+    const tokenDe = m => decodeURIComponent(m.texto.match(/token=([A-Za-z0-9_%-]+)/)[1])
+
+    const E = await conta('rs1')
+    const antes = (await caixaDe(E.email)).length
+    checar(antes === 0, 'caixa de teste comeca vazia pra essa conta', antes)
+
+    // --- pedido
+    const esq = await req('POST', '/senha/esqueci', { email: E.email })
+    checar(esq.s === 204, 'pedir o link responde 204', `${esq.s} ${esq.t}`)
+    const [m1] = await esperarEmail(E.email, 1)
+    checar(!!m1, 'o e-mail com o link chegou')
+    checar(m1?.assunto === 'Redefina sua senha do OneMore', 'assunto do e-mail', m1?.assunto)
+    checar(/^https?:\/\/[^/]+\/#\/redefinir-senha\?token=[A-Za-z0-9_-]{43}$/m.test(m1?.texto ?? ''), 'o texto puro traz o link com o token no #')
+    checar(m1 && m1.html.includes('Criar nova senha') && m1.html.includes(E.email), 'o HTML traz o botao e o e-mail da conta')
+    const t1 = m1 ? tokenDe(m1) : ''
+
+    // --- a resposta nao entrega quem tem conta
+    const fantasma = `fantasma-${sufixo}@teste.dev`
+    const esqFant = await req('POST', '/senha/esqueci', { email: fantasma })
+    checar(esqFant.s === 204 && esqFant.t === esq.t, 'e-mail sem conta recebe a MESMA resposta (nao revela quem tem conta)', `${esqFant.s}`)
+    await esperar(800)
+    checar((await caixaDe(fantasma)).length === 0, 'e-mail sem conta nao recebe nada')
+    checar((await req('POST', '/senha/esqueci', { email: 'isso-nao-e-email' })).s === 400, 'e-mail com formato invalido = 400')
+    checar((await req('POST', '/senha/esqueci', {})).s === 400, 'sem e-mail = 400')
+    checar((await req('POST', '/senha/esqueci', { email: E.email.replace('@', '+tag@').toUpperCase() })).s === 204, 'maiuscula e +tag caem na mesma conta (204)')
+    const [, m2] = await esperarEmail(E.email, 2)
+    checar(!!m2, 'a variacao com +tag tambem gerou o e-mail (e foi pro endereco cadastrado)')
+    const t2 = m2 ? tokenDe(m2) : ''
+    checar(t1 && t2 && t1 !== t2, 'cada pedido gera um token diferente')
+
+    // --- so um link vale por vez
+    const l1 = await req('POST', '/senha/link', { token: t1 })
+    checar(l1.s === 410, 'o link antigo morreu quando pediram outro', l1.s)
+    const l2 = await req('POST', '/senha/link', { token: t2 })
+    checar(l2.s === 200 && l2.j?.email === `${E.email[0]}******@teste.dev` && !String(l2.t).includes(E.email), 'o link novo vale e mostra o e-mail so mascarado', l2.t)
+    for (const lixo of ['', 'curto', 'A'.repeat(43), 'x'.repeat(3000), "'; drop table usuarios; --" + 'A'.repeat(20)]) {
+      const r = await req('POST', '/senha/link', { token: lixo }).catch(() => ({ s: 'cortada' }))
+      checar(r.s === 410 || r.s === 413, `token lixo (${String(lixo).slice(0, 12)}...) nao vale`, r.s)
+    }
+    checar((await req('POST', '/senha/link', { token: t2 })).s === 200, 'conferir o link nao gasta o link')
+
+    // --- redefinir
+    const SENHA_NOVA = 'Cavalo-bateria-grampo-9'
+    const sessaoAntiga = E.cookie
+    checar((await req('POST', '/senha/redefinir', { token: t2, senha: 'curta' })).s === 400, 'senha curta = 400')
+    checar((await req('POST', '/senha/redefinir', { token: t2, senha: '12345678' })).s === 400, 'senha comum = 400')
+    checar((await req('POST', '/senha/redefinir', { token: t2, senha: E.email })).s === 400, 'senha igual ao e-mail = 400')
+    checar((await req('POST', '/senha/redefinir', { token: t2, senha: 'x'.repeat(200) })).s === 400, 'senha longa demais = 400')
+    checar((await req('POST', '/senha/link', { token: t2 })).s === 200, 'senha recusada NAO gasta o link')
+    checar((await req('POST', '/senha/redefinir', { token: 'B'.repeat(43), senha: SENHA_NOVA })).s === 410, 'token que nunca existiu = 410')
+    checar((await req('POST', '/senha/redefinir', { senha: SENHA_NOVA })).s === 410, 'sem token = 410')
+    checar((await req('GET', '/eu', undefined, sessaoAntiga)).s === 200, 'nenhuma tentativa barrada derrubou a sessao')
+
+    const ok = await req('POST', '/senha/redefinir', { token: t2, senha: SENHA_NOVA })
+    checar(ok.s === 200 && ok.j?.email === E.email, 'redefine com o link certo', `${ok.s} ${ok.t}`)
+    const sessaoNova = ck(ok)
+    checar(sessaoNova.startsWith('onemore_sessao=') && /HttpOnly/.test(ok.h.get('set-cookie')), 'e ja entra (cookie HttpOnly)')
+    checar((await req('GET', '/eu', undefined, sessaoNova)).s === 200, 'a sessao nova funciona')
+    checar((await req('GET', '/eu', undefined, sessaoAntiga)).s === 204, 'as sessoes de antes caem')
+    checar((await req('POST', '/sessao', { email: E.email, senha: 'Senha-forte-rs1' })).s === 401, 'a senha antiga nao entra mais')
+    checar((await req('POST', '/sessao', { email: E.email, senha: SENHA_NOVA })).s === 200, 'a senha nova entra')
+    checar((await req('POST', '/senha/redefinir', { token: t2, senha: 'Outra-senha-forte-7' })).s === 410, 'o link nao funciona duas vezes')
+    checar((await req('POST', '/senha/link', { token: t2 })).s === 410, 'e a conferencia tambem diz que ja foi usado')
+
+    // --- aviso de senha alterada
+    const todos = await esperarEmail(E.email, 3)
+    checar(todos.some(m => m.assunto === 'Sua senha do OneMore foi alterada'), 'chegou o aviso "sua senha foi alterada"')
+    checar(!todos.some(m => (m.texto + m.html).includes(SENHA_NOVA)), 'nenhum e-mail leva a senha')
+
+    // --- trocar a senha logado tambem anula link pendente e avisa
+    await req('POST', '/senha/esqueci', { email: E.email })
+    const m4 = (await esperarEmail(E.email, 4))[3]
+    const t4 = m4 ? tokenDe(m4) : ''
+    checar((await req('POST', '/senha/link', { token: t4 })).s === 200, 'novo link valido antes de trocar a senha dentro do app')
+    const troca = await req('PUT', '/senha', { atual: SENHA_NOVA, nova: 'Outra-senha-forte-7' }, sessaoNova)
+    checar(troca.s === 204, 'troca a senha dentro do app', troca.s)
+    checar((await req('POST', '/senha/link', { token: t4 })).s === 410, 'trocar a senha dentro do app anula o link que estava no e-mail')
+    const apos = await esperarEmail(E.email, 5)
+    checar(apos.filter(m => m.assunto === 'Sua senha do OneMore foi alterada').length === 2, 'trocar dentro do app tambem manda o aviso')
+
+    // --- freio por e-mail alvo: 3 por hora, sem mudar a resposta
+    const F = await conta('rs2')
+    for (let i = 0; i < 3; i++) await req('POST', '/senha/esqueci', { email: F.email })
+    const quarto = await req('POST', '/senha/esqueci', { email: F.email })
+    checar(quarto.s === 204, 'o 4o pedido na hora ainda responde 204 (o freio nao muda a resposta)')
+    await esperar(1500)
+    checar((await caixaDe(F.email)).length === 3, 'mas so 3 e-mails saem por hora pra um mesmo endereco', (await caixaDe(F.email)).length)
+
+    // --- freio por IP
+    let freouIp = false
+    for (let i = 0; i < 12 && !freouIp; i++) {
+      const r = await req('POST', '/senha/esqueci', { email: `ip-${i}-${sufixo}@teste.dev` }, undefined, { 'x-forwarded-for': '10.88.0.1' })
+      if (r.s === 429) freouIp = true
+    }
+    checar(freouIp, 'muitos pedidos do mesmo IP levam 429')
+
+    // --- vencimento (precisa do banco descartavel)
+    if (!DBURL) {
+      console.log('  pulado o teste de vencimento: passe ONEMORE_DB=<DATABASE_URL do banco descartavel>')
+    } else if (!/@(127\.0\.0\.1|localhost|\[::1\])[:/]/.test(DBURL)) {
+      console.log('  Recusado: ONEMORE_DB nao e local.')
+      falhas++
+    } else {
+      const pg = (await import('pg')).default
+      const c = new pg.Client({ connectionString: DBURL })
+      await c.connect()
+      try {
+        const G = await conta('rs3')
+        await req('POST', '/senha/esqueci', { email: G.email })
+        const [mg] = await esperarEmail(G.email, 1)
+        const tg = tokenDe(mg)
+        checar((await req('POST', '/senha/link', { token: tg })).s === 200, 'link recem-pedido vale')
+        const { rowCount } = await c.query("update redefinicoes_senha set expira_em = now() - interval '1 minute' where usuario_id = (select id from usuarios where email = $1)", [G.email])
+        checar(rowCount === 1, 'forcei o vencimento do link')
+        checar((await req('POST', '/senha/link', { token: tg })).s === 410, 'link vencido nao vale')
+        checar((await req('POST', '/senha/redefinir', { token: tg, senha: 'Cavalo-bateria-grampo-9' })).s === 410, 'link vencido nao redefine')
+        checar((await req('POST', '/sessao', { email: G.email, senha: 'Senha-forte-rs3' })).s === 200, 'a senha antiga continua valendo')
+        const guardado = await c.query('select token_hash from redefinicoes_senha where usuario_id = (select id from usuarios where email = $1)', [G.email])
+        checar(guardado.rows.every(r => r.token_hash !== tg && !r.token_hash.includes(tg)), 'o banco guarda so o hash do token, nunca o token')
+      } finally { await c.end() }
+    }
+  }
 }
 
 console.log('# CSRF')
@@ -328,7 +488,8 @@ console.log('# conversas')
   checar(tr.s === 201 && !('peso' in tr.j.mensagem.ref), 'treino compartilhado so leva os campos do cartao')
 
   // repetir com o mesmo id nao duplica; o id de outra conta nao se pega
-  const ID = '7c1f0c9e-3b6a-4d55-9a49-0a1b2c3d4e5f'
+  // aleatorio por execucao: a mensagem fica no banco, e o id e unico no servidor todo
+  const ID = crypto.randomUUID()
   const i1 = await enviar(A, idB2, { id: ID, tipo: 'texto', texto: 'com id' })
   const i2 = await enviar(A, idB2, { id: ID, tipo: 'texto', texto: 'com id' })
   checar(i1.s === 201 && i2.s === 200 && i1.j.mensagem.seq === i2.j.mensagem.seq, 'tentar de novo com o mesmo id nao duplica')

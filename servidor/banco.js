@@ -62,12 +62,23 @@ create table if not exists usuarios (
   criado_em   timestamptz not null default now()
 );
 
--- codigo de recuperacao: e o que permite trocar a senha sem servidor de e-mail.
--- Guardado com o mesmo scrypt da senha, nunca em texto puro. E "add column if
--- not exists" porque contas criadas antes desta versao existem e ficam com NULL
--- ate gerarem um codigo pelo Perfil.
+-- codigo_hash: LEGADO. Era o codigo de recuperacao do tempo em que o app nao
+-- mandava e-mail. Nada mais le nem grava esta coluna (a senha agora se
+-- redefine por link, ver redefinicoes_senha). Fica porque apagar coluna nao
+-- se desfaz, e nao custa nada.
 -- (sem crase neste arquivo: isto esta dentro de um template literal)
 alter table usuarios add column if not exists codigo_hash text;
+
+-- link de "esqueci a senha": so o SHA-256 do token vai pra ca, igual a sessao.
+-- Uma conta tem no maximo um link valendo (pedir outro apaga o anterior).
+create table if not exists redefinicoes_senha (
+  token_hash  text primary key,
+  usuario_id  uuid not null references usuarios(id) on delete cascade,
+  criado_em   timestamptz not null default now(),
+  expira_em   timestamptz not null
+);
+create index if not exists redefinicoes_usuario on redefinicoes_senha (usuario_id);
+create index if not exists redefinicoes_expira on redefinicoes_senha (expira_em);
 
 create table if not exists sessoes (
   token_hash  text primary key,

@@ -39,6 +39,18 @@ export function emailCanonico(email) {
 }
 
 /**
+ * "pedro@gmail.com" -> "p*****@gmail.com". A tela de redefinir a senha mostra
+ * pra qual conta o link vale, sem escrever o e-mail inteiro na tela.
+ */
+export function mascararEmail(email) {
+  const e = normalizarEmail(email)
+  const arroba = e.lastIndexOf('@')
+  if (arroba < 1) return ''
+  const local = e.slice(0, arroba)
+  return `${local[0]}${'*'.repeat(Math.min(Math.max(local.length - 1, 2), 6))}${e.slice(arroba)}`
+}
+
+/**
  * Formato razoavel, sem tentar ser o RFC inteiro (ninguem consegue): uma
  * arroba, sem espaco nem caractere de controle, dominio com ponto e sem pontos
  * seguidos. Quem decide se o endereco existe e o provedor, nao uma regex.

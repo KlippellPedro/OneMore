@@ -257,13 +257,31 @@ sessão é um token aleatório de 256 bits gravado no banco **só como SHA-256**
 viaja num cookie `HttpOnly` — fora do alcance de qualquer script da página. Cada
 conta só enxerga a própria linha da tabela `dados`.
 
-> A recuperação de senha **não** passa por e-mail (isso exigiria um servidor de SMTP).
-> Ao criar a conta você recebe um **código de recuperação**, que aparece uma vez só —
-> no servidor fica apenas o hash dele. Guarde. Com o código, o *Esqueci a senha* da
-> tela de entrada troca a senha e já entra logado; estando logado, *Gerar novo código
-> de recuperação* emite outro e o anterior para de valer. Sem a senha e sem o código a
-> conta é irrecuperável, então **Perfil → Baixar backup** continua sendo a rede de
-> segurança.
+### Esqueci a senha (link por e-mail)
+
+Como nos apps de verdade: em *Esqueci a senha* a pessoa digita o e-mail, recebe uma
+mensagem do OneMore com um botão, e o botão abre o site direto na tela de **criar nova
+senha** (`#/redefinir-senha?token=…`). Salvou, já está logada.
+
+- O link vale **1 hora** e funciona **uma vez**; pedir outro invalida o anterior.
+- No banco fica só o **SHA-256** do token (tabela `redefinicoes_senha`), como a sessão.
+- A resposta é a mesma exista a conta ou não (ninguém descobre quem tem conta), e há
+  freios por IP e por e-mail.
+- Trocar a senha encerra as outras sessões e manda um aviso "sua senha foi alterada".
+- O endereço do botão vem **só** de `URL_PUBLICA` (nunca do cabeçalho da requisição).
+
+**Pra enviar e-mail precisa de um provedor** (o login com Google *não* envia e-mail — são
+credenciais diferentes). Configure UM, nas Variáveis da Discloud (e no `.env` local):
+
+| Provedor | Variáveis |
+|---|---|
+| **Resend** (recomendado) | `RESEND_API_KEY`, `EMAIL_REMETENTE` (ex.: `OneMore <nao-responda@seudominio.com>`) |
+| **SMTP** (Gmail com senha de app, Brevo, Zoho…) | `SMTP_HOST`, `SMTP_PORTA` (465 ou 587), `SMTP_USUARIO`, `SMTP_SENHA`, `EMAIL_REMETENTE` |
+
+E sempre `URL_PUBLICA=https://seu-dominio`. Sem provedor o app funciona normal; só o
+*Esqueci a senha* responde "serviço indisponível". Os modelos dos e-mails (claro/escuro,
+texto puro junto) estão em `servidor/modelos-email.js`. Em desenvolvimento,
+`EMAIL_CAIXA=<pasta>` grava as mensagens em arquivos em vez de enviar.
 
 A sincronização **funde** os dois lados, registro por registro. Não existe mais
 *enviar* nem *baixar* — só **Sincronizar agora**. Cada linha é decidida pelo próprio

@@ -3,7 +3,7 @@ import { useConta, useEstadoSync } from '../state/conta'
 import { usePerfil } from '../state/hooks'
 import { useUI } from '../state/ui'
 import {
-  entrar, criarConta, sair, novoCodigoRecuperacao, excluirConta, trocarSenha, sairDosOutrosAparelhos,
+  entrar, criarConta, sair, excluirConta, trocarSenha, sairDosOutrosAparelhos, pedirLinkDeSenha,
   sincronizar, ultimaFalhaSync, donoDosDados, ErroOutraConta, type ResultadoSync,
 } from '../lib/sync'
 import { Cabecalho } from '../components/Cabecalho'
@@ -12,7 +12,6 @@ import { Icone } from '../components/Icone'
 import { Grupo, ListaItem } from '../components/ListaItem'
 import { Segmentado } from '../components/Segmentado'
 import { Esqueleto } from '../components/Esqueleto'
-import { CodigoRecuperacao } from '../components/CodigoRecuperacao'
 import { ContaDiferente } from '../components/ContaDiferente'
 import { NuvemSync, textoDoSync } from '../components/AcoesConta'
 import { Btn, Campo, Card, Confirmar, Input, Sheet } from '../components/ui'
@@ -20,8 +19,8 @@ import { Btn, Campo, Card, Confirmar, Input, Sheet } from '../components/ui'
 /**
  * Conta e seguranca. No lugar do passo a passo de antes ("1. entre, 2.
  * sincronize"): a sincronizacao e automatica, entao aqui ela e UMA linha de
- * estado. O resto e o que se faz com a conta - senha, codigo de recuperacao,
- * outros aparelhos, sair, excluir.
+ * estado. O resto e o que se faz com a conta - senha, outros aparelhos, sair,
+ * excluir. (Senha esquecida nao tem tela aqui: vai por e-mail, ver Entrada.)
  *
  * O aviso "estes dados sao de outra conta" (ContaDiferente) continua aqui, e
  * aparece antes de qualquer sincronizacao: sem ele a primeira rodada levaria
@@ -36,9 +35,7 @@ export default function Conta() {
   const [ocupado, setOcupado] = useState<string | null>(null)
   /** So pra a tela se redesenhar depois de algo que mexe em localStorage (o dono dos dados). */
   const [, redesenhar] = useState(0)
-  /** Codigo de recuperacao recem-gerado, esperando a pessoa confirmar que anotou. */
-  const [codigo, setCodigo] = useState<string | null>(null)
-  const [pergunta, setPergunta] = useState<null | 'sair' | 'outros' | 'codigo'>(null)
+  const [pergunta, setPergunta] = useState<null | 'sair' | 'outros'>(null)
   const [janela, setJanela] = useState<null | 'senha' | 'excluir'>(null)
 
   const logada = estado === 'logada' || (estado === 'offline' && !!email)
@@ -92,10 +89,8 @@ export default function Conta() {
           <div className="space-y-3"><Esqueleto className="h-20" /><Esqueleto className="h-32" /></div>
         ) : !logada ? (
           <SemConta
-            aoEntrar={async (u, nova) => {
+            aoEntrar={async u => {
               await atualizar()
-              // o codigo aparece uma vez so: mostra antes de qualquer outra coisa
-              if (nova) setCodigo(nova)
               if (donoDosDados() && donoDosDados() !== u) { redesenhar(n => n + 1); return }
               await sincronizarAgora(true)
             }}
@@ -114,13 +109,7 @@ export default function Conta() {
               </div>
             </Card>
 
-            {codigo && (
-              <div className="mb-5">
-                <CodigoRecuperacao codigo={codigo} email={email ?? undefined} onPronto={() => setCodigo(null)} />
-              </div>
-            )}
-
-            {conflito && !codigo && (
+            {conflito && (
               <div className="mb-5">
                 <ContaDiferente dono={conflito.dono} conta={conflito.conta}
                   onFeito={(r, escolha) => {
@@ -157,11 +146,6 @@ export default function Conta() {
               <ListaItem icone="cadeado" titulo={metodos.senha ? 'Trocar senha' : 'Criar senha'}
                 sub={metodos.senha ? 'Os outros aparelhos saem da conta' : 'Pra entrar também com e-mail e senha'}
                 onClick={() => setJanela('senha')} />
-              {metodos.senha && (
-                <ListaItem icone="escudo" titulo="Código de recuperação"
-                  sub="Gerar um novo anula o anterior"
-                  disabled={ocupado === 'codigo'} onClick={() => setPergunta('codigo')} />
-              )}
               <ListaItem icone="celular" titulo="Sair dos outros aparelhos"
                 sub="Você continua conectado aqui" onClick={() => setPergunta('outros')} />
             </Grupo>
@@ -202,20 +186,6 @@ export default function Conta() {
             toast('Não consegui', 'erro', (e as Error).message)
           }
         }} />
-
-      <Confirmar aberto={pergunta === 'codigo'} sim="Gerar novo" titulo="Gerar um novo código?"
-        texto="O código antigo para de valer na hora. O novo aparece uma única vez: guarde."
-        onNao={() => setPergunta(null)}
-        onSim={async () => {
-          try {
-            const r = await novoCodigoRecuperacao()
-            setPergunta(null)
-            if (r) setCodigo(r.codigo)
-          } catch (e) {
-            setPergunta(null)
-            toast('Não consegui gerar', 'erro', (e as Error).message)
-          }
-        }} />
     </div>
   )
 }
@@ -227,8 +197,7 @@ export default function Conta() {
  * o formulario. O botao do Google entra aqui na fase do login com Google.
  */
 function SemConta({ aoEntrar, offline }: {
-  /** `nova` e o codigo de recuperacao, quando a conta acabou de ser criada. */
-  aoEntrar: (email: string, nova?: string) => Promise<void>
+  aoEntrar: (email: string) => Promise<void>
   offline: boolean
 }) {
   const { toast } = useUI()
@@ -236,6 +205,22 @@ function SemConta({ aoEntrar, offline }: {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [ocupado, setOcupado] = useState(false)
+
+  /** Pede o link de nova senha pro e-mail digitado (a resposta e a mesma exista a conta ou nao). */
+  async function esqueci() {
+    const alvo = email.trim()
+    if (!alvo) return toast('Digite o e-mail da conta', 'info', 'É pra ele que enviamos o link.')
+    if (ocupado) return
+    setOcupado(true)
+    try {
+      await pedirLinkDeSenha(alvo)
+      toast('Confira seu e-mail', 'ok', `Se existe uma conta com ${alvo}, o link está a caminho`)
+    } catch (e) {
+      toast('Não consegui enviar', 'erro', (e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
 
   async function enviar() {
     if (!formulario || ocupado) return
@@ -245,7 +230,7 @@ function SemConta({ aoEntrar, offline }: {
         const u = await criarConta(email.trim(), senha)
         toast('Conta criada', 'ok')
         setSenha('')
-        await aoEntrar(u!.email, u!.codigo)
+        await aoEntrar(u!.email)
       } else {
         const u = await entrar(email.trim(), senha)
         toast('Conectado', 'ok')
@@ -307,15 +292,11 @@ function SemConta({ aoEntrar, offline }: {
             <Btn variant="primary" size="lg" type="submit" className="w-full" disabled={ocupado || !email || !senha}>
               {ocupado ? (formulario === 'criar' ? 'Criando...' : 'Entrando...') : (formulario === 'criar' ? 'Criar conta' : 'Entrar')}
             </Btn>
-            {formulario === 'criar' && (
-              <p className="texto-apoio text-muted mt-3">
-                Você recebe um código de recuperação. Guarde: é o único jeito de trocar a senha se esquecer, porque o app não envia e-mail.
-              </p>
-            )}
             {formulario === 'entrar' && (
-              <p className="texto-apoio text-muted mt-3">
-                Esqueceu a senha? Saia do app e use “Esqueci a senha” na tela de entrada.
-              </p>
+              <button type="button" onClick={esqueci} disabled={ocupado}
+                className="toque w-full texto-apoio font-semibold text-muted mt-3 py-1 active:text-accent">
+                Esqueci a senha
+              </button>
             )}
           </form>
         )}

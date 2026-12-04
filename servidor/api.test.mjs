@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import {
   ipDe, freadoPorIp, freadoPorConta, MAX_POR_IP, MAX_POR_CONTA,
-  lerCorpo, LIMITE_CORPO_CONTA, SENHA_MAXIMA, CODIGO_MAXIMO, tratarApi,
+  lerCorpo, LIMITE_CORPO_CONTA, SENHA_MAXIMA, tratarApi,
   escritasDemais, MAX_ESCRITAS_POR_MINUTO,
 } from './api.js'
 import { CABECALHOS_SEGURANCA } from './seguranca.js'
@@ -136,11 +136,11 @@ test('escritasDemais: o app normal passa, um script escrevendo sem parar e fread
   assert.equal(escritasDemais(`outra-${id}`, t0 + 500), false, 'cada conta tem o proprio balde')
 })
 
-test('LIMITE_CORPO_CONTA, SENHA_MAXIMA e CODIGO_MAXIMO estao coerentes entre si', () => {
+test('LIMITE_CORPO_CONTA e SENHA_MAXIMA estao coerentes entre si', () => {
   assert.ok(SENHA_MAXIMA >= 64, 'nao pode ser pequeno a ponto de barrar uma senha razoavel')
-  assert.ok(CODIGO_MAXIMO >= 14, 'o codigo de verdade tem 14 caracteres com hifen (ver gerarCodigo)')
+  // senha + token do link (43) + e-mail (254) + a moldura do JSON tem que caber com folga
   assert.ok(
-    SENHA_MAXIMA + CODIGO_MAXIMO < LIMITE_CORPO_CONTA,
+    SENHA_MAXIMA + 43 + 254 < LIMITE_CORPO_CONTA,
     'os campos maximos tem que caber com folga dentro do teto de corpo da rota',
   )
   assert.ok(LIMITE_CORPO_CONTA < 64 * 1024, 'e-mail + senha nao precisam nem perto do teto do backup')

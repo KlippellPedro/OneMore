@@ -4,7 +4,7 @@
  * modulo nativo pra quebrar em deploy.
  */
 import {
-  randomBytes, randomUUID, randomInt, scrypt, timingSafeEqual, createHash,
+  randomBytes, randomUUID, scrypt, timingSafeEqual, createHash,
 } from 'node:crypto'
 import { promisify } from 'node:util'
 import { consultar } from './banco.js'
@@ -107,13 +107,11 @@ export { normalizarEmail, emailCanonico, emailValido }
  */
 export async function criarUsuario(email, senha) {
   const id = randomUUID()
-  const codigo = gerarCodigo()
   await consultar(
-    'insert into usuarios (id, email, email_canonico, senha_hash, codigo_hash) values ($1, $2, $3, $4, $5)',
-    [id, email, emailCanonico(email), await hashSenha(senha), await hashCodigo(codigo)],
+    'insert into usuarios (id, email, email_canonico, senha_hash) values ($1, $2, $3, $4)',
+    [id, email, emailCanonico(email), await hashSenha(senha)],
   )
-  // o codigo volta UMA vez, aqui. Depois disso so existe o hash.
-  return { id, email, codigo }
+  return { id, email }
 }
 
 /**
@@ -124,7 +122,7 @@ export async function criarUsuario(email, senha) {
  */
 export async function acharPorEmail(email) {
   const { rows } = await consultar(
-    `select id, email, senha_hash, codigo_hash from usuarios
+    `select id, email, senha_hash from usuarios
       where email_canonico = $2
       order by (email = $1) desc, criado_em asc
       limit 1`,
@@ -158,49 +156,69 @@ export function problemaNaSenha(senha, email = '') {
 }
 
 /* ------------------------------------------------------------------ */
-/* CODIGO DE RECUPERACAO                                               */
+/* REDEFINIR A SENHA POR LINK                                          */
 /* ------------------------------------------------------------------ */
 
-/**
- * Alfabeto sem 0/O/1/I/L: o codigo vai ser copiado a mao de um papel, e
- * confundir zero com O e o jeito mais facil de alguem perder a propria conta.
- */
-const ALFABETO = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
-const TAMANHO = 12
+/** Quanto tempo o link do e-mail vale. Curto de proposito: e uma chave da conta largada numa caixa de entrada. */
+export const VALIDADE_REDEFINICAO_MIN = 60
+
+/** 32 bytes em base64url = 43 caracteres. O formato barra lixo antes de ir ao banco. */
+export const FORMATO_TOKEN = /^[A-Za-z0-9_-]{43}$/
 
 /**
- * Gera um codigo tipo ABCD-2345-EFGH. Sao 12 caracteres de 31 possibilidades,
- * ou ~59 bits - longe do alcance de quem tenta adivinhar, ainda mais com o
- * freio por IP na rota de recuperacao.
- *
- * randomInt e uniforme; usar randomBytes com modulo enviesaria as primeiras
- * letras do alfabeto.
+ * Gera o token do link. Como o da sessao, so o SHA-256 vai pro banco: quem ler a
+ * tabela nao consegue montar nenhum link. Cada conta tem NO MAXIMO um link
+ * valendo - pedir de novo anula o anterior (o e-mail velho nao serve mais).
  */
-export function gerarCodigo() {
-  let c = ''
-  for (let i = 0; i < TAMANHO; i++) c += ALFABETO[randomInt(ALFABETO.length)]
-  return `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}`
-}
-
-/** Aceita com ou sem hifen, em qualquer caixa - quem digita a mao erra nisso. */
-export const normalizarCodigo = c =>
-  String(c ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '')
-
-export const hashCodigo = codigo => hashSenha(normalizarCodigo(codigo))
-export const conferirCodigo = (codigo, guardado) =>
-  conferirSenha(normalizarCodigo(codigo), guardado)
-
-/** Troca a senha E o codigo, e derruba todas as sessoes abertas da conta. */
-export async function trocarSenha(usuarioId, novaSenha) {
-  const codigo = gerarCodigo()
+export async function criarRedefinicao(usuarioId) {
+  const token = randomBytes(32).toString('base64url')
+  const expira = new Date(Date.now() + VALIDADE_REDEFINICAO_MIN * 60 * 1000)
+  await consultar('delete from redefinicoes_senha where usuario_id = $1', [usuarioId])
   await consultar(
-    'update usuarios set senha_hash = $2, codigo_hash = $3 where id = $1',
-    [usuarioId, await hashSenha(novaSenha), await hashCodigo(codigo)],
+    'insert into redefinicoes_senha (token_hash, usuario_id, expira_em) values ($1, $2, $3)',
+    [hashToken(token), usuarioId, expira],
   )
-  // quem trocou a senha quer justamente expulsar quem estiver dentro
-  await consultar('delete from sessoes where usuario_id = $1', [usuarioId])
-  return codigo
+  return token
 }
+
+/** De quem e este link, se ainda vale (sem gastar o link). Serve pra tela dizer "venceu" antes de a pessoa digitar a senha. */
+export async function usuarioDaRedefinicao(token) {
+  if (typeof token !== 'string' || !FORMATO_TOKEN.test(token)) return null
+  const { rows } = await consultar(
+    `select u.id, u.email from redefinicoes_senha r join usuarios u on u.id = r.usuario_id
+      where r.token_hash = $1 and r.expira_em > now()`,
+    [hashToken(token)],
+  )
+  return rows[0] ?? null
+}
+
+/**
+ * Gasta o link e troca a senha NUMA instrucao so: ou os dois acontecem ou
+ * nenhum. Dois pedidos simultaneos com o mesmo link nao passam os dois - o
+ * delete devolve a linha pra um deles apenas. Depois derruba todas as sessoes
+ * (quem redefine quer expulsar quem estiver dentro) e qualquer outro link.
+ * Devolve { id, email } ou null se o link nao vale (errado, vencido, usado).
+ */
+export async function redefinirComToken(token, novaSenha) {
+  if (typeof token !== 'string' || !FORMATO_TOKEN.test(token)) return null
+  const hash = await hashSenha(novaSenha)
+  const { rows } = await consultar(
+    `with gasto as (
+       delete from redefinicoes_senha where token_hash = $1 and expira_em > now() returning usuario_id
+     )
+     update usuarios u set senha_hash = $2 from gasto where u.id = gasto.usuario_id
+     returning u.id, u.email`,
+    [hashToken(token), hash],
+  )
+  if (!rows.length) return null
+  await consultar('delete from sessoes where usuario_id = $1', [rows[0].id])
+  await consultar('delete from redefinicoes_senha where usuario_id = $1', [rows[0].id])
+  return rows[0]
+}
+
+/** Limpeza periodica: link vencido que ninguem usou. */
+export const apagarRedefinicoesVencidas = () =>
+  consultar('delete from redefinicoes_senha where expira_em < now()')
 
 /**
  * Fecha as sessoes da conta menos a de quem pediu (o aparelho em maos). Serve
@@ -218,11 +236,13 @@ export async function encerrarOutras(usuarioId, tokenAtual) {
 
 /**
  * Troca so a senha de quem esta logado e acabou de provar a atual. Diferente
- * de trocarSenha (recuperacao por codigo): o codigo de recuperacao continua
- * valendo - a pessoa nao esqueceu nada - e a sessao deste aparelho fica.
+ * de redefinirComToken (esqueci a senha): aqui a pessoa provou a atual e a
+ * sessao deste aparelho fica.
  */
 export async function mudarSenha(usuarioId, novaSenha, tokenAtual) {
   await consultar('update usuarios set senha_hash = $2 where id = $1', [usuarioId, await hashSenha(novaSenha)])
+  // um link de "esqueci a senha" que ficou na caixa de entrada nao pode valer depois disso
+  await consultar('delete from redefinicoes_senha where usuario_id = $1', [usuarioId])
   return encerrarOutras(usuarioId, tokenAtual)
 }
 

@@ -62,7 +62,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
         <Secao n={3} titulo="O que guardamos quando você cria uma conta">
           <ul className="list-disc pl-4 space-y-1.5">
             <li><b>E-mail.</b> Serve para identificar a conta. Cada e-mail só pode ter uma conta.</li>
-            <li><b>Senha e código de recuperação.</b> Guardamos apenas um <i>hash</i> (scrypt), nunca o texto. Nem nós conseguimos ver sua senha. Por isso, se você perder a senha e o código de recuperação, não há como recuperar a conta.</li>
+            <li><b>Senha.</b> Guardamos apenas um <i>hash</i> (scrypt), nunca o texto. Nem nós conseguimos ver sua senha. Se você esquecer, pedimos um link de redefinição para o seu e-mail: ele vale por 1 hora, funciona uma vez só, e do link guardamos apenas uma impressão digital (SHA-256), nunca o link em si.</li>
             <li>
               <b>Backup dos seus dados</b>, enviado pelo app ao sincronizar: nome, foto de perfil
               (se você escolher uma; fica reduzida a um quadradinho de 256 px), sexo, data de
@@ -139,6 +139,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
               exercícios que você mesmo criou e que elas usam.
             </li>
             <li><b>Discloud</b> hospeda o site e o banco de dados onde ficam sua conta e seu backup.</li>
+            <li><b>Serviço de envio de e-mail.</b> O seu e-mail passa pelo provedor que entrega as mensagens da conta: o link para redefinir a senha e o aviso de que a senha foi trocada. Não enviamos propaganda nem newsletter.</li>
             <li><b>Serviços de notificação do navegador</b> (Google, Apple, Mozilla ou Microsoft, conforme seu aparelho) entregam os lembretes. O conteúdo viaja criptografado com a chave do seu aparelho; eles veem que existe uma notificação, não o texto.</li>
             <li><b>YouTube (Google).</b> Ao abrir a ficha de um exercício com vídeo, o player do YouTube é carregado e o Google pode receber seu IP e dados do navegador, conforme a política deles. Isso só acontece nessa tela.</li>
           </ul>

@@ -10,6 +10,7 @@ import { iniciarPulso } from './lib/pulso'
 import { useTreinoAoVivo } from './state/aoVivo'
 import { atualizarEnvios } from './lib/avisos'
 import { sanearXP } from './lib/xp'
+import { lerLinkDeSenha, type LinkSenha } from './lib/linkSenha'
 import { Feedback } from './components/Feedback'
 import { AplicarTema } from './components/AplicarTema'
 import { Icone } from './components/Icone'
@@ -194,7 +195,26 @@ export default function App() {
   const [pronto, setPronto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [entrada, setEntrada] = useState<'vendo' | 'mostrar' | 'ok'>('vendo')
+  /**
+   * O link do e-mail de "esqueci a senha" (`#/redefinir-senha?token=...`) abre a
+   * tela de nova senha ANTES de tudo: passa na frente da porta de entrada e
+   * tambem de quem ja usa o app. Fica em estado (e nao so no endereco) porque o
+   * HashRouter nao conhece essa rota e a trocaria pelo inicio.
+   */
+  const [link, setLink] = useState<LinkSenha | null>(() => lerLinkDeSenha(location.hash))
   useEsconderComTeclado()
+
+  // app ja aberto e o link chegando (aba ou PWA reaproveitados): so muda o endereco
+  useEffect(() => {
+    // le o hash DO EVENTO, nao o atual: o roteador pode ja ter trocado o endereco
+    // desconhecido por "#/" quando este listener roda
+    const aoMudar = (e: HashChangeEvent) => {
+      const novo = lerLinkDeSenha(new URL(e.newURL).hash)
+      if (novo) setLink(novo)
+    }
+    window.addEventListener('hashchange', aoMudar)
+    return () => window.removeEventListener('hashchange', aoMudar)
+  }, [])
 
   useEffect(() => {
     rodarSeed()
@@ -227,6 +247,20 @@ export default function App() {
   function passouDaEntrada() {
     localStorage.setItem(CHAVE_ENTRADA, '1')
     setEntrada('ok')
+  }
+
+  /** Sai da tela do link: tira o token do endereco (nao fica no historico) e volta pro que estava. */
+  function sairDoLink() {
+    history.replaceState(null, '', location.pathname + location.search)
+    setLink(null)
+  }
+
+  /** Trocou a senha e ja esta dentro da conta: segue pro app, e o menu do avatar e o sino acompanham. */
+  function terminouOLink() {
+    passouDaEntrada()
+    sairDoLink()
+    useConta.getState().atualizar()
+    atualizarEnvios()
   }
 
   // quem e a conta deste aparelho (menu do avatar) e quantos envios esperam resposta (sino)
@@ -289,6 +323,16 @@ export default function App() {
     )
   }
 
+  // o link do e-mail nao espera o banco abrir nem a checagem da porta: e so servidor e tela
+  if (link) {
+    return (
+      <LimiteDeErro>
+        <Entrada key={`link-${link.token ?? ''}`} link={link} pronto={terminouOLink} aoDispensarLink={sairDoLink} />
+        <Feedback /><AplicarTema />
+      </LimiteDeErro>
+    )
+  }
+
   if (!pronto || entrada === 'vendo') {
     return (
       <div className="min-h-full flex items-center justify-center">
@@ -298,7 +342,7 @@ export default function App() {
   }
 
   if (entrada === 'mostrar') {
-    return <LimiteDeErro><Entrada pronto={passouDaEntrada} /><Feedback /><AplicarTema /></LimiteDeErro>
+    return <LimiteDeErro><Entrada key="entrada" pronto={passouDaEntrada} /><Feedback /><AplicarTema /></LimiteDeErro>
   }
 
   return (

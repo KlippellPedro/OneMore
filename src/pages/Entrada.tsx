@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { entrar, criarConta, redefinirSenha, sair, donoDosDados, ErroApi } from '../lib/sync'
-import { CodigoRecuperacao } from '../components/CodigoRecuperacao'
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  entrar, criarConta, pedirLinkDeSenha, conferirLinkDeSenha, redefinirComLink, sair, donoDosDados, ErroApi,
+} from '../lib/sync'
+import type { LinkSenha } from '../lib/linkSenha'
 import { ContaDiferente } from '../components/ContaDiferente'
 import { Btn, Campo, Input, Chip } from '../components/ui'
 import { Icone } from '../components/Icone'
@@ -14,23 +16,67 @@ import { useUI } from '../state/ui'
  * Dispensar e uma opcao de proposito: o OneMore guarda tudo em IndexedDB e
  * funciona sem internet. Exigir login na porta quebraria justamente o cenario
  * pra que ele existe - treinar na academia, onde quase nunca ha sinal.
+ *
+ * Tambem e daqui que se recupera a senha: "esqueci" pede o link por e-mail e
+ * "redefinir" e a tela que o link do e-mail abre (ver App.tsx, que a mostra
+ * mesmo pra quem ja passou da porta).
  */
-type Modo = 'entrar' | 'criar' | 'recuperar'
+type Modo = 'entrar' | 'criar' | 'esqueci' | 'redefinir'
 
-export default function Entrada({ pronto }: { pronto: () => void }) {
+/** Quanto tempo ate poder pedir outro e-mail. Segura o dedo nervoso; o servidor tem o freio de verdade. */
+const ESPERA_REENVIO_S = 45
+const SENHA_MINIMA = 8
+
+type Verificacao =
+  | { estado: 'verificando' }
+  | { estado: 'valido'; email: string }
+  | { estado: 'invalido' }
+  | { estado: 'erro'; mensagem: string }
+
+export default function Entrada({ pronto, link, aoDispensarLink }: {
+  pronto: () => void
+  /** Veio do link do e-mail de "esqueci a senha". */
+  link?: LinkSenha | null
+  /** Sai da tela do link sem redefinir (volta pro app ou pra entrada normal). */
+  aoDispensarLink?: () => void
+}) {
   const { toast } = useUI()
-  const [modo, setModo] = useState<Modo>('entrar')
+  const [modo, setModo] = useState<Modo>(link ? (link.token ? 'redefinir' : 'esqueci') : 'entrar')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [codigo, setCodigo] = useState('')
+  const [verSenha, setVerSenha] = useState(false)
   const [ocupado, setOcupado] = useState(false)
-  /** Quando preenchido, a tela para tudo e mostra o codigo. */
-  const [mostrarCodigo, setMostrarCodigo] = useState<string | null>(null)
-  /** E-mail como o servidor guardou - e o que a marca de dono do aparelho compara. */
-  const [conta, setConta] = useState<string | null>(null)
   const [verPolitica, setVerPolitica] = useState(false)
   /** Os dados deste aparelho sao de outra conta: nada sincroniza ate a escolha (ver ContaDiferente). */
   const [conflito, setConflito] = useState<{ dono: string; conta: string } | null>(null)
+  /** Pra quem o link foi pedido (tela "confira seu e-mail"). */
+  const [enviadoPara, setEnviadoPara] = useState<string | null>(null)
+  const [espera, setEspera] = useState(0)
+  const [verificacao, setVerificacao] = useState<Verificacao | null>(link?.token ? { estado: 'verificando' } : null)
+  const [tentativa, setTentativa] = useState(0)
+
+  const token = link?.token ?? null
+
+  // confere o link assim que a tela abre: link vencido avisa antes de a pessoa digitar a senha
+  useEffect(() => {
+    if (!token) return
+    let vivo = true
+    conferirLinkDeSenha(token)
+      .then(r => { if (vivo) setVerificacao({ estado: 'valido', email: r?.email ?? '' }) })
+      .catch(e => {
+        if (!vivo) return
+        setVerificacao(e instanceof ErroApi && e.status === 410
+          ? { estado: 'invalido' }
+          : { estado: 'erro', mensagem: (e as Error).message })
+      })
+    return () => { vivo = false }
+  }, [token, tentativa])
+
+  useEffect(() => {
+    if (espera <= 0) return
+    const t = setTimeout(() => setEspera(e => e - 1), 1000)
+    return () => clearTimeout(t)
+  }, [espera])
 
   /** Entrou: segue pro app, a nao ser que os dados daqui sejam de outra conta. */
   function continuar(emailDaConta: string) {
@@ -40,25 +86,15 @@ export default function Entrada({ pronto }: { pronto: () => void }) {
   }
 
   const criando = modo === 'criar'
-  const recuperando = modo === 'recuperar'
 
   async function autenticar() {
     if (ocupado) return
     setOcupado(true)
     try {
-      if (recuperando) {
-        const u = await redefinirSenha(email.trim(), codigo, senha)
-        toast('Senha trocada', 'ok', 'Você já entrou na conta')
-        setConta(u!.email)
-        // o codigo usado queimou: o servidor devolve um novo e ele precisa ser
-        // guardado antes de a pessoa sair da tela
-        setMostrarCodigo(u!.codigo)
-        return
-      }
       if (criando) {
         const u = await criarConta(email.trim(), senha)
-        setConta(u!.email)
-        setMostrarCodigo(u!.codigo)
+        toast('Conta criada', 'ok')
+        continuar(u!.email)
         return
       }
       const u = await entrar(email.trim(), senha)
@@ -78,12 +114,52 @@ export default function Entrada({ pronto }: { pronto: () => void }) {
     }
   }
 
+  async function enviarLink() {
+    const alvo = email.trim()
+    if (ocupado || !alvo || espera > 0) return
+    setOcupado(true)
+    try {
+      await pedirLinkDeSenha(alvo)
+      setEnviadoPara(alvo)
+      setEspera(ESPERA_REENVIO_S)
+    } catch (e) {
+      toast('Não consegui enviar', 'erro', (e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function salvarSenha() {
+    if (ocupado || !token) return
+    if (senha.length < SENHA_MINIMA) return toast('Senha curta demais', 'erro', `Use pelo menos ${SENHA_MINIMA} caracteres.`)
+    setOcupado(true)
+    try {
+      const u = await redefinirComLink(token, senha)
+      toast('Senha trocada', 'ok', 'Você já entrou na conta')
+      setSenha('')
+      continuar(u!.email)
+    } catch (e) {
+      if (e instanceof ErroApi && e.status === 410) setVerificacao({ estado: 'invalido' })
+      else toast('Não consegui trocar a senha', 'erro', (e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  /** "Voltar": sai do link (se veio de um) ou volta pro login. */
+  function voltar() {
+    setSenha('')
+    setEnviadoPara(null)
+    if (link && aoDispensarLink) return aoDispensarLink()
+    setModo('entrar')
+  }
+
   // a politica abre aqui mesmo: a tela de entrada vive fora do roteador do app
   if (verPolitica) return <Politica onVoltar={() => setVerPolitica(false)} rotulo="Voltar ao cadastro" />
 
   if (conflito) {
     return (
-      <div className="min-h-full flex flex-col justify-center px-6 py-10 max-w-[420px] mx-auto">
+      <Casca>
         <ContaDiferente dono={conflito.dono} conta={conflito.conta}
           onFeito={(_, escolha) => {
             pronto()
@@ -94,71 +170,147 @@ export default function Entrada({ pronto }: { pronto: () => void }) {
             await sair().catch(() => {})
             setConflito(null)
             setSenha('')
+            // o link ja foi gasto (a senha trocou): voltar pra ele so levaria a "link vencido"
+            if (modo === 'redefinir') voltar()
           }} />
-      </div>
+      </Casca>
     )
   }
 
-  if (mostrarCodigo) {
+  /* ---------- o link do e-mail: criar a senha nova ---------- */
+  if (modo === 'redefinir') {
+    if (!verificacao || verificacao.estado === 'verificando') {
+      return (
+        <Casca>
+          <div role="status" className="flex flex-col items-center text-center py-10">
+            <div className="w-9 h-9 rounded-full border-2 border-line border-t-accent animate-spin mb-4" />
+            <p className="texto-corpo text-muted">Conferindo o link…</p>
+          </div>
+        </Casca>
+      )
+    }
+    if (verificacao.estado === 'invalido') {
+      return (
+        <Casca>
+          <Aviso icone="alerta" cor="warn" titulo="Esse link venceu ou já foi usado"
+            texto="Por segurança, cada link vale por 1 hora e só funciona uma vez. É só pedir um novo.">
+            <Btn variant="primary" size="lg" className="w-full" onClick={() => { setModo('esqueci'); setSenha('') }}>
+              Pedir um novo link
+            </Btn>
+            <BotaoTexto onClick={voltar}>{link && aoDispensarLink ? 'Voltar pro app' : 'Voltar pro login'}</BotaoTexto>
+          </Aviso>
+        </Casca>
+      )
+    }
+    if (verificacao.estado === 'erro') {
+      return (
+        <Casca>
+          <Aviso icone="nuvem-off" cor="muted" titulo="Sem conexão com o servidor" texto={verificacao.mensagem}>
+            <Btn variant="primary" size="lg" className="w-full"
+              onClick={() => { setVerificacao({ estado: 'verificando' }); setTentativa(n => n + 1) }}>
+              Tentar de novo
+            </Btn>
+            <BotaoTexto onClick={voltar}>Voltar</BotaoTexto>
+          </Aviso>
+        </Casca>
+      )
+    }
     return (
-      <div className="min-h-full flex flex-col justify-center px-6 py-10 max-w-[420px] mx-auto">
-        <h1 className="text-[20px] font-black leading-tight mb-1">Conta pronta</h1>
-        <p className="text-[13px] text-muted mb-5">{email.trim()}</p>
-        <CodigoRecuperacao codigo={mostrarCodigo} email={email.trim()}
-          onPronto={() => { setMostrarCodigo(null); continuar(conta ?? email.trim().toLowerCase()) }} />
-      </div>
+      <Casca>
+        <form onSubmit={e => { e.preventDefault(); salvarSenha() }}>
+          <Marca compacta />
+          <h1 className="texto-titulo mb-1.5">Crie uma nova senha</h1>
+          <p className="texto-corpo text-muted mb-5">
+            {verificacao.email ? <>Para a conta <b className="text-txt">{verificacao.email}</b>.</> : 'Escolha a senha da sua conta.'}
+          </p>
+          <Campo label="Nova senha" hint={`Mínimo ${SENHA_MINIMA} caracteres.`}>
+            <Input type={verSenha ? 'text' : 'password'} value={senha} onChange={e => setSenha(e.target.value)}
+              autoComplete="new-password" autoFocus />
+          </Campo>
+          <button type="button" onClick={() => setVerSenha(v => !v)} aria-pressed={verSenha}
+            className="toque flex items-center gap-1.5 -mt-1 mb-4 texto-apoio font-semibold text-muted active:text-accent">
+            <Icone nome={verSenha ? 'olho-fechado' : 'olho'} tamanho={16} /> {verSenha ? 'Esconder a senha' : 'Mostrar a senha'}
+          </button>
+          <Btn variant="primary" size="lg" type="submit" className="w-full" disabled={ocupado || !senha}>
+            {ocupado ? 'Salvando...' : 'Salvar nova senha'}
+          </Btn>
+          <p className="texto-apoio text-muted mt-3 text-center">
+            Você entra na conta na hora, e os outros aparelhos precisam entrar de novo.
+          </p>
+          <BotaoTexto onClick={voltar}>Cancelar</BotaoTexto>
+        </form>
+      </Casca>
     )
   }
 
+  /* ---------- esqueci a senha: pedir o link ---------- */
+  if (modo === 'esqueci') {
+    if (enviadoPara) {
+      return (
+        <Casca>
+          <Aviso icone="enviar" cor="accent" titulo="Confira seu e-mail"
+            texto={<>Se existe uma conta com <b className="text-txt break-words">{enviadoPara}</b>, o link para criar uma nova senha está a caminho. Ele vale por 1 hora.</>}>
+            <p className="texto-apoio text-muted mb-4">
+              Não chegou? Olhe a caixa de spam e espere alguns minutos. O e-mail vem de OneMore.
+            </p>
+            <Btn size="lg" className="w-full" disabled={ocupado || espera > 0} onClick={enviarLink}>
+              {espera > 0 ? `Reenviar em ${espera}s` : ocupado ? 'Enviando...' : 'Reenviar o e-mail'}
+            </Btn>
+            <BotaoTexto onClick={() => setEnviadoPara(null)}>Usar outro e-mail</BotaoTexto>
+            <BotaoTexto onClick={voltar}>{link && aoDispensarLink ? 'Voltar pro app' : 'Voltar pro login'}</BotaoTexto>
+          </Aviso>
+        </Casca>
+      )
+    }
+    return (
+      <Casca>
+        <form onSubmit={e => { e.preventDefault(); enviarLink() }}>
+          <Marca compacta />
+          <h1 className="texto-titulo mb-1.5">Esqueceu a senha?</h1>
+          <p className="texto-corpo text-muted mb-5">
+            Digite o e-mail da sua conta. Enviamos um link pra você criar uma nova senha.
+          </p>
+          <Campo label="E-mail">
+            <Input type="email" value={email} onChange={e => setEmail(e.target.value)}
+              autoComplete="email" placeholder="voce@email.com" inputMode="email" autoFocus />
+          </Campo>
+          <Btn variant="primary" size="lg" type="submit" className="w-full" disabled={ocupado || !email.trim()}>
+            {ocupado ? 'Enviando...' : 'Enviar link'}
+          </Btn>
+          <BotaoTexto onClick={voltar}>{link && aoDispensarLink ? 'Voltar pro app' : 'Voltar pro login'}</BotaoTexto>
+        </form>
+      </Casca>
+    )
+  }
+
+  /* ---------- entrar / criar conta ---------- */
   return (
-    <div className="min-h-full flex flex-col justify-center px-6 py-10 max-w-[420px] mx-auto">
-      <div className="text-center mb-7">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl grad-accent glow-accent flex items-center justify-center text-white">
-          <Icone nome="halter" tamanho={30} />
-        </div>
-        <h1 className="text-[26px] font-black leading-tight">OneMore</h1>
-        <p className="text-[13px] text-muted mt-1.5 leading-relaxed">
-          Treino, dieta e progresso no mesmo lugar.
-        </p>
-      </div>
+    <Casca>
+      <Marca />
 
       <div className="flex gap-1.5 mb-4">
         <Chip ativo={modo === 'entrar'} onClick={() => setModo('entrar')}>Já tenho conta</Chip>
         <Chip ativo={criando} onClick={() => setModo('criar')}>Criar conta</Chip>
       </div>
 
-      <Campo label="E-mail">
-        <Input type="email" value={email} onChange={e => setEmail(e.target.value)}
-          autoComplete="email" placeholder="voce@email.com" inputMode="email" />
-      </Campo>
-      {recuperando && (
-        <Campo label="Código de recuperação" hint="Aquele que apareceu quando você criou a conta.">
-          <Input value={codigo} onChange={e => setCodigo(e.target.value)}
-            placeholder="ABCD-2345-EFGH" autoCapitalize="characters" autoComplete="off" />
+      <form onSubmit={e => { e.preventDefault(); autenticar() }}>
+        <Campo label="E-mail">
+          <Input type="email" value={email} onChange={e => setEmail(e.target.value)}
+            autoComplete="email" placeholder="voce@email.com" inputMode="email" />
         </Campo>
-      )}
 
-      <Campo label={recuperando ? 'Nova senha' : 'Senha'}
-        hint={criando || recuperando ? 'Mínimo 8 caracteres.' : undefined}>
-        <Input type="password" value={senha} onChange={e => setSenha(e.target.value)}
-          autoComplete={criando || recuperando ? 'new-password' : 'current-password'}
-          onKeyDown={e => { if (e.key === 'Enter') autenticar() }} />
-      </Campo>
+        <Campo label="Senha" hint={criando ? 'Mínimo 8 caracteres.' : undefined}>
+          <Input type="password" value={senha} onChange={e => setSenha(e.target.value)}
+            autoComplete={criando ? 'new-password' : 'current-password'} />
+        </Campo>
 
-      <Btn variant="primary" size="lg" className="w-full" disabled={ocupado} onClick={autenticar}>
-        {ocupado
-          ? 'Um instante...'
-          : recuperando ? 'Trocar a senha' : criando ? 'Criar conta' : 'Entrar'}
-      </Btn>
+        <Btn variant="primary" size="lg" type="submit" className="w-full" disabled={ocupado}>
+          {ocupado ? 'Um instante...' : criando ? 'Criar conta' : 'Entrar'}
+        </Btn>
+      </form>
 
       {criando && (
         <p className="text-[11px] text-muted leading-relaxed mt-2.5 text-center">
-          Você vai receber um código de recuperação pra guardar - e o único jeito
-          de voltar se esquecer a senha.
-        </p>
-      )}
-      {criando && (
-        <p className="text-[11px] text-muted leading-relaxed mt-2 text-center">
           Ao criar a conta você concorda com o tratamento dos seus dados descrito na{' '}
           <button onClick={() => setVerPolitica(true)} className="underline font-semibold text-txt/80">
             política de privacidade
@@ -166,10 +318,7 @@ export default function Entrada({ pronto }: { pronto: () => void }) {
         </p>
       )}
 
-      <button onClick={() => { setModo(recuperando ? 'entrar' : 'recuperar'); setSenha('') }}
-        className="toque w-full text-[12px] font-semibold text-muted mt-3 py-1 active:text-accent">
-        {recuperando ? 'Voltar pro login' : 'Esqueci a senha'}
-      </button>
+      {!criando && <BotaoTexto onClick={() => { setModo('esqueci'); setSenha('') }}>Esqueci a senha</BotaoTexto>}
 
       <div className="flex items-center gap-3 my-6">
         <span className="flex-1 h-px bg-line" />
@@ -186,6 +335,59 @@ export default function Entrada({ pronto }: { pronto: () => void }) {
         A conta serve pra ter backup e usar o mesmo perfil no celular e no PC.
         Dá pra criar depois em Conta e segurança.
       </p>
+    </Casca>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+
+function Casca({ children }: { children: ReactNode }) {
+  return <div className="min-h-full flex flex-col justify-center px-6 py-10 max-w-[420px] mx-auto">{children}</div>
+}
+
+/** O logo e o nome. `compacta` e a versao pequena das telas de recuperar a senha. */
+function Marca({ compacta = false }: { compacta?: boolean }) {
+  return compacta ? (
+    <div className="w-12 h-12 mb-5 rounded-2xl grad-accent glow-accent flex items-center justify-center text-white">
+      <Icone nome="halter" tamanho={22} />
     </div>
+  ) : (
+    <div className="text-center mb-7">
+      <div className="w-16 h-16 mx-auto mb-4 rounded-2xl grad-accent glow-accent flex items-center justify-center text-white">
+        <Icone nome="halter" tamanho={30} />
+      </div>
+      <h1 className="text-[26px] font-black leading-tight">OneMore</h1>
+      <p className="text-[13px] text-muted mt-1.5 leading-relaxed">
+        Treino, dieta e progresso no mesmo lugar.
+      </p>
+    </div>
+  )
+}
+
+const COR_AVISO = { accent: 'var(--color-accent)', warn: 'var(--color-warn)', muted: 'var(--color-muted)' } as const
+
+/** Tela de um recado so (link vencido, e-mail enviado...): icone, titulo, texto e as acoes. */
+function Aviso({ icone, cor, titulo, texto, children }: {
+  icone: string; cor: keyof typeof COR_AVISO; titulo: string; texto: ReactNode; children: ReactNode
+}) {
+  return (
+    <div role="status" className="text-center">
+      <div className="w-14 h-14 mx-auto mb-5 rounded-2xl flex items-center justify-center"
+        style={{ color: COR_AVISO[cor], background: `color-mix(in srgb, ${COR_AVISO[cor]} 14%, transparent)` }}>
+        <Icone nome={icone} tamanho={26} />
+      </div>
+      <h1 className="texto-titulo mb-2">{titulo}</h1>
+      <p className="texto-corpo text-muted mb-6">{texto}</p>
+      <div className="text-left">{children}</div>
+    </div>
+  )
+}
+
+function BotaoTexto({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick}
+      className="toque w-full texto-apoio font-semibold text-muted mt-3 py-1 active:text-accent">
+      {children}
+    </button>
   )
 }

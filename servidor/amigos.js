@@ -19,7 +19,7 @@ import { consultar } from './banco.js'
 /* CODIGO DE CONVITE                                                   */
 /* ------------------------------------------------------------------ */
 
-/** O mesmo alfabeto do codigo de recuperacao: sem 0/O/1/I/L, que se confundem ditados. */
+/** Alfabeto sem 0/O/1/I/L, que se confundem quando o codigo e ditado ou copiado a mao. */
 const ALFABETO = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 /**
  * 8 caracteres de 31 = ~40 bits. Quem tenta adivinhar esbarra no freio da rota

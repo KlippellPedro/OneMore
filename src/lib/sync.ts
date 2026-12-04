@@ -232,13 +232,6 @@ export const API = '/api'
 
 export interface Usuario { email: string }
 
-/**
- * Resposta de cadastro e de redefinicao. O codigo vem UMA vez e nunca mais:
- * no servidor so fica o hash dele. Quem nao anotar precisa gerar outro estando
- * logado (novoCodigoRecuperacao) ou perde o acesso se esquecer a senha.
- */
-export interface UsuarioComCodigo extends Usuario { codigo: string }
-
 /** Erro da API com o status HTTP junto: a tela decide o que fazer (ex.: 409 = e-mail ja tem conta). */
 export class ErroApi extends Error {
   status: number
@@ -302,24 +295,30 @@ export async function chamar<T>(rota: string, init: RequestInit = {}, prazoMs = 
 export const usuarioAtual = () => chamar<Usuario>('/eu')
 
 export const criarConta = (email: string, senha: string) =>
-  chamar<UsuarioComCodigo>('/conta', { method: 'POST', body: JSON.stringify({ email, senha }) })
+  chamar<Usuario>('/conta', { method: 'POST', body: JSON.stringify({ email, senha }) })
 
-/** Gera um codigo novo (precisa estar logado). O anterior para de valer. */
-export const novoCodigoRecuperacao = () =>
-  chamar<{ codigo: string }>('/recuperacao', { method: 'POST', body: JSON.stringify({}) })
+/**
+ * "Esqueci a senha": o servidor manda por e-mail um link de uso unico. A
+ * resposta e a mesma exista a conta ou nao - a tela nao pode dizer "esse e-mail
+ * nao tem conta" -, entao um sucesso aqui so quer dizer "se existir, foi".
+ */
+export const pedirLinkDeSenha = (email: string) =>
+  chamar('/senha/esqueci', { method: 'POST', body: JSON.stringify({ email }) })
 
-/** Troca a senha com o codigo de recuperacao. Entra logado ja no fim. */
-export const redefinirSenha = (email: string, codigo: string, senha: string) =>
-  chamar<UsuarioComCodigo>('/senha', {
-    method: 'POST', body: JSON.stringify({ email, codigo, senha }),
-  })
+/** O link do e-mail ainda vale? Devolve o e-mail mascarado (p****@gmail.com) ou lanca ErroApi 410. */
+export const conferirLinkDeSenha = (token: string) =>
+  chamar<{ email: string }>('/senha/link', { method: 'POST', body: JSON.stringify({ token }) })
+
+/** Cria a senha nova com o link do e-mail. Gasta o link e ja deixa este aparelho logado. */
+export const redefinirComLink = (token: string, senha: string) =>
+  chamar<Usuario>('/senha/redefinir', { method: 'POST', body: JSON.stringify({ token, senha }) })
 
 export const entrar = (email: string, senha: string) =>
   chamar<Usuario>('/sessao', { method: 'POST', body: JSON.stringify({ email, senha }) })
 
 /**
  * Troca a senha de quem ja esta logado (precisa da atual). Fecha as sessoes dos
- * OUTROS aparelhos; este continua. O codigo de recuperacao nao muda.
+ * OUTROS aparelhos; este continua.
  */
 export const trocarSenha = (atual: string, nova: string) =>
   chamar('/senha', { method: 'PUT', body: JSON.stringify({ atual, nova }) })
