@@ -151,7 +151,9 @@ function Miolo({ children }: { children: ReactNode }) {
   if (loc.pathname.includes('/imprimir')) return <>{children}</>
   // o mini-player fica em cima das abas: com treino em andamento o fim da
   // pagina precisa de mais respiro, senao o ultimo card some embaixo dele
-  const respiro = treinando && temAbas(loc.pathname) ? 'pb-40' : 'pb-24'
+  // (as medidas vem de --base-abas, em index.css: a barra flutua e tem altura propria)
+  const respiro = !temAbas(loc.pathname) ? 'pb-24'
+    : treinando ? 'pb-[calc(var(--base-abas)+5.25rem)]' : 'pb-[calc(var(--base-abas)+1.5rem)]'
   // --cor-secao desce pra arvore inteira: componente nenhum precisa saber em
   // que pagina esta, so usar a variavel
   return (

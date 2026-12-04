@@ -35,8 +35,11 @@ export function TabBar() {
 
   return (
     <nav aria-label="Principal" data-barra-inferior
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-bg/90 backdrop-blur-lg border-t border-line/60 safe-b">
-      <div className="max-w-[560px] mx-auto flex h-[60px]">
+      className="lg:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none">
+      {/* esmaece o conteudo que passa por tras, sem esconder o que aparece dos lados */}
+      <div aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[calc(var(--base-abas)+16px)] bg-gradient-to-t from-bg/85 via-bg/40 to-transparent" />
+      <div className="relative pointer-events-auto mx-3 mb-[calc(var(--folga-abas)+env(safe-area-inset-bottom,0px))] max-w-[420px] min-[444px]:mx-auto flex h-16 gap-0.5 p-1.5 rounded-[26px] bg-surface/90 backdrop-blur-xl border border-line/70 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
         {ABAS.map(t => {
           const ativa = atual === t.id
           const cor = corDe(t.to)
@@ -50,11 +53,11 @@ export function TabBar() {
                   window.scrollTo({ top: 0, behavior: 'smooth' })
                 }
               }}
-              className="flex-1 flex flex-col items-center justify-center gap-0.5 text-muted transition-colors">
-              <span className="relative flex items-center justify-center w-14 h-8 rounded-full transition-colors"
-                style={ativa ? { color: cor, background: `color-mix(in srgb, ${cor} 18%, transparent)` } : undefined}>
+              className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-[20px] text-muted transition-colors active:scale-[.96]"
+              style={ativa ? { color: cor, background: `color-mix(in srgb, ${cor} 17%, transparent)` } : undefined}>
+              <span className="relative flex items-center justify-center h-6">
                 <Icone nome={t.icone} tamanho={22} cheio={ativa} />
-                {t.id === 'social' && <Badge valor={naoLidas} className="absolute -top-0.5 right-1 ring-2 ring-bg" />}
+                {t.id === 'social' && <Badge valor={naoLidas} className="absolute -top-1.5 -right-3 ring-2 ring-surface" />}
               </span>
               <span className={`text-[11px] leading-none ${ativa ? 'font-bold' : 'font-medium'}`}
                 style={ativa ? { color: cor } : undefined}>{t.label}</span>
@@ -82,7 +85,7 @@ export function MiniPlayer() {
   return (
     <Link to={`/sessao/${sessao.id}`} data-barra-inferior
       aria-label={`Treino em andamento: ${sessao.nome}. Voltar pro treino`}
-      className="lg:hidden fixed left-3 right-3 bottom-[calc(68px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 pl-4 pr-3 h-[52px] rounded-2xl grad-accent glow-accent text-white shadow-xl anim-up">
+      className="lg:hidden fixed left-3 right-3 bottom-[calc(var(--base-abas)+8px)] z-40 max-w-[420px] min-[444px]:mx-auto flex items-center gap-3 pl-4 pr-3 h-[52px] rounded-2xl grad-accent glow-accent text-white shadow-xl anim-up">
       <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
       <span className="flex-1 min-w-0">
         <span className="block text-[13px] font-bold truncate leading-tight">{sessao.nome}</span>

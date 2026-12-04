@@ -65,6 +65,14 @@
   --secao-diario: var(--color-bad);
   --secao-perfil: var(--color-accent-2);
   --secao-social: var(--color-accent-2);
+  /*
+   * Geometria da barra de abas flutuante (celular): a pilula tem 64px, flutua
+   * 12px acima do fim da tela (mais a area do gesto/home indicator) e deixa o
+   * conteudo aparecer dos lados. Tudo que fica "acima das abas" usa isto.
+   */
+  --altura-abas: 64px;
+  --folga-abas: 16px;
+  --base-abas: calc(var(--altura-abas) + var(--folga-abas) + env(safe-area-inset-bottom, 0px));
 }
 
 * { -webkit-tap-highlight-color: transparent; }
@@ -368,7 +376,7 @@ body.teclado-aberto [data-barra-inferior] { display: none; }
  */
 .acima-das-abas {
   position: sticky;
-  bottom: calc(60px + env(safe-area-inset-bottom));
+  bottom: calc(var(--base-abas) + 6px);
   z-index: 30;
 }
 @media (min-width: 1024px) {

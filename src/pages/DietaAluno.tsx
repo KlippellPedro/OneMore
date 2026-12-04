@@ -256,7 +256,7 @@ export default function DietaAluno() {
       </div>
 
       {plano && (
-        <div className="fixed left-0 right-0 bottom-[64px] z-30 px-4 pb-3 pt-2 bg-gradient-to-t from-bg via-bg/95 to-transparent lg:left-[232px] lg:bottom-0">
+        <div className="fixed left-0 right-0 bottom-[calc(var(--base-abas)+4px)] z-30 px-4 pb-3 pt-2 bg-gradient-to-t from-bg via-bg/95 to-transparent lg:left-[232px] lg:bottom-0">
           <div className="max-w-[528px] mx-auto lg:max-w-[420px]">
             <Btn variant="primary" size="lg" className="w-full" onClick={enviar} disabled={enviando}>
               <Icone nome="compartilhar" tamanho={18} /> Mandar pra {nomeAluno}

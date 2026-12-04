@@ -532,7 +532,7 @@ export default function Sessao() {
 
       {/* -------- descanso -------- */}
       {descanso.ativo && (
-        <div className="fixed left-3 right-3 bottom-4 z-40 max-w-[534px] mx-auto anim-up">
+        <div className="fixed left-3 right-3 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 max-w-[534px] mx-auto anim-up">
           <div className={`rounded-2xl border shadow-2xl overflow-hidden ${
             descanso.restante === 0 ? 'bg-good/20 border-good/50' : 'bg-surface border-line'
           }`}>
