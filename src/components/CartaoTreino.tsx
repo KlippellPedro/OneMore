@@ -1,5 +1,6 @@
 import { Card } from './ui'
 import { Icone } from './Icone'
+import { Avatar } from './Avatar'
 import { treinosNaSemana, gradeDeDias, quandoFoi, type Cartao } from '../lib/cartao'
 import { calcNivel, rankDoNivel, streakVivo } from '../lib/xp'
 import { n0, n1, nq, pl } from '../lib/format'
@@ -24,8 +25,10 @@ const INICIAIS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 
 const volume = (kg: number) => (kg >= 1000 ? `${n1(kg / 1000)} t` : `${n0(kg)} kg`)
 
-export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, proprio }: {
+export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, proprio, semCabecalho }: {
   cartao: Cartao; hoje: string; atualizado?: string | null; onRemover?: () => void; proprio?: boolean
+  /** O perfil do amigo ja mostra quem e: so os numeros e os treinos. */
+  semCabecalho?: boolean
 }) {
   const { nivel } = calcNivel(c.xp)
   const rank = rankDoNivel(nivel)
@@ -36,26 +39,25 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
 
   return (
     <Card className="p-4">
-      <div className="flex items-center gap-3 mb-3.5">
-        <div className="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center border-2"
-          style={{ borderColor: rank.cor, background: rank.cor + '14' }}>
-          <span className="text-[19px] font-black" style={{ color: rank.cor }}>{nivel}</span>
+      {!semCabecalho && (
+        <div className="flex items-center gap-3 mb-3.5">
+          <Avatar nome={c.nome} foto={c.foto} tamanho="md" anel={rank.cor} />
+          <div className="flex-1 min-w-0">
+            <p className="text-[15px] font-bold truncate leading-tight">
+              {c.nome}{proprio && <span className="text-muted font-medium"> (você)</span>}
+            </p>
+            <p className="text-[12px] flex items-center gap-1.5" style={{ color: rank.cor }}>
+              Nível {nivel} · Rank {rank.nome}
+              <span className="font-mono text-[10px] px-1.5 rounded border" style={{ borderColor: rank.cor }}>{rank.letra}</span>
+            </p>
+          </div>
+          <div className={`flex items-center gap-1 text-[13px] font-bold ${streak ? 'text-warn' : 'text-muted'}`}
+            title="Dias seguidos de atividade">
+            <Icone nome="chama" tamanho={16} />{streak}
+          </div>
+          {onRemover && <BotaoRemover onClick={onRemover} />}
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[15px] font-bold truncate leading-tight">
-            {c.nome}{proprio && <span className="text-muted font-medium"> (você)</span>}
-          </p>
-          <p className="text-[12px] flex items-center gap-1.5" style={{ color: rank.cor }}>
-            Rank {rank.nome}
-            <span className="font-mono text-[10px] px-1.5 rounded border" style={{ borderColor: rank.cor }}>{rank.letra}</span>
-          </p>
-        </div>
-        <div className={`flex items-center gap-1 text-[13px] font-bold ${streak ? 'text-warn' : 'text-muted'}`}
-          title="Dias seguidos de atividade">
-          <Icone nome="chama" tamanho={16} />{streak}
-        </div>
-        {onRemover && <BotaoRemover onClick={onRemover} />}
-      </div>
+      )}
 
       <div className="grid grid-cols-3 gap-2 mb-3.5">
         <Numero rotulo="Esta semana" valor={c.metaSemana ? `${semana}/${c.metaSemana}` : String(semana)} />

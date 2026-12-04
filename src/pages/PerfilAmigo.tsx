@@ -1,0 +1,179 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Cabecalho } from '../components/Cabecalho'
+import { BotaoIcone } from '../components/BotaoIcone'
+import { Menu, MenuItem } from '../components/Menu'
+import { Avatar } from '../components/Avatar'
+import { Icone } from '../components/Icone'
+import { CartaoTreino } from '../components/CartaoTreino'
+import { SheetEnviar } from '../components/SheetEnviar'
+import { Btn, Chip, Confirmar, Vazio } from '../components/ui'
+import { EsqueletoLista } from '../components/Esqueleto'
+import { useUI } from '../state/ui'
+import { useConta } from '../state/conta'
+import { useSocial } from '../state/social'
+import { useRotinas } from '../state/hooks'
+import { hoje } from '../db'
+import { removerAmigo } from '../lib/amigos'
+import { pacoteDaSemanaAtual } from '../lib/envios'
+import { calcNivel, rankDoNivel } from '../lib/xp'
+import { haQuanto } from '../lib/cartao'
+import { streakDoCartao } from '../lib/ranking'
+import { pl } from '../lib/format'
+
+/**
+ * O amigo por dentro: quem e, como esta indo na semana, os ultimos treinos e
+ * as maiores cargas - tudo do cartao dele (lib/cartao.ts). Daqui da pra mandar
+ * um treino e desfazer a amizade.
+ */
+export default function PerfilAmigo() {
+  const [params] = useSearchParams()
+  const id = params.get('id') ?? ''
+  const nav = useNavigate()
+  const { toast } = useUI()
+  const conta = useConta(s => s.estado)
+  const amigos = useSocial(s => s.amigos)
+  const carga = useSocial(s => s.carga)
+  const carregarAmigos = useSocial(s => s.carregarAmigos)
+  const rotinas = useRotinas()
+  const [ancora, setAncora] = useState<HTMLElement | null>(null)
+  const [menu, setMenu] = useState(false)
+  const [desfazer, setDesfazer] = useState(false)
+  const [enviar, setEnviar] = useState(false)
+  const [oQue, setOQue] = useState<string>('semana')
+  const hj = hoje()
+
+  const logada = conta === 'logada' || conta === 'offline'
+  // sempre atualiza ao abrir: o cartao do amigo muda a cada treino dele
+  useEffect(() => { if (logada) carregarAmigos() }, [logada, carregarAmigos])
+
+  const amigo = amigos?.find(a => a.id === id)
+  const c = amigo?.cartao ?? null
+
+  if (conta === 'sem-conta' || carga === 'sem-conta') {
+    return (
+      <div>
+        <Cabecalho titulo="Amigo" voltarPara="/social" />
+        <Vazio icone="pessoas" titulo="Entre na sua conta" texto="Pra ver seus amigos, entre na sua conta."
+          acao={<Link to="/conta"><Btn variant="primary">Entrar</Btn></Link>} />
+      </div>
+    )
+  }
+
+  if (!amigos) {
+    return (
+      <div>
+        <Cabecalho titulo="Amigo" voltarPara="/social" />
+        {carga === 'offline'
+          ? <Vazio icone="nuvem-off" titulo="Sem conexão" texto="Os amigos voltam quando a internet voltar."
+              acao={<Btn onClick={() => carregarAmigos()}>Tentar de novo</Btn>} />
+          : <div className="px-4 pt-6"><EsqueletoLista linhas={3} /></div>}
+      </div>
+    )
+  }
+
+  if (!amigo) {
+    return (
+      <div>
+        <Cabecalho titulo="Amigo" voltarPara="/social" />
+        <Vazio icone="pessoa" titulo="Esse amigo não está na sua lista"
+          texto="A amizade pode ter sido desfeita."
+          acao={<Link to="/social"><Btn>Voltar pro Social</Btn></Link>} />
+      </div>
+    )
+  }
+
+  const nivel = c ? calcNivel(c.xp).nivel : 1
+  const rank = rankDoNivel(nivel)
+  const streak = c ? streakDoCartao(c, hj) : 0
+  const nome = c?.nome ?? 'Amigo'
+
+  async function confirmarDesfazer() {
+    try {
+      await removerAmigo(id)
+      setDesfazer(false)
+      toast('Amizade desfeita', 'ok')
+      await carregarAmigos()
+      nav('/social', { replace: true })
+    } catch (e) {
+      toast('Não deu pra desfazer', 'erro', (e as Error).message)
+    }
+  }
+
+  return (
+    <div>
+      <Cabecalho titulo={nome} voltarPara="/social"
+        acao={
+          <BotaoIcone ref={setAncora} icone="mais-vertical" rotulo="Mais opções" temMenu expandido={menu}
+            onClick={() => setMenu(v => !v)} />
+        } />
+      <Menu aberto={menu} onFechar={() => setMenu(false)} ancora={ancora} rotulo={`Opções de ${nome}`}>
+        <MenuItem icone="lixeira" perigo onClick={() => setDesfazer(true)}>Desfazer amizade</MenuItem>
+      </Menu>
+
+      <div className="px-4 pt-6">
+        <div className="flex flex-col items-center text-center mb-5">
+          <Avatar nome={nome} foto={c?.foto} tamanho="xl" semente={id} anel={c ? rank.cor : undefined} />
+          <h2 className="mt-3 text-[20px] font-extrabold leading-tight break-words max-w-full">{nome}</h2>
+          {c ? (
+            <p className="texto-apoio mt-1 flex flex-wrap items-center justify-center gap-x-1.5" style={{ color: rank.cor }}>
+              Nível {nivel} · Rank {rank.nome}
+              <span className="font-mono text-[10px] px-1.5 rounded border" style={{ borderColor: rank.cor }}>{rank.letra}</span>
+              {streak > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-warn font-semibold">
+                  · <Icone nome="chama" tamanho={14} /> {pl(streak, 'dia')} seguidos
+                </span>
+              )}
+            </p>
+          ) : (
+            <p className="texto-apoio text-muted mt-1">O cartão aparece quando essa pessoa abrir o app.</p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 mb-5">
+          <AcaoDoAmigo icone="balao" rotulo="Mensagem" />
+          <AcaoDoAmigo icone="halter" rotulo="Chamar pra treinar" />
+          <AcaoDoAmigo icone="enviar" rotulo="Mandar treino" onClick={() => { setOQue('semana'); setEnviar(true) }} />
+        </div>
+
+        {c && (
+          <CartaoTreino cartao={c} hoje={hj} semCabecalho
+            atualizado={amigo.atualizadoEm ? haQuanto(new Date(amigo.atualizadoEm).getTime()) : null} />
+        )}
+
+        <p className="texto-apoio text-muted/80 text-center mt-4">
+          Amigos desde {new Date(amigo.desde).toLocaleDateString('pt-BR')}
+        </p>
+      </div>
+
+      <SheetEnviar aberto={enviar} fechar={() => setEnviar(false)} tipo="treino" amigoInicial={id}
+        titulo={`Mandar treino pra ${nome}`}
+        nomeInicial={oQue === 'semana' ? 'Minha semana de treino' : rotinas.find(r => r.id === oQue)?.nome ?? 'Treino'}
+        montar={n => pacoteDaSemanaAtual(n, oQue === 'semana' ? undefined : [oQue])}>
+        <p className="text-[12px] font-medium text-muted mb-1.5">O que mandar</p>
+        <div className="flex gap-2 flex-wrap mb-4">
+          <Chip ativo={oQue === 'semana'} onClick={() => setOQue('semana')}>Semana inteira</Chip>
+          {rotinas.map(r => (
+            <Chip key={r.id} ativo={oQue === r.id} onClick={() => setOQue(r.id)}>{r.nome}</Chip>
+          ))}
+        </div>
+      </SheetEnviar>
+
+      <Confirmar aberto={desfazer} perigo titulo="Desfazer amizade?"
+        texto={`${nome} deixa de ver o seu cartão, e você deixa de ver o cartão dessa pessoa. Pra voltar, um dos dois precisa usar o código do outro de novo.`}
+        sim="Desfazer" onNao={() => setDesfazer(false)} onSim={confirmarDesfazer} />
+    </div>
+  )
+}
+
+/** Botao de acao do perfil: icone em cima, texto embaixo. Sem `onClick` fica apagado (chega na proxima etapa). */
+function AcaoDoAmigo({ icone, rotulo, onClick }: { icone: string; rotulo: string; onClick?: () => void }) {
+  return (
+    <button type="button" onClick={onClick} disabled={!onClick}
+      title={onClick ? undefined : 'Em breve'}
+      className="min-h-[68px] rounded-2xl border border-line/70 cartao flex flex-col items-center justify-center gap-1.5 px-1 py-2 text-[11.5px] font-semibold leading-tight text-center active:scale-[.97] transition-transform disabled:opacity-40 disabled:active:scale-100">
+      <Icone nome={icone} tamanho={22} className="text-accent" />
+      {rotulo}
+    </button>
+  )
+}

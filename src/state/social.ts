@@ -1,25 +1,70 @@
 import { create } from 'zustand'
+import { ErroApi } from '../lib/sync'
+import { listarAmigos, type Amigo } from '../lib/amigos'
 
 /**
- * Contadores do social, que alimentam o sino, a aba Social e o menu da conta.
- * Hoje so os envios (treino ou dieta que mandaram pra mim) tem fonte; a
- * presenca e as mensagens entram nas proximas fases e preenchem o resto daqui.
+ * O social do app: contadores (sino, aba Social, menu da conta) e a lista de
+ * amigos com o cartao de cada um. A lista fica aqui, e nao dentro da tela, pra
+ * voltar pro Social ser instantaneo (mostra o que ja tinha e atualiza por
+ * baixo) e pro perfil do amigo achar a pessoa sem pedir tudo de novo.
  *
- * Tudo aqui e "manda e esquece": erro de rede deixa o numero como estava e
- * nunca vira tela de erro - na academia quase nunca tem sinal.
+ * Tudo aqui e "manda e esquece": erro de rede deixa o que estava e nunca vira
+ * tela de erro por cima de dados que ja temos - na academia quase nunca tem sinal.
  */
+export type CargaSocial = 'inicial' | 'carregando' | 'ok' | 'sem-conta' | 'offline'
+
 interface SocialState {
   /** Mensagens que ainda nao li, de todas as conversas. */
   naoLidas: number
   /** Treinos e dietas recebidos que ainda nao decidi. */
   envios: number
   definir: (p: Partial<Pick<SocialState, 'naoLidas' | 'envios'>>) => void
+
+  /** null = ainda nao carregou (ou a conta mudou). */
+  amigos: Amigo[] | null
+  /** Meu codigo de convite, se tenho um. */
+  convite: string | null
+  carga: CargaSocial
+  /** Busca de novo. Se ja ha lista, ela continua na tela enquanto atualiza. */
+  carregarAmigos: () => Promise<void>
+  /** Sai da conta: nada de amigo da conta antiga fica na memoria. */
+  limparSocial: () => void
 }
 
-export const useSocial = create<SocialState>(set => ({
+let emVoo: Promise<void> | null = null
+
+export const useSocial = create<SocialState>((set, get) => ({
   naoLidas: 0,
   envios: 0,
   definir: p => set(p),
+
+  amigos: null,
+  convite: null,
+  carga: 'inicial',
+
+  carregarAmigos: () => {
+    // duas telas pedindo juntas (hub + perfil do amigo) esperam a mesma resposta
+    if (emVoo) return emVoo
+    if (!get().amigos) set({ carga: 'carregando' })
+    emVoo = (async () => {
+      try {
+        const r = await listarAmigos()
+        set({ amigos: r?.amigos ?? [], convite: r?.convite ?? null, carga: 'ok' })
+      } catch (e) {
+        if (e instanceof ErroApi && e.status === 401) {
+          set({ amigos: null, convite: null, carga: 'sem-conta' })
+        } else {
+          // sem rede: com lista na mao, segue com ela; sem, mostra o aviso
+          set(s => ({ carga: s.amigos ? 'ok' : 'offline' }))
+        }
+      } finally {
+        emVoo = null
+      }
+    })()
+    return emVoo
+  },
+
+  limparSocial: () => set({ amigos: null, convite: null, carga: 'inicial', naoLidas: 0, envios: 0 }),
 }))
 
 /** O que o sino mostra: tudo que espera uma resposta minha. */

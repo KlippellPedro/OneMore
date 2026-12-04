@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import {
   chamar, ErroApi, ultimoSync, ultimaFalhaSync, sincronizandoAgora, EVENTO_SYNC, type Usuario,
 } from '../lib/sync'
+import { useSocial } from './social'
 
 /**
  * Quem e a conta deste aparelho, pra interface (menu do avatar, tela Conta,
@@ -35,7 +36,7 @@ function lembrado(): { email: string; metodos: Metodos } | null {
   } catch { return null }
 }
 
-export const useConta = create<ContaState>(set => ({
+export const useConta = create<ContaState>((set, get) => ({
   estado: 'carregando',
   email: lembrado()?.email ?? null,
   metodos: lembrado()?.metodos ?? SO_SENHA,
@@ -50,10 +51,14 @@ export const useConta = create<ContaState>(set => ({
       if (!u) throw new ErroApi('Sem sessão.', 401)
       const metodos = u.metodos ?? SO_SENHA
       try { localStorage.setItem(CHAVE, JSON.stringify({ email: u.email, metodos })) } catch { /* sem storage */ }
+      // outra conta entrou neste aparelho: os amigos da anterior nao ficam na memoria
+      const antes = get().email
+      if (antes && antes !== u.email) useSocial.getState().limparSocial()
       set({ estado: 'logada', email: u.email, metodos })
     } catch (e) {
       if (e instanceof ErroApi && e.status === 401) {
         try { localStorage.removeItem(CHAVE) } catch { /* sem storage */ }
+        useSocial.getState().limparSocial()
         set({ estado: 'sem-conta', email: null, metodos: SO_SENHA })
       } else {
         // sem rede: nao da pra dizer que nao tem conta. O e-mail lembrado (se
@@ -65,6 +70,7 @@ export const useConta = create<ContaState>(set => ({
 
   limpar: () => {
     try { localStorage.removeItem(CHAVE) } catch { /* sem storage */ }
+    useSocial.getState().limparSocial()
     set({ estado: 'sem-conta', email: null, metodos: SO_SENHA })
   },
 }))

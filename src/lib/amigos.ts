@@ -35,9 +35,12 @@ export const adicionarAmigo = (codigo: string) =>
 export const removerAmigo = (id: string) =>
   chamar('/amigos', { method: 'DELETE', body: JSON.stringify({ id }) })
 
-/** Link que abre o app direto na tela de amigos, com o codigo ja preenchido. */
+/**
+ * Link que abre o app direto em "Adicionar amigo", com o codigo ja preenchido.
+ * Os links antigos (#/amigos?convite=) continuam abrindo: o App redireciona.
+ */
 export function linkDeConvite(codigo: string) {
-  return `${location.origin}${location.pathname}#/amigos?convite=${encodeURIComponent(codigo)}`
+  return `${location.origin}${location.pathname}#/social/adicionar?convite=${encodeURIComponent(codigo)}`
 }
 
 /* ------------------------------------------------------------------ */

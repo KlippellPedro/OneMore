@@ -38,3 +38,34 @@ export function quandoDispensou(chave: string): number | null {
 export function dispensar(chave: string, agora = Date.now()) {
   try { localStorage.setItem(chave, String(agora)) } catch { /* sem storage: volta a aparecer, e tudo bem */ }
 }
+
+/* ------------------------------------------------------------------ */
+/* CONVITE DE AMIGO ABERTO ANTES DE ENTRAR NA CONTA                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Quem abre um link de convite sem ter conta precisa criar uma antes de
+ * adicionar o amigo. O codigo fica guardado aqui pra tela de "Adicionar amigo"
+ * achar depois do cadastro, em vez de a pessoa ter que abrir o link de novo.
+ * Vale por 7 dias: um convite parado ha semanas nao e mais um convite.
+ */
+export const CHAVE_CONVITE_PENDENTE = 'onemore:convite-pendente'
+export const DIAS_CONVITE_PENDENTE = 7
+
+export function guardarConvitePendente(codigo: string, agora = Date.now()) {
+  const c = codigo.trim().slice(0, 64)
+  if (!c) return
+  try { localStorage.setItem(CHAVE_CONVITE_PENDENTE, JSON.stringify({ codigo: c, em: agora })) } catch { /* sem storage */ }
+}
+
+export function lerConvitePendente(agora = Date.now()): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_CONVITE_PENDENTE) ?? 'null')
+    if (!v || typeof v.codigo !== 'string' || typeof v.em !== 'number') return null
+    return agora - v.em < DIAS_CONVITE_PENDENTE * DIA_MS ? v.codigo : null
+  } catch { return null }
+}
+
+export function limparConvitePendente() {
+  try { localStorage.removeItem(CHAVE_CONVITE_PENDENTE) } catch { /* sem storage */ }
+}

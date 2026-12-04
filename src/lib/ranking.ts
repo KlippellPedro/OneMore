@@ -1,4 +1,5 @@
 import { maisDias, quandoFoi, treinosNaSemana, type Cartao } from './cartao.ts'
+import type { Amigo } from './amigos.ts'
 
 /**
  * A parte PURA do social: ranking da semana, feed de atividade e a linha de
@@ -16,6 +17,11 @@ export interface Pessoa {
   foto?: string
   cartao: Cartao | null
 }
+
+/** O amigo, no formato que o ranking e o feed leem (o nome e a foto vem do cartao dele). */
+export const pessoaDoAmigo = (a: Pick<Amigo, 'id' | 'cartao'>): Pessoa => ({
+  id: a.id, nome: a.cartao?.nome ?? 'Amigo', ...(a.cartao?.foto ? { foto: a.cartao.foto } : {}), cartao: a.cartao,
+})
 
 /**
  * A sequencia que vale hoje. Mesma regra de streakVivo (lib/xp.ts): ativo hoje

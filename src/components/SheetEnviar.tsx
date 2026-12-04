@@ -23,6 +23,8 @@ interface Props {
   /** Monta o pacote na hora de mandar - assim vai o que esta valendo naquele instante. */
   montar: (nome: string) => Promise<PacoteTreino | PacoteDieta>
   children?: ReactNode
+  /** Amigo ja marcado ao abrir (o botao "Mandar treino" do perfil dele). */
+  amigoInicial?: string
 }
 
 export function SheetEnviar(p: Props) {
@@ -34,12 +36,12 @@ export function SheetEnviar(p: Props) {
   )
 }
 
-function Miolo({ fechar, tipo, nomeInicial, montar, children }: Props) {
+function Miolo({ fechar, tipo, nomeInicial, montar, children, amigoInicial }: Props) {
   const nav = useNavigate()
   const { toast } = useUI()
   const [amigos, setAmigos] = useState<Amigo[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const [marcados, setMarcados] = useState<string[]>([])
+  const [marcados, setMarcados] = useState<string[]>(amigoInicial ? [amigoInicial] : [])
   const [nome, setNome] = useState(nomeInicial)
   const [enviando, setEnviando] = useState(false)
 
@@ -91,7 +93,7 @@ function Miolo({ fechar, tipo, nomeInicial, montar, children }: Props) {
           <p className="text-[12.5px] text-muted mb-3 leading-relaxed">
             Você ainda não tem amigos no app. Adicione alguém pelo código e volte aqui.
           </p>
-          <Btn className="w-full" onClick={() => { fechar(); nav('/amigos') }}>Ir pra Amigos</Btn>
+          <Btn className="w-full" onClick={() => { fechar(); nav('/social/adicionar') }}>Adicionar amigo</Btn>
         </div>
       ) : (
         <div className="rounded-xl border border-line overflow-hidden mb-4">

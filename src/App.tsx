@@ -49,7 +49,9 @@ const PAGINAS = {
   SeusDados: () => import('./pages/SeusDados'),
   Lembretes: () => import('./pages/Lembretes'),
   Privacidade: () => import('./pages/Privacidade'),
-  Amigos: () => import('./pages/Amigos'),
+  Social: () => import('./pages/Social'),
+  AdicionarAmigo: () => import('./pages/AdicionarAmigo'),
+  PerfilAmigo: () => import('./pages/PerfilAmigo'),
   Notificacoes: () => import('./pages/Notificacoes'),
   Equipe: () => import('./pages/Equipe'),
   Aluno: () => import('./pages/Aluno'),
@@ -79,7 +81,9 @@ const Configuracoes = lazy(PAGINAS.Configuracoes)
 const SeusDados = lazy(PAGINAS.SeusDados)
 const Lembretes = lazy(PAGINAS.Lembretes)
 const Privacidade = lazy(PAGINAS.Privacidade)
-const Amigos = lazy(PAGINAS.Amigos)
+const Social = lazy(PAGINAS.Social)
+const AdicionarAmigo = lazy(PAGINAS.AdicionarAmigo)
+const PerfilAmigo = lazy(PAGINAS.PerfilAmigo)
 const Notificacoes = lazy(PAGINAS.Notificacoes)
 const Equipe = lazy(PAGINAS.Equipe)
 const Aluno = lazy(PAGINAS.Aluno)
@@ -136,12 +140,12 @@ function SoDiabetes({ children }: { children: ReactNode }) {
 
 /**
  * O link de convite que as pessoas ja compartilharam e `#/amigos?convite=X`. A
- * tela de Amigos virou a aba Social, mas o link continua abrindo - e leva o
- * codigo junto.
+ * tela de Amigos virou a aba Social, e o convite agora cai em "Adicionar
+ * amigo" - o link continua abrindo, e leva o codigo junto.
  */
 function RedirecionaAmigos() {
   const loc = useLocation()
-  return <Navigate to={{ pathname: '/social', search: loc.search }} replace />
+  return <Navigate to={{ pathname: '/social/adicionar', search: loc.search }} replace />
 }
 
 /** Paginas de impressao (PDF) usam layout proprio, sem a moldura de app nem padding pra nav. */
@@ -306,7 +310,9 @@ export default function App() {
           <Route path="/configuracoes/dados" element={<SeusDados />} />
           <Route path="/lembretes" element={<Lembretes />} />
           <Route path="/privacidade" element={<Privacidade />} />
-          <Route path="/social" element={<Amigos />} />
+          <Route path="/social" element={<Social />} />
+          <Route path="/social/adicionar" element={<AdicionarAmigo />} />
+          <Route path="/social/amigo" element={<PerfilAmigo />} />
           <Route path="/amigos" element={<RedirecionaAmigos />} />
           <Route path="/notificacoes" element={<Notificacoes />} />
           <Route path="/equipe" element={<Equipe />} />
