@@ -161,6 +161,7 @@ const SECOES_COLORIDAS = {
   '--secao-progresso': 'var(--color-xp)',
   '--secao-diario': 'var(--color-bad)',
   '--secao-perfil': 'var(--color-accent-2)',
+  '--secao-social': 'var(--color-accent-2)',
 }
 
 const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
