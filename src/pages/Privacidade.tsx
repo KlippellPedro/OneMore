@@ -64,6 +64,14 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             <li><b>E-mail.</b> Serve para identificar a conta. Cada e-mail só pode ter uma conta.</li>
             <li><b>Senha.</b> Guardamos apenas um <i>hash</i> (scrypt), nunca o texto. Nem nós conseguimos ver sua senha. Se você esquecer, pedimos um link de redefinição para o seu e-mail: ele vale por 1 hora, funciona uma vez só, e do link guardamos apenas uma impressão digital (SHA-256), nunca o link em si.</li>
             <li>
+              <b>Entrar com o Google</b>, se você escolher: o identificador da sua conta Google e o
+              seu e-mail. O nome e a foto vêm uma vez, passam pela memória do servidor por até 10
+              minutos e vão para o seu perfil no app (que você pode trocar depois). Pedimos só
+              as informações básicas (identificação, e-mail e perfil): não acessamos seus
+              contatos, e-mails nem arquivos, e o Google não nos entrega a sua senha. O endereço da
+              foto no Google não fica guardado. Dá para desconectar o Google em Conta e segurança.
+            </li>
+            <li>
               <b>Backup dos seus dados</b>, enviado pelo app ao sincronizar: nome, foto de perfil
               (se você escolher uma; fica reduzida a um quadradinho de 256 px), sexo, data de
               nascimento ou idade, altura, peso, objetivo e metas, treinos e histórico, dieta e
@@ -71,7 +79,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
               <b>dados de saúde</b>: diabetes tipo 1 e registros de glicemia, hipertensão e
               restrições alimentares (alergias e intolerâncias).
             </li>
-            <li><b>Sessão.</b> Um cookie essencial (<code>onemore_sessao</code>), inacessível a scripts da página, mantém você conectado por até 90 dias. No servidor guardamos só um hash dele.</li>
+            <li><b>Sessão.</b> Um cookie essencial (<code>onemore_sessao</code>), inacessível a scripts da página, mantém você conectado por até 90 dias. No servidor guardamos só um hash dele. Durante o &quot;Continuar com o Google&quot;, outro cookie, temporário (<code>onemore_google</code>, 10 minutos), guarda os códigos de segurança da volta e some em seguida.</li>
             <li>
               <b>Amigos</b>, se você criar um código de convite ou adicionar alguém: o código, quem
               são seus amigos e o seu <b>cartão</b>, um resumo montado pelo app com nome, a
@@ -139,6 +147,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
               exercícios que você mesmo criou e que elas usam.
             </li>
             <li><b>Discloud</b> hospeda o site e o banco de dados onde ficam sua conta e seu backup.</li>
+            <li><b>Google (entrar com o Google).</b> Só se você escolher esse botão: o Google sabe que você entrou no OneMore e nos envia seu identificador, e-mail, nome e foto. O tratamento do lado deles segue a política do Google.</li>
             <li><b>Serviço de envio de e-mail.</b> O seu e-mail passa pelo provedor que entrega as mensagens da conta: o link para redefinir a senha e o aviso de que a senha foi trocada. Não enviamos propaganda nem newsletter.</li>
             <li><b>Serviços de notificação do navegador</b> (Google, Apple, Mozilla ou Microsoft, conforme seu aparelho) entregam os lembretes. O conteúdo viaja criptografado com a chave do seu aparelho; eles veem que existe uma notificação, não o texto.</li>
             <li><b>YouTube (Google).</b> Ao abrir a ficha de um exercício com vídeo, o player do YouTube é carregado e o Google pode receber seu IP e dados do navegador, conforme a política deles. Isso só acontece nessa tela.</li>

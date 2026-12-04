@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { rodarSeed } from './db/seed'
 import { usuarioAtual, iniciarSyncAutomatico } from './lib/sync'
@@ -11,9 +11,12 @@ import { useTreinoAoVivo } from './state/aoVivo'
 import { atualizarEnvios } from './lib/avisos'
 import { sanearXP } from './lib/xp'
 import { lerLinkDeSenha, type LinkSenha } from './lib/linkSenha'
+import { lerRetornoDoGoogle, avisoDeErroGoogle, type RetornoGoogle } from './lib/googleRetorno'
+import { useUI } from './state/ui'
 import { Feedback } from './components/Feedback'
 import { AplicarTema } from './components/AplicarTema'
 import { Icone } from './components/Icone'
+import { VoltaDoGoogle } from './components/VoltaDoGoogle'
 import { LimiteDeErro } from './components/LimiteDeErro'
 import { usePerfilCarregado, useSessaoAtiva } from './state/hooks'
 import { useConta } from './state/conta'
@@ -202,7 +205,30 @@ export default function App() {
    * HashRouter nao conhece essa rota e a trocaria pelo inicio.
    */
   const [link, setLink] = useState<LinkSenha | null>(() => lerLinkDeSenha(location.hash))
+  /**
+   * Voltou do Google (`/?entrou=google#/...`)? So "entrou" precisa de tela
+   * propria (VoltaDoGoogle: confere o dono dos dados e completa o perfil); o
+   * resto vira so um aviso. A query some do endereco logo ao abrir.
+   */
+  const [volta, setVolta] = useState<Extract<RetornoGoogle, { tipo: 'entrou' }> | null>(() => {
+    const r = lerRetornoDoGoogle(location.search)
+    return r?.tipo === 'entrou' ? r : null
+  })
+  // a porta de entrada ja tinha sido passada antes de ir pro Google? (a volta pode desfazer o que ela mesma marcou)
+  const estavaDentro = useRef(localStorage.getItem(CHAVE_ENTRADA) === '1')
   useEsconderComTeclado()
+
+  useEffect(() => {
+    const r = lerRetornoDoGoogle(location.search)
+    if (!r) return
+    history.replaceState(null, '', location.pathname + location.hash)
+    const { toast } = useUI.getState()
+    if (r.tipo === 'conectou') toast('Google conectado', 'ok', 'Agora você também entra com ele')
+    else if (r.tipo === 'erro') {
+      const a = avisoDeErroGoogle(r.motivo)
+      if (a) toast(a.titulo, 'erro', a.sub)
+    }
+  }, [])
 
   // app ja aberto e o link chegando (aba ou PWA reaproveitados): so muda o endereco
   useEffect(() => {
@@ -247,6 +273,21 @@ export default function App() {
   function passouDaEntrada() {
     localStorage.setItem(CHAVE_ENTRADA, '1')
     setEntrada('ok')
+  }
+
+  /**
+   * O Google nao deu em nada (sem sessao, ou a pessoa desistiu na tela de conta
+   * diferente e ja saiu): de volta pra tela de entrada, que nasceu antes da volta
+   * e ja tinha sido dispensada. Quem ja estava dentro do app antes (usando so no
+   * aparelho) continua la.
+   */
+  function aoFalharDoGoogle() {
+    setVolta(null)
+    if (!estavaDentro.current) {
+      localStorage.removeItem(CHAVE_ENTRADA)
+      setEntrada('mostrar')
+    }
+    useConta.getState().atualizar()
   }
 
   /** Sai da tela do link: tira o token do endereco (nao fica no historico) e volta pro que estava. */
@@ -333,13 +374,26 @@ export default function App() {
     )
   }
 
-  if (!pronto || entrada === 'vendo') {
+  const girando = (
+    <div className="min-h-full flex items-center justify-center">
+      <div className="w-10 h-10 rounded-full border-2 border-line border-t-accent animate-spin" />
+    </div>
+  )
+  if (!pronto) return girando
+
+  // voltou do Google: o servidor ja abriu a sessao; falta conferir o dono dos dados e completar o perfil
+  if (volta) {
     return (
-      <div className="min-h-full flex items-center justify-center">
-        <div className="w-10 h-10 rounded-full border-2 border-line border-t-accent animate-spin" />
-      </div>
+      <LimiteDeErro>
+        <VoltaDoGoogle retorno={volta}
+          pronto={() => { passouDaEntrada(); setVolta(null); useConta.getState().atualizar(); atualizarEnvios() }}
+          falhou={aoFalharDoGoogle} />
+        <Feedback /><AplicarTema />
+      </LimiteDeErro>
     )
   }
+
+  if (entrada === 'vendo') return girando
 
   if (entrada === 'mostrar') {
     return <LimiteDeErro><Entrada key="entrada" pronto={passouDaEntrada} /><Feedback /><AplicarTema /></LimiteDeErro>

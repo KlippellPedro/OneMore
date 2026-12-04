@@ -3,7 +3,9 @@ import {
   entrar, criarConta, pedirLinkDeSenha, conferirLinkDeSenha, redefinirComLink, sair, donoDosDados, ErroApi,
 } from '../lib/sync'
 import type { LinkSenha } from '../lib/linkSenha'
+import { googleDisponivel, iniciarGoogle } from '../lib/google'
 import { ContaDiferente } from '../components/ContaDiferente'
+import { BotaoGoogle } from '../components/BotaoGoogle'
 import { Btn, Campo, Input, Chip } from '../components/ui'
 import { Icone } from '../components/Icone'
 import { Politica } from './Privacidade'
@@ -16,6 +18,10 @@ import { useUI } from '../state/ui'
  * Dispensar e uma opcao de proposito: o OneMore guarda tudo em IndexedDB e
  * funciona sem internet. Exigir login na porta quebraria justamente o cenario
  * pra que ele existe - treinar na academia, onde quase nunca ha sinal.
+ *
+ * Com o Google ligado no servidor, "Continuar com o Google" vem primeiro e o
+ * formulario de e-mail abre logo abaixo, sob demanda. Sem ele (ou sem internet)
+ * o formulario ja aparece aberto, como sempre foi.
  *
  * Tambem e daqui que se recupera a senha: "esqueci" pede o link por e-mail e
  * "redefinir" e a tela que o link do e-mail abre (ver App.tsx, que a mostra
@@ -54,8 +60,18 @@ export default function Entrada({ pronto, link, aoDispensarLink }: {
   const [espera, setEspera] = useState(0)
   const [verificacao, setVerificacao] = useState<Verificacao | null>(link?.token ? { estado: 'verificando' } : null)
   const [tentativa, setTentativa] = useState(0)
+  /** O servidor tem o Google ligado e ha internet? `null` = ainda perguntando. */
+  const [google, setGoogle] = useState<boolean | null>(null)
+  /** Com o Google ligado, o formulario de e-mail comeca fechado. */
+  const [emailAberto, setEmailAberto] = useState(false)
 
   const token = link?.token ?? null
+
+  useEffect(() => {
+    let vivo = true
+    googleDisponivel().then(g => { if (vivo) setGoogle(g) })
+    return () => { vivo = false }
+  }, [])
 
   // confere o link assim que a tela abre: link vencido avisa antes de a pessoa digitar a senha
   useEffect(() => {
@@ -105,7 +121,7 @@ export default function Entrada({ pronto, link, aoDispensarLink }: {
       if (criando && e instanceof ErroApi && e.status === 409) {
         setModo('entrar')
         setSenha('')
-        toast('Esse e-mail já tem conta', 'info', 'Entre com a senha dela, ou use "Esqueci a senha".')
+        toast('Esse e-mail já tem conta', 'info', google ? 'Entre com a senha dela, use "Esqueci a senha" ou o Google.' : 'Entre com a senha dela, ou use "Esqueci a senha".')
         return
       }
       toast('Não deu', 'erro', (e as Error).message)
@@ -159,21 +175,13 @@ export default function Entrada({ pronto, link, aoDispensarLink }: {
 
   if (conflito) {
     return (
-      <Casca>
-        <ContaDiferente dono={conflito.dono} conta={conflito.conta}
-          onFeito={(_, escolha) => {
-            pronto()
-            // comecar limpo trocou o banco inteiro: recarrega pra nenhuma tela segurar o estado velho
-            if (escolha === 'limpo') setTimeout(() => location.reload(), 300)
-          }}
-          onSair={async () => {
-            await sair().catch(() => {})
-            setConflito(null)
-            setSenha('')
-            // o link ja foi gasto (a senha trocou): voltar pra ele so levaria a "link vencido"
-            if (modo === 'redefinir') voltar()
-          }} />
-      </Casca>
+      <TelaContaDiferente dono={conflito.dono} conta={conflito.conta} pronto={pronto}
+        aoSair={() => {
+          setConflito(null)
+          setSenha('')
+          // o link ja foi gasto (a senha trocou): voltar pra ele so levaria a "link vencido"
+          if (modo === 'redefinir') voltar()
+        }} />
     )
   }
 
@@ -284,41 +292,81 @@ export default function Entrada({ pronto, link, aoDispensarLink }: {
   }
 
   /* ---------- entrar / criar conta ---------- */
+  // com o Google ligado o formulario de e-mail comeca fechado; sem ele (ou ainda perguntando), aberto
+  const mostrarForm = google !== true || emailAberto
+
   return (
     <Casca>
       <Marca />
 
-      <div className="flex gap-1.5 mb-4">
-        <Chip ativo={modo === 'entrar'} onClick={() => setModo('entrar')}>Já tenho conta</Chip>
-        <Chip ativo={criando} onClick={() => setModo('criar')}>Criar conta</Chip>
-      </div>
+      {google === null ? (
+        // a pergunta ao servidor e rapida (4 s no maximo); o espaco fica reservado pra tela nao pular
+        <div className="h-12 rounded-2xl bg-surface-2/60 animate-pulse mb-4" aria-hidden="true" />
+      ) : (
+        <>
+          {google && (
+            <>
+              <BotaoGoogle onClick={iniciarGoogle} />
+              {!mostrarForm && (
+                <button type="button" onClick={() => setEmailAberto(true)}
+                  className="toque w-full h-12 mt-2.5 rounded-2xl border border-line text-[15px] font-semibold flex items-center justify-center gap-2.5 active:bg-surface-2">
+                  <Icone nome="enviar" tamanho={18} className="text-muted" /> Entrar com e-mail
+                </button>
+              )}
+              {mostrarForm && (
+                <div className="flex items-center gap-3 my-5">
+                  <span className="flex-1 h-px bg-line" />
+                  <span className="text-[11px] text-muted">ou com e-mail</span>
+                  <span className="flex-1 h-px bg-line" />
+                </div>
+              )}
+            </>
+          )}
 
-      <form onSubmit={e => { e.preventDefault(); autenticar() }}>
-        <Campo label="E-mail">
-          <Input type="email" value={email} onChange={e => setEmail(e.target.value)}
-            autoComplete="email" placeholder="voce@email.com" inputMode="email" />
-        </Campo>
+          {mostrarForm && (
+            <>
+              <div className="flex gap-1.5 mb-4">
+                <Chip ativo={modo === 'entrar'} onClick={() => setModo('entrar')}>Já tenho conta</Chip>
+                <Chip ativo={criando} onClick={() => setModo('criar')}>Criar conta</Chip>
+              </div>
 
-        <Campo label="Senha" hint={criando ? 'Mínimo 8 caracteres.' : undefined}>
-          <Input type="password" value={senha} onChange={e => setSenha(e.target.value)}
-            autoComplete={criando ? 'new-password' : 'current-password'} />
-        </Campo>
+              <form onSubmit={e => { e.preventDefault(); autenticar() }}>
+                <Campo label="E-mail">
+                  <Input type="email" value={email} onChange={e => setEmail(e.target.value)}
+                    autoComplete="email" placeholder="voce@email.com" inputMode="email" />
+                </Campo>
 
-        <Btn variant="primary" size="lg" type="submit" className="w-full" disabled={ocupado}>
-          {ocupado ? 'Um instante...' : criando ? 'Criar conta' : 'Entrar'}
-        </Btn>
-      </form>
+                <Campo label="Senha" hint={criando ? 'Mínimo 8 caracteres.' : undefined}>
+                  <Input type="password" value={senha} onChange={e => setSenha(e.target.value)}
+                    autoComplete={criando ? 'new-password' : 'current-password'} />
+                </Campo>
 
-      {criando && (
-        <p className="text-[11px] text-muted leading-relaxed mt-2.5 text-center">
-          Ao criar a conta você concorda com o tratamento dos seus dados descrito na{' '}
-          <button onClick={() => setVerPolitica(true)} className="underline font-semibold text-txt/80">
-            política de privacidade
-          </button>.
-        </p>
+                <Btn variant="primary" size="lg" type="submit" className="w-full" disabled={ocupado}>
+                  {ocupado ? 'Um instante...' : criando ? 'Criar conta' : 'Entrar'}
+                </Btn>
+              </form>
+
+              {!criando && (
+                <>
+                  {google && (
+                    <p className="texto-apoio text-muted mt-3 text-center">
+                      Criou a conta com o Google? Use <b className="text-txt/80">Continuar com o Google</b>.
+                    </p>
+                  )}
+                  <BotaoTexto onClick={() => { setModo('esqueci'); setSenha('') }}>Esqueci a senha</BotaoTexto>
+                </>
+              )}
+            </>
+          )}
+
+          <p className="text-[11px] text-muted leading-relaxed mt-3 text-center">
+            Ao {criando || google ? 'continuar' : 'criar a conta'} você concorda com o tratamento dos seus dados descrito na{' '}
+            <button type="button" onClick={() => setVerPolitica(true)} className="underline font-semibold text-txt/80">
+              política de privacidade
+            </button>.
+          </p>
+        </>
       )}
-
-      {!criando && <BotaoTexto onClick={() => { setModo('esqueci'); setSenha('') }}>Esqueci a senha</BotaoTexto>}
 
       <div className="flex items-center gap-3 my-6">
         <span className="flex-1 h-px bg-line" />
@@ -341,7 +389,7 @@ export default function Entrada({ pronto, link, aoDispensarLink }: {
 
 /* ------------------------------------------------------------------ */
 
-function Casca({ children }: { children: ReactNode }) {
+export function Casca({ children }: { children: ReactNode }) {
   return <div className="min-h-full flex flex-col justify-center px-6 py-10 max-w-[420px] mx-auto">{children}</div>
 }
 
@@ -389,5 +437,34 @@ function BotaoTexto({ onClick, children }: { onClick: () => void; children: Reac
       className="toque w-full texto-apoio font-semibold text-muted mt-3 py-1 active:text-accent">
       {children}
     </button>
+  )
+}
+
+/**
+ * Os dados deste aparelho sao de OUTRA conta: a pessoa escolhe o que fazer antes
+ * de qualquer sincronizacao. Usada na Entrada (login por e-mail e por link) e na
+ * volta do Google (App.tsx) - o mesmo cuidado nos tres caminhos.
+ */
+export function TelaContaDiferente({ dono, conta, pronto, aoSair }: {
+  dono: string
+  conta: string
+  /** Escolheu: segue pro app. `escolha` diz o que a pessoa decidiu. */
+  pronto: (escolha?: 'limpo' | 'juntar') => void
+  /** Desistiu: ja saiu da conta nova; a tela de cima decide pra onde voltar. */
+  aoSair: () => void
+}) {
+  return (
+    <Casca>
+      <ContaDiferente dono={dono} conta={conta}
+        onFeito={(_, escolha) => {
+          pronto(escolha)
+          // comecar limpo trocou o banco inteiro: recarrega pra nenhuma tela segurar o estado velho
+          if (escolha === 'limpo') setTimeout(() => location.reload(), 300)
+        }}
+        onSair={async () => {
+          await sair().catch(() => {})
+          aoSair()
+        }} />
+    </Casca>
   )
 }

@@ -122,7 +122,7 @@ export async function criarUsuario(email, senha) {
  */
 export async function acharPorEmail(email) {
   const { rows } = await consultar(
-    `select id, email, senha_hash from usuarios
+    `select id, email, senha_hash, google_sub, email_verificado from usuarios
       where email_canonico = $2
       order by (email = $1) desc, criado_em asc
       limit 1`,
@@ -197,6 +197,8 @@ export async function usuarioDaRedefinicao(token) {
  * nenhum. Dois pedidos simultaneos com o mesmo link nao passam os dois - o
  * delete devolve a linha pra um deles apenas. Depois derruba todas as sessoes
  * (quem redefine quer expulsar quem estiver dentro) e qualquer outro link.
+ * Abrir o link prova que a pessoa le aquela caixa: o e-mail passa a contar como
+ * verificado (importa pro login com Google, ver google.js).
  * Devolve { id, email } ou null se o link nao vale (errado, vencido, usado).
  */
 export async function redefinirComToken(token, novaSenha) {
@@ -206,7 +208,7 @@ export async function redefinirComToken(token, novaSenha) {
     `with gasto as (
        delete from redefinicoes_senha where token_hash = $1 and expira_em > now() returning usuario_id
      )
-     update usuarios u set senha_hash = $2 from gasto where u.id = gasto.usuario_id
+     update usuarios u set senha_hash = $2, email_verificado = true from gasto where u.id = gasto.usuario_id
      returning u.id, u.email`,
     [hashToken(token), hash],
   )
@@ -214,6 +216,15 @@ export async function redefinirComToken(token, novaSenha) {
   await consultar('delete from sessoes where usuario_id = $1', [rows[0].id])
   await consultar('delete from redefinicoes_senha where usuario_id = $1', [rows[0].id])
   return rows[0]
+}
+
+/** Como a conta entra: `{ senha, google }`. Conta so do Google nao tem senha. */
+export async function metodosDe(usuarioId) {
+  const { rows } = await consultar(
+    'select senha_hash is not null as senha, google_sub is not null as google from usuarios where id = $1',
+    [usuarioId],
+  )
+  return rows[0] ?? { senha: false, google: false }
 }
 
 /** Limpeza periodica: link vencido que ninguem usou. */
@@ -279,6 +290,16 @@ export function cookieSessao(req, token, expira) {
     `Expires=${expira.toUTCString()}`,
     `Max-Age=${Math.floor(DURACAO_MS / 1000)}`,
   ]
+  if (seguro(req)) p.push('Secure')
+  return p.join('; ')
+}
+
+/**
+ * Cookie curto de um fluxo (ex.: a ida e volta do Google): HttpOnly, SameSite=Lax
+ * e Secure pelas mesmas regras do da sessao. `maxAge: 0` apaga.
+ */
+export function cookieSimples(req, nome, valor, { caminho = '/', maxAge }) {
+  const p = [`${nome}=${encodeURIComponent(valor)}`, 'HttpOnly', 'SameSite=Lax', `Path=${caminho}`, `Max-Age=${maxAge}`]
   if (seguro(req)) p.push('Secure')
   return p.join('; ')
 }

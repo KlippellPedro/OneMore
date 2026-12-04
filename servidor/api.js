@@ -15,6 +15,11 @@
  *   POST   /api/senha/redefinir  cria a senha nova com o link do e-mail e ja entra (sem login)
  *   PUT    /api/senha        troca a senha sabendo a atual (logado); fecha as OUTRAS sessoes
  *   DELETE /api/sessoes/outras  sai de todos os outros aparelhos, menos este (logado)
+ *   GET    /api/config   o que o servidor oferece (hoje: se o login com Google esta ligado)
+ *   GET    /api/google/entrar    comeca o login com Google: guarda o desafio e redireciona (302)
+ *   GET    /api/google/retorno   o Google volta pra ca com o codigo: confere, escolhe a conta, entra (302)
+ *   GET    /api/google/perfil    nome e foto do Google, uma vez so, logo depois de entrar (logado)
+ *   DELETE /api/google           desliga o Google da conta; so quem tem senha (logado)
  *   GET    /api/dados    baixa o backup da conta (204 se ainda nao enviou nada)
  *   PUT    /api/dados    sobe o backup da conta
  *   GET    /api/push/chave      chave VAPID publica, pro navegador se inscrever
@@ -78,9 +83,14 @@ import {
 import {
   COOKIE, hashSenha, conferirSenha, criarSessao, usuarioDaSessao, encerrarSessao,
   criarUsuario, acharPorEmail, normalizarEmail, emailCanonico, emailValido, problemaNaSenha,
-  mudarSenha, encerrarOutras, lerCookie, cookieSessao, cookieLimpo,
+  mudarSenha, encerrarOutras, lerCookie, cookieSessao, cookieLimpo, cookieSimples, metodosDe,
   criarRedefinicao, usuarioDaRedefinicao, redefinirComToken, VALIDADE_REDEFINICAO_MIN, FORMATO_TOKEN,
 } from './auth.js'
+import {
+  lerConfigGoogle, googleConfigurado, voltarSeguro, intencaoSegura, novoDesafio, urlDeAutorizacao, NOME_COOKIE as COOKIE_GOOGLE,
+  empacotarDesafio, abrirDesafio, iguais, destinoDoApp, lerPayloadDoJwt, validarIdToken, trocarCodigo, baixarFoto,
+  guardarPerfil, tomarPerfil, escolherConta, bancoGoogle, desligarGoogle,
+} from './google.js'
 import { mascararEmail } from './email.js'
 import { emailConfigurado, enviarEmail, linkDeRedefinicao, urlPublica } from './correio.js'
 import { emailRedefinirSenha, emailSenhaAlterada } from './modelos-email.js'
@@ -349,7 +359,8 @@ async function postConta(req, res) {
 }
 
 /**
- * Apaga a conta e tudo que e dela. Exige a SENHA de novo, mesmo logado: um
+ * Apaga a conta e tudo que e dela. Exige a SENHA de novo (ou, na conta so do
+ * Google, que nao tem senha, o proprio e-mail digitado), mesmo logado: um
  * celular desbloqueado e esquecido por ai nao pode ser o bastante pra apagar
  * (ou, pior, pra um terceiro apagar) anos de treino. As tabelas filhas
  * (sessoes, dados, push_inscricoes, push_avisos, convites, amizades, cartoes,
@@ -364,8 +375,12 @@ async function deleteConta(req, res) {
   // mesmo freio do login: aqui a senha tambem esta sendo adivinhada
   if (freadoPorConta(u.email)) return erro(res, 429, 'Muitas tentativas. Espere uns minutos.')
   const { rows } = await consultar('select senha_hash from usuarios where id = $1', [u.id])
-  if (!rows.length || !(await conferirSenha(senha, rows[0].senha_hash))) {
-    return erro(res, 401, 'Senha incorreta.')
+  if (!rows.length) return erro(res, 401, 'Entre na sua conta.')
+  if (rows[0].senha_hash) {
+    if (!(await conferirSenha(senha, rows[0].senha_hash))) return erro(res, 401, 'Senha incorreta.')
+  } else if (normalizarEmail(corpo.confirmacao) !== normalizarEmail(u.email)) {
+    // conta so do Google nao tem senha: digitar o e-mail e o "tem certeza?"
+    return erro(res, 400, 'Digite o e-mail da conta pra confirmar.')
   }
   await consultar('delete from usuarios where id = $1', [u.id])
   desfrear(req, u.email)
@@ -541,7 +556,9 @@ async function postSessao(req, res) {
    * nao existe ainda assim roda um hash descartavel, senao a resposta voltaria
    * rapido demais e o tempo entregaria a mesma informacao.
    */
-  const ok = usuario
+  // conta so do Google (sem senha) tambem roda o hash descartavel: senao a resposta
+  // rapida entregaria que "esse e-mail existe, mas entra pelo Google"
+  const ok = usuario?.senha_hash
     ? await conferirSenha(senha, usuario.senha_hash)
     : (await hashSenha(senha), false)
   if (!ok) return erro(res, 401, 'E-mail ou senha incorretos.')
@@ -559,7 +576,123 @@ async function deleteSessao(req, res) {
 async function getEu(req, res) {
   const u = await usuarioDaSessao(lerCookie(req, COOKIE))
   if (!u) return responder(res, 204)
-  responder(res, 200, { email: u.email })
+  responder(res, 200, { email: u.email, metodos: await metodosDe(u.id) })
+}
+
+/* ------------------------------------------------------------------ */
+/* LOGIN COM O GOOGLE (ver servidor/google.js)                         */
+/* ------------------------------------------------------------------ */
+
+function redirecionar(res, destino, cookies = []) {
+  res.writeHead(302, {
+    Location: destino,
+    'Cache-Control': 'no-store',
+    ...CABECALHOS_SEGURANCA,
+    ...(cookies.length ? { 'Set-Cookie': cookies } : {}),
+  })
+  res.end()
+}
+
+/**
+ * Hooks de teste: o e2e e o Google falso trocam a troca do codigo e o download da
+ * foto. Em producao nunca sao tocados.
+ */
+export const googleDeps = { trocarCodigo, baixarFoto, banco: bancoGoogle }
+
+/** O app pergunta isto ao abrir a tela de entrada: sem chaves do Google, o botao nem aparece. */
+async function getConfig(req, res) {
+  responder(res, 200, { google: googleConfigurado() })
+}
+
+/**
+ * Comeca o login: sorteia state, verifier e nonce, guarda no cookie (HttpOnly,
+ * so pra /api/google, 10 min) e manda a pessoa pro Google. O `voltar` so vale se
+ * for um caminho interno do app - ver voltarSeguro.
+ */
+async function getGoogleEntrar(req, res) {
+  const q = new URL(req.url, 'http://local').searchParams
+  const voltar = voltarSeguro(q.get('voltar'))
+  const cfg = lerConfigGoogle()
+  if (!cfg) return redirecionar(res, destinoDoApp({ google: 'erro' }, voltar))
+  const desafio = novoDesafio()
+  const cookie = cookieSimples(req, COOKIE_GOOGLE, empacotarDesafio({
+    ...desafio, voltar, intencao: intencaoSegura(q.get('intencao')),
+  }), { caminho: '/api/google', maxAge: 600 })
+  redirecionar(res, urlDeAutorizacao(cfg, desafio), [cookie])
+}
+
+/**
+ * O Google volta pra ca. Tudo que pode dar errado termina num redirecionamento
+ * pro app com `?google=erro` (ou `cancelado`): a pessoa nunca fica numa tela
+ * de erro do servidor, e a mensagem nunca diz o motivo (nao ha o que ela fazer).
+ */
+async function getGoogleRetorno(req, res) {
+  const q = new URL(req.url, 'http://local').searchParams
+  const desafio = abrirDesafio(lerCookie(req, COOKIE_GOOGLE))
+  const voltar = desafio?.voltar ?? '#/'
+  const apagar = cookieSimples(req, COOKIE_GOOGLE, '', { caminho: '/api/google', maxAge: 0 })
+  const sair = (params, extra = []) => redirecionar(res, destinoDoApp(params, voltar), [apagar, ...extra])
+
+  const cfg = lerConfigGoogle()
+  if (!cfg || !desafio) return sair({ google: 'erro' })
+  if (freadoPorIp(req)) return sair({ google: 'erro' })
+  // o state vem ANTES de tudo: sem ele nao e uma volta do login que NOS comecamos
+  if (!iguais(q.get('state'), desafio.state)) return sair({ google: 'erro' })
+  if (q.get('error')) return sair({ google: q.get('error') === 'access_denied' ? 'cancelado' : 'erro' })
+  const code = q.get('code')
+  if (!code || code.length > 2048) return sair({ google: 'erro' })
+
+  let google, resultado, sessaoAtual
+  try {
+    const tokens = await googleDeps.trocarCodigo(cfg, { code, verifier: desafio.verifier })
+    const v = validarIdToken(lerPayloadDoJwt(tokens.id_token), { clientId: cfg.clientId, nonce: desafio.nonce })
+    if (!v.ok) {
+      console.error(`[google] id_token recusado: ${v.motivo}`)
+      return sair({ google: 'erro' })
+    }
+    google = v
+    sessaoAtual = desafio.intencao === 'conectar' ? await usuarioDaSessao(lerCookie(req, COOKIE)) : null
+    resultado = await escolherConta(google, desafio.intencao, sessaoAtual, googleDeps.banco)
+  } catch (e) {
+    console.error('[google] o login falhou:', e.message)
+    return sair({ google: 'erro' })
+  }
+  if (resultado.erro) return sair({ google: resultado.erro })
+
+  const { usuario, como, senhaRemovida } = resultado
+  // nome e foto ficam na memoria por 10 min pro app preencher o perfil (ver getGooglePerfil)
+  guardarPerfil(usuario.id, { nome: google.nome, foto: google.foto })
+
+  if (desafio.intencao === 'conectar') {
+    return sair({ conectou: 'google' })
+  }
+  const { token, expira } = await criarSessao(usuario.id)
+  desfrear(req, usuario.email)
+  sair({ entrou: 'google', ...(como === 'nova' ? { conta: 'nova' } : {}), ...(senhaRemovida ? { senha: 'removida' } : {}) },
+    [cookieSessao(req, token, expira)])
+}
+
+/** Nome e foto do Google, uma vez, pro app preencher o que a pessoa ainda nao tem. */
+async function getGooglePerfil(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  const p = tomarPerfil(u.id)
+  if (!p) return responder(res, 204)
+  const foto = p.foto ? await googleDeps.baixarFoto(p.foto, lerConfigGoogle()) : null
+  responder(res, 200, { nome: p.nome, foto })
+}
+
+/** Solta o Google da conta. Sem senha nao pode: a pessoa ficaria sem jeito de entrar. */
+async function deleteGoogle(req, res) {
+  const u = await exigirLogin(req, res)
+  if (!u) return
+  if (!(await desligarGoogle(u.id))) {
+    const m = await metodosDe(u.id)
+    return m.google
+      ? erro(res, 400, 'Crie uma senha antes de desconectar o Google, senão você perde o acesso à conta.')
+      : erro(res, 400, 'Esta conta não está ligada ao Google.')
+  }
+  responder(res, 204)
 }
 
 const gzip = promisify(gzipCb)
@@ -1044,6 +1177,11 @@ const ROTAS = {
   'POST /api/sessao': postSessao,
   'DELETE /api/sessao': deleteSessao,
   'GET /api/eu': getEu,
+  'GET /api/config': getConfig,
+  'GET /api/google/entrar': getGoogleEntrar,
+  'GET /api/google/retorno': getGoogleRetorno,
+  'GET /api/google/perfil': getGooglePerfil,
+  'DELETE /api/google': deleteGoogle,
   'POST /api/senha/esqueci': postSenhaEsqueci,
   'POST /api/senha/link': postSenhaLink,
   'POST /api/senha/redefinir': postSenhaRedefinir,

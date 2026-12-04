@@ -62,6 +62,16 @@ create table if not exists usuarios (
   criado_em   timestamptz not null default now()
 );
 
+-- Login com Google: a conta pode nao ter senha (entra so pelo Google).
+-- google_sub e o identificador estavel da pessoa no Google (o e-mail pode mudar).
+-- email_verificado: este servidor SO sabe que o e-mail e da pessoa depois de
+-- ela abrir um link mandado pra ele (redefinir a senha) ou entrar pelo Google.
+-- Cadastro com senha NAO confirma o e-mail, entao comeca falso.
+alter table usuarios alter column senha_hash drop not null;
+alter table usuarios add column if not exists google_sub text;
+alter table usuarios add column if not exists email_verificado boolean not null default false;
+create unique index if not exists usuarios_google_sub on usuarios (google_sub) where google_sub is not null;
+
 -- codigo_hash: LEGADO. Era o codigo de recuperacao do tempo em que o app nao
 -- mandava e-mail. Nada mais le nem grava esta coluna (a senha agora se
 -- redefine por link, ver redefinicoes_senha). Fica porque apagar coluna nao

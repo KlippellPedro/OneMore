@@ -266,6 +266,187 @@ console.log('# esqueci a senha (link por e-mail)')
   }
 }
 
+console.log('# login com Google (Google falso)')
+{
+  const FALSO = process.env.ONEMORE_GOOGLE
+  const cfg = (await req('GET', '/config')).j
+  if (!FALSO) {
+    console.log('  pulado: suba servidor/google-falso.mjs e o servidor com as variaveis do Google (veja o topo de google-falso.mjs) e rode com ONEMORE_GOOGLE=http://127.0.0.1:8098')
+  } else if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(FALSO)) {
+    console.log('  Recusado: ONEMORE_GOOGLE nao e local.'); falhas++
+  } else if (!cfg?.google) {
+    console.log('  Recusado: o servidor diz google:false - suba-o com GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_AUTH_URL e GOOGLE_TOKEN_URL'); falhas++
+  } else {
+    const pg = process.env.ONEMORE_DB ? (await import('pg')).default : null
+    const sub = n => 'sub-' + sufixo + '-' + n
+    const mail = n => n + '-g-' + sufixo + '@teste.dev'
+    const persona = p => fetch(FALSO + '/persona', { method: 'POST', body: JSON.stringify(p) })
+    const ip = () => ({ 'x-forwarded-for': '10.77.' + Math.floor(ipN / 250) + '.' + (ipN++ % 250) })
+    const cookiesDe = r => r.headers.getSetCookie().map(c => c.split(';')[0])
+    const nomeCookie = (r, nome) => cookiesDe(r).find(c => c.startsWith(nome + '='))
+    /**
+     * O vai-e-volta inteiro, como o navegador faria (sem seguir redirecionamento, pra ler cada um).
+     * Devolve a resposta FINAL do /retorno: { s, loc, sessao, r }.
+     */
+    async function viaGoogle(p, { intencao = 'entrar', voltar = '#/conta', cookie = '', mexer = x => x, codigoAntigo } = {}) {
+      await persona(p)
+      const ida = await fetch(B + '/google/entrar?intencao=' + intencao + '&voltar=' + encodeURIComponent(voltar), { redirect: 'manual', headers: ip() })
+      const meu = nomeCookie(ida, 'onemore_google')
+      const noGoogle = await fetch(ida.headers.get('location'), { redirect: 'manual' })
+      const volta = new URL(noGoogle.headers.get('location'))
+      const q = mexer({ code: codigoAntigo ?? volta.searchParams.get('code'), state: volta.searchParams.get('state'), error: volta.searchParams.get('error'), cookie: meu })
+      const params = new URLSearchParams()
+      for (const k of ['code', 'state', 'error']) if (q[k]) params.set(k, q[k])
+      const r = await fetch(B + '/google/retorno?' + params, {
+        redirect: 'manual', headers: { ...ip(), cookie: [q.cookie, cookie].filter(Boolean).join('; ') },
+      })
+      return { s: r.status, loc: r.headers.get('location') ?? '', sessao: nomeCookie(r, 'onemore_sessao'), r, ida, codigo: volta.searchParams.get('code') }
+    }
+    const ok_ = r => r.s === 302 && /^\/\?entrou=google/.test(r.loc) && !!r.sessao
+    const erro_ = (r, motivo = 'erro') => r.s === 302 && r.loc.startsWith('/?google=' + motivo) && !r.sessao
+
+    // --- a ida
+    const ida = await fetch(B + '/google/entrar?voltar=%23%2Fconta', { redirect: 'manual', headers: ip() })
+    const destino = new URL(ida.headers.get('location'))
+    checar(ida.status === 302 && destino.origin === FALSO, 'entrar redireciona pro Google', ida.status)
+    checar(destino.searchParams.get('code_challenge_method') === 'S256' && destino.searchParams.get('code_challenge')?.length === 43, 'a ida leva PKCE S256')
+    checar(destino.searchParams.get('state')?.length >= 43 && !!destino.searchParams.get('nonce'), 'a ida leva state e nonce')
+    checar(destino.searchParams.get('redirect_uri') === 'http://localhost:5173/api/google/retorno', 'o redirect_uri vem da configuracao, nao do Host')
+    const ckGoogle = ida.headers.getSetCookie().find(c => c.startsWith('onemore_google='))
+    checar(/HttpOnly/.test(ckGoogle) && /SameSite=Lax/.test(ckGoogle) && /Path=\/api\/google/.test(ckGoogle) && /Max-Age=600/.test(ckGoogle), 'cookie do desafio: HttpOnly, SameSite=Lax, so pra /api/google, 10 min')
+    checar(!ida.headers.get('location').includes('verifier'), 'o verifier nao viaja pro Google na ida')
+    const hostil = await fetch(B + '/google/entrar?voltar=' + encodeURIComponent('https://malicioso.com'), { redirect: 'manual', headers: ip() })
+    checar(hostil.status === 302, 'voltar hostil nao quebra a ida')
+
+    // --- conta nova
+    const novo = await viaGoogle({ sub: sub(1), email: mail('nova'), name: 'Nova Pessoa' })
+    checar(ok_(novo) && novo.loc === '/?entrou=google&conta=nova#/conta', 'conta nova entra pelo Google e volta pro lugar de onde saiu', novo.loc)
+    checar(/Max-Age=0/.test(novo.r.headers.getSetCookie().find(c => c.startsWith('onemore_google='))), 'o cookie do desafio e apagado na volta')
+    const euNovo = await req('GET', '/eu', undefined, novo.sessao)
+    checar(euNovo.j?.email === mail('nova') && euNovo.j?.metodos?.google === true && euNovo.j?.metodos?.senha === false, '/eu diz que entra so pelo Google')
+    const perfil = await req('GET', '/google/perfil', undefined, novo.sessao)
+    checar(perfil.s === 200 && perfil.j.nome === 'Nova Pessoa' && /^data:image\/png;base64,/.test(perfil.j.foto ?? ''), 'perfil do Google: nome e foto baixada pelo servidor (data URL)')
+    checar((await req('GET', '/google/perfil', undefined, novo.sessao)).s === 204, 'o perfil sai uma vez so')
+    checar((await req('GET', '/google/perfil')).s === 401, 'perfil exige login')
+    const semSenha = await req('POST', '/sessao', { email: mail('nova'), senha: 'qualquer-coisa-123' })
+    const inexistente = await req('POST', '/sessao', { email: mail('nunca-existiu'), senha: 'qualquer-coisa-123' })
+    checar(semSenha.s === 401 && semSenha.j.erro === inexistente.j.erro, 'login com senha numa conta so do Google nao revela nada')
+    checar((await req('GET', '/dados', undefined, novo.sessao)).s === 204, 'a conta nova ja pode usar o backup')
+
+    // --- entrar de novo (mesmo google_sub) e e-mail do Google que mudou
+    const de_novo = await viaGoogle({ sub: sub(1), email: mail('nova-trocou'), name: 'Nova Pessoa' })
+    checar(ok_(de_novo) && !/conta=nova/.test(de_novo.loc), 'voltar a entrar pelo Google nao cria outra conta')
+    checar((await req('GET', '/eu', undefined, de_novo.sessao)).j?.email === mail('nova'), 'o google_sub manda: e a mesma conta mesmo com o e-mail do Google diferente')
+
+    // --- defesas
+    const stateErrado = await viaGoogle({ sub: sub(2), email: mail('x2') }, { mexer: q => ({ ...q, state: 'state-forjado-' + 'x'.repeat(40) }) })
+    checar(erro_(stateErrado), 'state errado e recusado')
+    const semState = await viaGoogle({ sub: sub(2), email: mail('x2') }, { mexer: q => ({ ...q, state: '' }) })
+    checar(erro_(semState), 'sem state e recusado')
+    const semCookie = await viaGoogle({ sub: sub(2), email: mail('x2') }, { mexer: q => ({ ...q, cookie: '' }) })
+    checar(erro_(semCookie), 'sem o cookie do desafio e recusado')
+    const cookieLixo = await viaGoogle({ sub: sub(2), email: mail('x2') }, { mexer: q => ({ ...q, cookie: 'onemore_google=lixo' }) })
+    checar(erro_(cookieLixo), 'cookie do desafio adulterado e recusado')
+    const reuso = await viaGoogle({ sub: sub(3), email: mail('x3') })
+    checar(ok_(reuso), 'conta x3 entra')
+    const repetido = await viaGoogle({ sub: sub(3), email: mail('x3') }, { codigoAntigo: reuso.codigo })
+    checar(erro_(repetido), 'o mesmo codigo nao troca duas vezes')
+    const cancelou = await viaGoogle({ sub: sub(4), email: mail('x4'), cancelar: true })
+    checar(erro_(cancelou, 'cancelado'), 'cancelar no Google volta com google=cancelado')
+    const falhou = await viaGoogle({ sub: sub(4), email: mail('x4'), erro: true })
+    checar(erro_(falhou), 'erro do Google volta com google=erro')
+    for (const defeito of ['nonce', 'aud', 'iss', 'exp']) {
+      checar(erro_(await viaGoogle({ sub: sub(4), email: mail('x4'), adulterar: defeito })), 'id_token com ' + defeito + ' adulterado e recusado')
+    }
+    checar(erro_(await viaGoogle({ sub: sub(4), email: mail('x4'), email_verified: false })), 'e-mail nao verificado pelo Google e recusado')
+    checar((await req('POST', '/sessao', { email: mail('x4'), senha: 'Senha-forte-123' })).s === 401, 'nenhuma dessas tentativas criou conta')
+    const hostilVolta = await viaGoogle({ sub: sub(5), email: mail('x5') }, { voltar: 'https://malicioso.com' })
+    checar(ok_(hostilVolta) && hostilVolta.loc === '/?entrou=google&conta=nova#/', 'voltar=https://malicioso.com vira #/', hostilVolta.loc)
+    const comConsulta = await viaGoogle({ sub: sub(6), email: mail('x6') }, { voltar: '#/social/adicionar?convite=K7Q2-XP9M' })
+    checar(comConsulta.loc.endsWith('#/social/adicionar?convite=K7Q2-XP9M'), 'voltar interno com ?convite= e mantido')
+    checar(erro_(await viaGoogle({ sub: sub(2), email: mail('x2') }, { mexer: q => ({ ...q, code: 'codigo-inventado' }) })), 'codigo inventado e recusado')
+
+    // --- conta antiga com senha, e-mail NUNCA confirmado: ligar apaga a senha (pre-sequestro)
+    const antiga = await conta('gantiga')
+    const antigaOutra = await req('POST', '/sessao', { email: antiga.email, senha: 'Senha-forte-gantiga' })
+    await req('PUT', '/dados', { payload: { app: 'onemore', perfil: { nome: 'Dados da antiga' }, dados: {} } }, antiga.cookie)
+    const ligou = await viaGoogle({ sub: sub(7), email: antiga.email, name: 'Dona Antiga' })
+    checar(ok_(ligou) && /senha=removida/.test(ligou.loc) && !/conta=nova/.test(ligou.loc), 'conta com senha e e-mail nao confirmado: liga e avisa que a senha saiu', ligou.loc)
+    checar((await req('GET', '/eu', undefined, ligou.sessao)).j?.email === antiga.email, 'e a MESMA conta (os dados dela estao la)')
+    const mt = (await req('GET', '/eu', undefined, ligou.sessao)).j?.metodos
+    checar(mt?.google === true && mt?.senha === false, 'agora entra so pelo Google')
+    checar((await req('GET', '/eu', undefined, antiga.cookie)).s === 204 && (await req('GET', '/eu', undefined, ck(antigaOutra))).s === 204, 'as sessoes antigas foram derrubadas')
+    checar((await req('POST', '/sessao', { email: antiga.email, senha: 'Senha-forte-gantiga' })).s === 401, 'a senha antiga (de quem pode ter se cadastrado antes) nao serve mais')
+    checar((await req('GET', '/dados', undefined, ligou.sessao)).j?.payload?.perfil?.nome === 'Dados da antiga', 'os treinos (backup) da conta antiga continuam la')
+
+    // --- conta antiga com e-mail JA confirmado (precisa do banco descartavel): ligar mantem a senha
+    if (pg) {
+      const c = new pg.Client({ connectionString: process.env.ONEMORE_DB })
+      await c.connect()
+      try {
+        const confirmada = await conta('gconf')
+        await c.query('update usuarios set email_verificado = true where email = $1', [confirmada.email])
+        const lig = await viaGoogle({ sub: sub(8), email: confirmada.email })
+        checar(ok_(lig) && !/senha=removida/.test(lig.loc), 'e-mail ja confirmado: liga e NAO apaga a senha')
+        checar((await req('POST', '/sessao', { email: confirmada.email, senha: 'Senha-forte-gconf' })).s === 200, 'e a senha continua entrando')
+        const m2 = (await req('GET', '/eu', undefined, lig.sessao)).j?.metodos
+        checar(m2?.google === true && m2?.senha === true, 'entra com os dois')
+        const g = await c.query('select google_sub, senha_hash from usuarios where email = $1', [confirmada.email])
+        checar(g.rows[0].google_sub === sub(8), 'o banco guarda o google_sub')
+      } finally { await c.end() }
+    } else console.log('  pulado o caso do e-mail ja confirmado: passe ONEMORE_DB')
+
+    // --- e-mail ja ligado a OUTRO Google nao e tomado
+    const emUso = await viaGoogle({ sub: sub(9), email: mail('nova') })
+    checar(erro_(emUso, 'em-uso'), 'o e-mail de uma conta ligada a outro Google nao e tomado por um terceiro')
+
+    // --- conectar o Google numa conta logada
+    const logada = await conta('gcon')
+    const sem = await viaGoogle({ sub: sub(10), email: mail('gcon-google') }, { intencao: 'conectar' })
+    checar(erro_(sem, 'sem-sessao'), 'conectar sem estar logado e recusado')
+    const con = await viaGoogle({ sub: sub(10), email: mail('gcon-google') }, { intencao: 'conectar', cookie: logada.cookie })
+    checar(con.s === 302 && con.loc === '/?conectou=google#/conta' && !con.sessao, 'conectar liga e NAO troca a sessao', con.loc)
+    const m3 = (await req('GET', '/eu', undefined, logada.cookie)).j
+    checar(m3?.email === logada.email && m3.metodos.google === true && m3.metodos.senha === true, 'a conta passa a entrar com os dois, mesmo com o e-mail do Google diferente')
+    checar((await req('POST', '/sessao', { email: logada.email, senha: 'Senha-forte-gcon' })).s === 200, 'a senha continua valendo')
+    const outraConta = await conta('gcon2')
+    const tomou = await viaGoogle({ sub: sub(10), email: mail('gcon-google') }, { intencao: 'conectar', cookie: outraConta.cookie })
+    checar(erro_(tomou, 'em-uso'), 'um Google que ja e de outra conta nao liga numa segunda')
+    const segundo = await viaGoogle({ sub: sub(11), email: mail('gcon-google-2') }, { intencao: 'conectar', cookie: logada.cookie })
+    checar(erro_(segundo, 'ja-tem-google'), 'conta que ja tem um Google nao liga outro sem desconectar')
+
+    // --- desconectar
+    checar((await req('DELETE', '/google')).s === 401, 'desconectar exige login')
+    const des = await req('DELETE', '/google', undefined, logada.cookie)
+    checar(des.s === 204, 'desconectar (conta com senha)')
+    checar((await req('GET', '/eu', undefined, logada.cookie)).j?.metodos?.google === false, 'e o Google sai dos metodos')
+    checar((await req('DELETE', '/google', undefined, logada.cookie)).s === 400, 'desconectar sem Google ligado da 400')
+    const soGoogle = await req('DELETE', '/google', undefined, novo.sessao)
+    checar(soGoogle.s === 400 && /senha/i.test(soGoogle.j.erro), 'conta so do Google nao pode desconectar (ficaria sem jeito de entrar)')
+
+    // --- criar senha numa conta so do Google
+    const cria = await req('PUT', '/senha', { nova: 'Cavalo-bateria-grampo-9' }, novo.sessao)
+    checar(cria.s === 204, 'conta so do Google cria senha sem informar a atual')
+    const m4 = (await req('GET', '/eu', undefined, novo.sessao)).j?.metodos
+    checar(m4?.google === true && m4?.senha === true, 'passa a ter os dois metodos')
+    checar((await req('POST', '/sessao', { email: mail('nova'), senha: 'Cavalo-bateria-grampo-9' })).s === 200, 'e entra com e-mail e senha')
+    checar((await req('PUT', '/senha', { nova: 'Outra-senha-forte-77' }, novo.sessao)).s === 401, 'depois de ter senha, trocar exige a atual')
+
+    // --- excluir conta so do Google pede o e-mail
+    persona({ sub: sub(12), email: mail('apagar') })
+    const apagar = await viaGoogle({ sub: sub(12), email: mail('apagar') })
+    const semConf = await req('DELETE', '/conta', {}, apagar.sessao)
+    checar(semConf.s === 400, 'excluir conta so do Google sem confirmacao: 400')
+    checar((await req('DELETE', '/conta', { confirmacao: 'outro@teste.dev' }, apagar.sessao)).s === 400, 'com o e-mail errado: 400')
+    checar((await req('DELETE', '/conta', { senha: 'qualquer-coisa-123' }, apagar.sessao)).s === 400, 'senha nao serve onde nao ha senha')
+    checar((await req('DELETE', '/conta', { confirmacao: mail('apagar').toUpperCase() }, apagar.sessao)).s === 200, 'digitando o e-mail (qualquer caixa) a conta e excluida')
+    checar((await req('GET', '/eu', undefined, apagar.sessao)).s === 204, 'e a sessao morre junto')
+    const volta = await viaGoogle({ sub: sub(12), email: mail('apagar') })
+    checar(ok_(volta) && /conta=nova/.test(volta.loc), 'o mesmo Google depois da exclusao comeca uma conta nova, vazia')
+    await persona({})
+  }
+}
+
 console.log('# CSRF')
 const csrf = await req('PUT', '/dados', { payload: { app: 'onemore', dados: {} } }, A.cookie, { 'sec-fetch-site': 'cross-site' })
 checar(csrf.s === 403, 'escrita cross-site bloqueada')

@@ -230,7 +230,7 @@ export async function apagarTudoNaConta() {
  */
 export const API = '/api'
 
-export interface Usuario { email: string }
+export interface Usuario { email: string; metodos?: { google: boolean; senha: boolean } }
 
 /** Erro da API com o status HTTP junto: a tela decide o que fazer (ex.: 409 = e-mail ja tem conta). */
 export class ErroApi extends Error {
@@ -365,14 +365,14 @@ export async function sair() {
 }
 
 /**
- * Apaga a conta e tudo que esta na nuvem (exige a senha). Os dados deste
+ * Apaga a conta e tudo que esta na nuvem. Exige a senha; quem so tem o Google confirma digitando o proprio e-mail. Os dados deste
  * aparelho ficam: o app continua funcionando offline, so sem conta.
  */
-export async function excluirConta(senha: string) {
+export async function excluirConta(prova: { senha: string } | { confirmacao: string }) {
   // quem esta sendo excluida - antes de excluir, depois nao ha mais sessao pra perguntar
   const eu = await usuarioAtual().catch(() => null)
   // primeiro a conta: com a senha errada nada pode mudar (nem o push deste aparelho)
-  await chamar('/conta', { method: 'DELETE', body: JSON.stringify({ senha }) })
+  await chamar('/conta', { method: 'DELETE', body: JSON.stringify(prova) })
   // o servidor ja esqueceu a inscricao (cascade); falta o navegador parar de receber
   await desligarPush().catch(() => {})
   // onemore:cartao e a marca do ultimo cartao de amigos enviado (lib/amigos.ts):

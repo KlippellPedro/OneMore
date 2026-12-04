@@ -257,6 +257,64 @@ sessão é um token aleatório de 256 bits gravado no banco **só como SHA-256**
 viaja num cookie `HttpOnly` — fora do alcance de qualquer script da página. Cada
 conta só enxerga a própria linha da tabela `dados`.
 
+### Entrar com o Google
+
+O botão **Continuar com o Google** aparece na tela de entrada e em *Conta e segurança*
+**só quando o servidor tem as credenciais** (`GET /api/config` responde `google: true`).
+Sem elas o app funciona igual, só sem o botão.
+
+Variáveis (nas Variáveis da Discloud e no `.env` local):
+
+| Variável | O que é |
+|---|---|
+| `GOOGLE_CLIENT_ID` | ID do cliente OAuth (Google Cloud Console → Credenciais) |
+| `GOOGLE_CLIENT_SECRET` | segredo do mesmo cliente (nunca vai pro navegador) |
+| `URL_PUBLICA` | `https://seu-dominio` em produção, `http://localhost:5173` no desenvolvimento |
+
+URI de redirecionamento autorizada, no Google: `<URL_PUBLICA>/api/google/retorno`
+(uma pra produção, outra pro `localhost`). Escopos: `openid email profile` — nada além.
+
+Como funciona por dentro (tudo no servidor, `servidor/google.js`; o navegador não carrega
+nenhum script do Google):
+
+- **OAuth 2.0 com PKCE (S256) + OpenID Connect.** O `state`, o `nonce` e o verificador do PKCE ficam num cookie
+  `onemore_google` (HttpOnly, 10 min, só em `/api/google`) e são conferidos na volta;
+  o `redirect_uri` vem só de `URL_PUBLICA`, nunca do cabeçalho da requisição.
+- O `id_token` vem direto do endpoint do Google por TLS e tem `iss`, `aud`, `azp`,
+  `exp`, `nonce` e `email_verified` conferidos (`validarIdToken`).
+- O `voltar` (pra onde o app retorna) só aceita `#/rota` — qualquer outra coisa vira
+  `#/`, então não dá pra usar o login como redirecionador aberto.
+- **Qual conta?** Primeiro pelo identificador do Google (`google_sub`); depois pelo
+  e-mail (liga a uma conta que já existia); senão cria uma nova.
+- **Proteção contra sequestro de conta.** Se a conta existente tem senha e o e-mail
+  **nunca foi confirmado**, quem a criou pode não ser o dono do e-mail. Ao ligar o Google
+  a ela, a senha é **removida** e as outras sessões e links de redefinição caem (o app
+  avisa, e a pessoa cria outra senha em *Conta e segurança*). `email_verificado` vira
+  verdadeiro quando o e-mail é provado: link de senha usado ou login com o Google.
+- Conta **só do Google** não tem senha: o login por senha responde o mesmo erro genérico
+  de qualquer senha errada (sem revelar nada), *Criar senha* não pede a atual, o Google só
+  desconecta depois de existir uma senha, e *Excluir conta* pede o e-mail da conta.
+- Nome e foto vêm **uma vez**: o servidor baixa a foto (só `https://*.googleusercontent.com`,
+  até 200 KB, PNG/JPEG/WEBP conferidos pelos primeiros bytes, sem seguir redirecionamento)
+  e guarda nome e foto 10 minutos na memória até o app buscar (`GET /api/google/perfil`).
+  O app só preenche o que a pessoa ainda não tem no perfil.
+- Voltando do Google, o app confere de quem são os dados do aparelho **antes** de
+  sincronizar (a mesma tela de "aparelho com dados de outra conta" do login por e-mail).
+
+**Testar sem credencial** (`servidor/google-falso.mjs`, um "Google" de mentira que só
+escuta em `127.0.0.1` e só é aceito fora de produção):
+
+```
+node servidor/google-falso.mjs                       # porta 8098
+GOOGLE_CLIENT_ID=teste GOOGLE_CLIENT_SECRET=teste \
+GOOGLE_AUTH_URL=http://127.0.0.1:8098/auth GOOGLE_TOKEN_URL=http://127.0.0.1:8098/token \
+node servidor.js --porta=8099                        # com DATABASE_URL de um Postgres de teste
+curl -X POST 127.0.0.1:8098/persona -d '{"email":"bia@teste.dev","name":"Bia"}'
+```
+
+`npm run test:api` exercita o fluxo inteiro contra ele quando `ONEMORE_GOOGLE=http://127.0.0.1:8098`
+(e `ONEMORE_DB` pra o caso do e-mail confirmado).
+
 ### Esqueci a senha (link por e-mail)
 
 Como nos apps de verdade: em *Esqueci a senha* a pessoa digita o e-mail, recebe uma
@@ -282,6 +340,8 @@ E sempre `URL_PUBLICA=https://seu-dominio`. Sem provedor o app funciona normal; 
 *Esqueci a senha* responde "serviço indisponível". Os modelos dos e-mails (claro/escuro,
 texto puro junto) estão em `servidor/modelos-email.js`. Em desenvolvimento,
 `EMAIL_CAIXA=<pasta>` grava as mensagens em arquivos em vez de enviar.
+
+### Sincronização
 
 A sincronização **funde** os dois lados, registro por registro. Não existe mais
 *enviar* nem *baixar* — só **Sincronizar agora**. Cada linha é decidida pelo próprio
