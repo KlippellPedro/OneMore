@@ -1,25 +1,29 @@
 import type { Alimento } from './types'
 
 /**
- * [nome, categoria, kcal, prot, carb, gord, fibra, sodio, medidas, unidade?]
+ * [nome, categoria, kcal, prot, carb, gord, fibra, sodio, medidas, unidade?, fonte?]
  *
- * `sódio` e em MILIGRAMAS por 100 g, referencia TACO/USDA, e vale pro alimento
- * COMO ESTA - sem sal adicionado. Arroz e feijao cozidos aparecem com ~2 mg
+ * `sódio` e em MILIGRAMAS por 100 g e vale pro alimento COMO ESTA - sem sal
+ * adicionado. Só os itens com `fonte` têm correspondência individual conferida;
+ * os demais valores do catálogo são referências sem rastreio por item. Arroz e
+ * feijao cozidos aparecem com ~2 mg
  * porque e isso que o graõ tem: o sal da panela nao esta aqui, ele e lancado
  * separado como "Sal de cozinha". Fingir um valor medio de sal caseiro daria um
  * numero errado pra todo mundo.
  */
-type Linha = [string, string, number, number, number, number, number, number, string, ('g' | 'ml')?]
+type Linha = [string, string, number, number, number, number, number | null, number | null, string, ('g' | 'ml')?, string?]
+
+const FONTE_TACO = 'TACO 4ª ed. (NEPA/UNICAMP, 2011)'
 
 const L: Linha[] = [
   /* ------------------------- CARBOIDRATOS ------------------------- */
-  ['Arroz branco cozido', 'Carboidratos', 128, 2.5, 28.1, 0.2, 1.6, 1, 'colher de sopa:25|escumadeira:80|prato (porção):150'],
-  ['Arroz integral cozido', 'Carboidratos', 124, 2.6, 25.8, 1.0, 2.7, 1, 'colher de sopa:25|escumadeira:80|prato (porção):150'],
+  ['Arroz branco cozido', 'Carboidratos', 128, 2.5, 28.1, 0.2, 1.6, 1.2, 'colher de sopa:25|escumadeira:80|prato (porção):150', undefined, FONTE_TACO],
+  ['Arroz integral cozido', 'Carboidratos', 124, 2.6, 25.8, 1.0, 2.7, 1.2, 'colher de sopa:25|escumadeira:80|prato (porção):150', undefined, FONTE_TACO],
   ['Macarrão cozido', 'Carboidratos', 158, 5.8, 30.9, 1.1, 1.8, 1, 'pegador:80|prato (porção):200'],
   ['Batata inglesa cozida', 'Carboidratos', 52, 1.2, 11.9, 0.1, 1.3, 2, 'unidade média:135|colher de sopa:30'],
   ['Batata doce cozida', 'Carboidratos', 77, 0.6, 18.4, 0.1, 2.2, 9, 'unidade média:150|fatia:40'],
-  ['Mandioca cozida', 'Carboidratos', 125, 0.6, 30.1, 0.3, 1.6, 2, 'pedaco medio:80'],
-  ['Pão francês', 'Carboidratos', 300, 8.0, 58.6, 3.1, 2.3, 648, 'unidade:50|metade:25'],
+  ['Mandioca cozida', 'Carboidratos', 125, 0.6, 30.1, 0.3, 1.6, 0.9, 'pedaco medio:80', undefined, FONTE_TACO],
+  ['Pão francês', 'Carboidratos', 300, 8.0, 58.6, 3.1, 2.3, 648, 'unidade:50|metade:25', undefined, FONTE_TACO],
   ['Pão de forma integral', 'Carboidratos', 253, 9.4, 49.9, 3.7, 6.9, 480, 'fatia:25|2 fatias:50'],
   ['Pão de forma branco', 'Carboidratos', 269, 8.0, 51.0, 3.5, 2.3, 500, 'fatia:25|2 fatias:50'],
   ['Tapioca (goma hidratada)', 'Carboidratos', 240, 0.0, 60.0, 0.0, 0.5, 1, 'colher de sopa:20|beiju medio:60'],
@@ -28,7 +32,7 @@ const L: Linha[] = [
   ['Cuscuz de milho cozido', 'Carboidratos', 113, 2.2, 25.3, 0.5, 1.6, 5, 'fatia:80|prato:150'],
   ['Pão de queijo', 'Carboidratos', 337, 5.5, 40.0, 17.0, 1.0, 570, 'unidade pequena:20|unidade grande:50'],
   ['Farofa pronta', 'Carboidratos', 406, 2.5, 78.0, 10.0, 5.0, 700, 'colher de sopa:15'],
-  ['Macarrão instantaneo', 'Carboidratos', 436, 9.0, 60.0, 17.0, 3.0, 1800, 'pacote:80'],
+  ['Macarrão instantâneo', 'Carboidratos', 436, 8.8, 62.4, 17.2, 5.6, 1515.5, 'pacote:80', undefined, FONTE_TACO],
   ['Panqueca de aveia', 'Carboidratos', 190, 9.0, 22.0, 6.0, 3.0, 120, 'unidade:70'],
   ['Torrada integral', 'Carboidratos', 380, 11.0, 70.0, 6.0, 6.0, 600, 'unidade:8'],
 
@@ -42,12 +46,13 @@ const L: Linha[] = [
 
   /* ------------------------- PROTEINAS ------------------------- */
   ['Peito de frango grelhado', 'Proteínas', 165, 31.0, 0.0, 3.6, 0, 70, 'file medio:120|file grande:180'],
+  ['Peito de frango sem pele cozido', 'Proteínas', 162.9, 31.5, 0, 3.2, null, 36.2, '', undefined, FONTE_TACO],
   ['Coxa de frango sem pele cozida', 'Proteínas', 170, 26.0, 0.0, 7.0, 0, 86, 'unidade:70'],
   ['Sobrecoxa assada sem pele', 'Proteínas', 184, 25.0, 0.0, 9.0, 0, 88, 'unidade:90'],
   ['Ovo de galinha cozido', 'Proteínas', 146, 13.3, 0.6, 9.5, 0, 140, 'unidade:50|gema:17|clara:33'],
   ['Ovo mexido (com oleo)', 'Proteínas', 196, 13.0, 1.0, 15.0, 0, 150, 'unidade:55'],
   ['Clara de ovo', 'Proteínas', 52, 10.9, 0.7, 0.2, 0, 166, 'unidade:33|copo:240'],
-  ['Patinho grelhado', 'Proteínas', 219, 35.9, 0.0, 7.3, 0, 53, 'bife medio:100'],
+  ['Patinho grelhado', 'Proteínas', 219, 35.9, 0.0, 7.3, null, 60.3, 'bife medio:100', undefined, FONTE_TACO],
   ['Alcatra grelhada', 'Proteínas', 241, 32.0, 0.0, 12.0, 0, 55, 'bife medio:120'],
   ['Coxão mole cozido', 'Proteínas', 219, 32.0, 0.0, 9.0, 0, 50, 'porcao:100'],
   ['Contrafilé grelhado', 'Proteínas', 278, 32.0, 0.0, 16.0, 0, 55, 'bife medio:130'],
@@ -74,15 +79,16 @@ const L: Linha[] = [
   ['Carne seca dessalgada cozida', 'Proteínas', 211, 31.0, 0.0, 9.0, 0, 1200, 'pedaco medio:80'],
 
   /* ------------------------- LEGUMINOSAS ------------------------- */
-  ['Feijão carioca cozido', 'Leguminosas', 76, 4.8, 13.6, 0.5, 8.5, 2, 'concha média:80|colher de sopa:25'],
-  ['Feijão preto cozido', 'Leguminosas', 77, 4.5, 14.0, 0.5, 8.4, 2, 'concha média:80|colher de sopa:25'],
+  ['Feijão carioca cozido', 'Leguminosas', 76, 4.8, 13.6, 0.5, 8.5, 1.8, 'concha média:80|colher de sopa:25', undefined, FONTE_TACO],
+  ['Feijão preto cozido', 'Leguminosas', 77, 4.5, 14.0, 0.5, 8.4, 1.9, 'concha média:80|colher de sopa:25', undefined, FONTE_TACO],
   ['Lentilha cozida', 'Leguminosas', 116, 9.0, 20.1, 0.4, 7.9, 2, 'concha média:80|colher de sopa:25'],
   ['Grão de bico cozido', 'Leguminosas', 164, 8.9, 27.4, 2.6, 7.6, 6, 'concha média:80|colher de sopa:25'],
   ['Soja cozida', 'Leguminosas', 172, 18.2, 8.4, 9.0, 6.0, 2, 'colher de sopa:25'],
   ['Tofu', 'Leguminosas', 76, 8.1, 1.9, 4.8, 0.3, 10, 'fatia:40|porcao:100'],
   ['Ervilha cozida', 'Leguminosas', 81, 5.4, 14.5, 0.4, 5.1, 3, 'colher de sopa:20'],
 
-  ['Feijão fradinho cozido', 'Leguminosas', 78, 5.1, 13.5, 0.5, 6.5, 4, 'concha média:80'],
+  ['Feijão fradinho cozido', 'Leguminosas', 78, 5.1, 13.5, 0.6, 7.5, 1.0, 'concha média:80', undefined, FONTE_TACO],
+  ['Feijão jalo cozido', 'Leguminosas', 92.7, 6.1, 16.5, 0.5, 13.9, 0.5, '', undefined, FONTE_TACO],
   ['Proteína de soja texturizada (hidratada)', 'Leguminosas', 96, 15.0, 6.0, 1.0, 4.0, 10, 'colher de sopa:20|xicara:90'],
 
   /* ------------------------- LATICINIOS ------------------------- */
@@ -108,6 +114,7 @@ const L: Linha[] = [
   /* ------------------------- FRUTAS ------------------------- */
   ['Banana prata', 'Frutas', 98, 1.3, 26.0, 0.1, 2.0, 1, 'unidade média:70|unidade grande:100'],
   ['Banana nanica', 'Frutas', 92, 1.4, 23.8, 0.1, 1.9, 1, 'unidade média:85'],
+  ['Banana-da-terra crua', 'Frutas', 128, 1.4, 33.7, 0.2, 1.5, null, '', undefined, FONTE_TACO],
   ['Maçã', 'Frutas', 56, 0.3, 15.2, 0.0, 1.3, 1, 'unidade média:130'],
   ['Laranja', 'Frutas', 45, 1.0, 11.5, 0.1, 1.1, 1, 'unidade média:180'],
   ['Mamão papaia', 'Frutas', 40, 0.5, 10.4, 0.1, 1.0, 3, 'metade:170|fatia:100'],
@@ -215,13 +222,16 @@ const L: Linha[] = [
 ]
 
 export const ALIMENTOS_SEED: Alimento[] = L.map(
-  ([nome, categoria, kcal, prot, carb, gord, fibra, sodio, medidas, unidade]) => ({
+  ([nome, categoria, kcal, prot, carb, gord, fibra, sodio, medidas, unidade, fonte]) => ({
     id: 'al_' + nome.toLowerCase()
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
     nome,
     categoria,
-    kcal, prot, carb, gord, fibra, sodio,
+    kcal, prot, carb, gord,
+    ...(fibra != null ? { fibra } : {}),
+    ...(sodio != null ? { sodio } : {}),
+    ...(fonte ? { fonte } : {}),
     unidadeBase: unidade ?? 'g',
     medidas: medidas.split('|').filter(Boolean).map(m => {
       const [n, g] = m.split(':')

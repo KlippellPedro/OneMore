@@ -21,6 +21,10 @@ export interface Exercicio {
   erros?: string[]
   /** Link (YouTube etc). O usuario pode colar o dele. */
   videoUrl?: string
+  /** Esconde a demonstracao curada do catalogo neste aparelho/conta. */
+  videoPadraoOculto?: boolean
+  /** Nomes alternativos para busca, sem criar exercicios duplicados. */
+  aliases?: string[]
   /** Imagem: data URL do proprio celular ou link. */
   imagemUrl?: string
   /** true = criado pelo usuario (nunca sobrescrito pelo seed). */
@@ -152,6 +156,8 @@ export interface Alimento {
    * o app nao tem como saber.
    */
   sodio?: number
+  /** Referencia dos valores nutricionais, quando foi conferida por item. */
+  fonte?: string
   unidadeBase: 'g' | 'ml'
   medidas: Medida[]
   custom?: boolean
@@ -196,6 +202,16 @@ export interface DietaSalva {
 
 export interface RefeicaoSalva { nome: NomeRefeicao; horario: string; itens: ItemRefeicao[]; ordem: number }
 
+/** Nutrientes da porcao consumida, congelados no momento do lancamento. */
+export interface NutrientesConsumidos {
+  kcal: number
+  prot: number
+  carb: number
+  gord: number
+  fibra: number
+  sodio: number
+}
+
 export interface RegistroDieta {
   id: string
   data: string            // YYYY-MM-DD
@@ -209,6 +225,13 @@ export interface RegistroDieta {
    * trocado continuaria aparecendo como pendente na refeicao.
    */
   noLugarDe?: string
+  /** Nome e marca como estavam quando a refeicao foi registrada. */
+  alimentoNome?: string
+  alimentoMarca?: string
+  /** Total da porcao registrada; alteracoes futuras no catalogo nao mudam o diario. */
+  nutrientes?: NutrientesConsumidos
+  /** false quando a fonte do alimento nao informa sodio; o total diario fica parcial. */
+  sodioInformado?: boolean
   ts: number
   atualizadoEm: number
 }

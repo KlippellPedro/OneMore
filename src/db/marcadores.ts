@@ -76,7 +76,7 @@ const POR_MARCADOR: Record<Marcador, string[]> = {
   leite: ['Leite sem lactose integral', 'Iogurte sem lactose'],
   gluten: [
     'Macarrão cozido', 'Pão francês', 'Pão de forma integral', 'Pão de forma branco',
-    'Aveia em flocos', 'Granola', 'Macarrão instantaneo', 'Panqueca de aveia',
+    'Aveia em flocos', 'Granola', 'Macarrão instantâneo', 'Panqueca de aveia',
     'Torrada integral', 'Biscoito recheado', 'Bolacha água e sal',
     'Pizza de mussarela', 'Coxinha', 'Shoyu', 'Barra de proteína', 'Cerveja',
   ],

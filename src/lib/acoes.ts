@@ -384,11 +384,18 @@ export async function registrarAlimento(
   const gramas = gramasExatas != null && Number.isFinite(gramasExatas) && gramasExatas >= 0
     ? gramasExatas
     : paraGramas(alimento, qtd, medida)
+  const agora = Date.now()
+  const nutrientes = macrosDe(alimento, gramas)
   await db.dieta.put({
     id: uid(), data, refeicao, alimentoId: alimento.id,
-    qtd, medida, gramas, noLugarDe, ts: Date.now(), atualizadoEm: Date.now(),
+    qtd, medida, gramas, noLugarDe,
+    alimentoNome: alimento.nome,
+    alimentoMarca: alimento.marca,
+    nutrientes,
+    sodioInformado: alimento.sodio != null,
+    ts: agora, atualizadoEm: agora,
   })
-  return macrosDe(alimento, gramas)
+  return nutrientes
 }
 
 /** Tira um lancamento do diario e devolve ele - e o que o "Desfazer" grava de volta. */

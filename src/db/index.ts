@@ -5,6 +5,7 @@ import type {
   Lembrete, Apagado, SemanaSalva,
 } from './types'
 import { calcularMelhores, type MelhorExercicio } from './melhores'
+import { completarSnapshotRegistro } from '../lib/nutricao'
 
 export class OneMoreDB extends Dexie {
   exercicios!: Table<Exercicio, string>
@@ -109,6 +110,28 @@ export class OneMoreDB extends Dexie {
      */
     this.version(9).stores({
       semanas: 'id, atualizadoEm',
+    })
+
+    /**
+     * v10: cada lancamento da dieta passa a guardar nome, marca e nutrientes
+     * da porcao no momento em que foi registrada. O preenchimento usa o
+     * catalogo local atual como referencia para o historico antigo.
+     */
+    this.version(10).stores({}).upgrade(async tx => {
+      const alimentos = new Map<string, Alimento>(
+        (await tx.table('alimentos').toArray()).map((a: Alimento) => [a.id, a] as const),
+      )
+      const registros = await tx.table('dieta').toArray() as RegistroDieta[]
+      if (registros.length) {
+        await tx.table('dieta').bulkPut(registros.map(r =>
+          completarSnapshotRegistro(r, alimentos.get(r.alimentoId)),
+        ))
+      }
+    })
+
+    // v11: indice para buscar os lancamentos mais recentes sem varrer todo o diario.
+    this.version(11).stores({
+      dieta: 'id, data, refeicao, alimentoId, ts, [data+refeicao]',
     })
   }
 }

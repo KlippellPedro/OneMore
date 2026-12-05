@@ -127,6 +127,8 @@ function lerAlimento(v: unknown): Alimento | null {
   }
   const marca = texto(v.marca, 80)
   if (marca) a.marca = marca
+  const fonte = texto(v.fonte, 160)
+  if (fonte) a.fonte = fonte
   const fibra = numero(v.fibra, 0, 1000)
   if (fibra != null) a.fibra = fibra
   const sodio = numero(v.sodio, 0, 100000)

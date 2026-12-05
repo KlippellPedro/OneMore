@@ -35,7 +35,7 @@ export default function Alimentos() {
         if (cat !== 'todos' && cat !== 'favoritos' && cat !== 'meus'
           && !mesmoTexto(a.categoria, cat)) return false
         if (!q) return true
-        return normalizar(a.nome).includes(q)
+        return normalizar(a.nome).includes(q) || normalizar(a.marca ?? '').includes(q)
       })
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   }, [todos, busca, cat])
@@ -46,7 +46,7 @@ export default function Alimentos() {
         acao={<Btn size="sm" variant="primary" onClick={() => setEditar('novo')}>+ Criar</Btn>} />
 
       <div className="px-4 pt-3">
-        <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar..." aria-label="Buscar alimento" type="search" className="mb-3 lg:max-w-[420px]" />
+        <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar nome ou marca..." aria-label="Buscar alimento ou marca" type="search" className="mb-3 lg:max-w-[420px]" />
         <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-3 lg:flex-wrap lg:overflow-visible lg:mx-0 lg:px-0">
           <Chip ativo={cat === 'todos'} onClick={() => setCat('todos')}>Todos</Chip>
           <Chip ativo={cat === 'favoritos'} onClick={() => setCat('favoritos')}>Favoritos</Chip>
@@ -88,6 +88,7 @@ export default function Alimentos() {
                           {a.nome}
                           {a.custom && <span className="text-[10px] text-accent font-bold ml-1.5">MEU</span>}
                         </button>
+                        {a.marca && <p className="text-[10px] text-muted mt-0.5 truncate">{a.marca}</p>}
                         {bate.length > 0 && (
                           <p className="text-[10.5px] font-semibold text-warn mt-0.5 truncate">{textoConflito(bate)}</p>
                         )}
@@ -121,6 +122,7 @@ export default function Alimentos() {
                     {a.nome}
                     {a.custom && <span className="text-[10px] text-accent font-bold ml-1.5">MEU</span>}
                   </p>
+                  {a.marca && <p className="text-[10.5px] text-muted truncate">{a.marca}</p>}
                   <p className="text-[11px] text-muted truncate">
                     {n0(a.kcal)} kcal - P {n1(a.prot)} C {n1(a.carb)} G {n1(a.gord)}
                   </p>
@@ -151,7 +153,7 @@ export default function Alimentos() {
         onSalvo={n => toast(`${n} salvo`, 'ok')} />
 
       <Confirmar aberto={!!apagar} perigo titulo="Apagar alimento?"
-        texto="Registros já feitos no diário ficam sem nome até você desfazer."
+        texto="O nome e os nutrientes dos registros já feitos ficam guardados no histórico."
         onNao={() => setApagar(null)}
         onSim={async () => {
           const antes = await db.alimentos.get(apagar!)
@@ -178,7 +180,8 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
   const base = novo || !alvo ? null : alvo
 
   const [f, setF] = useState({
-    nome: '', categoria: 'Proteínas', kcal: 0, prot: 0, carb: 0, gord: 0, fibra: 0,
+    nome: '', marca: '', categoria: 'Proteínas', kcal: 0, prot: 0, carb: 0, gord: 0, fibra: 0,
+    sodio: null as number | null,
     unidadeBase: 'g' as 'g' | 'ml',
   })
   const [medidas, setMedidas] = useState<Medida[]>([])
@@ -190,12 +193,13 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
     setChaveAberta(chave)
     if (base) {
       setF({
-        nome: base.nome, categoria: base.categoria, kcal: base.kcal, prot: base.prot,
-        carb: base.carb, gord: base.gord, fibra: base.fibra ?? 0, unidadeBase: base.unidadeBase,
+        nome: base.nome, marca: base.marca ?? '', categoria: base.categoria,
+        kcal: base.kcal, prot: base.prot, carb: base.carb, gord: base.gord,
+        fibra: base.fibra ?? 0, sodio: base.sodio ?? null, unidadeBase: base.unidadeBase,
       })
       setMedidas(base.medidas)
     } else {
-      setF({ nome: '', categoria: 'Proteínas', kcal: 0, prot: 0, carb: 0, gord: 0, fibra: 0, unidadeBase: 'g' })
+      setF({ nome: '', marca: '', categoria: 'Proteínas', kcal: 0, prot: 0, carb: 0, gord: 0, fibra: 0, sodio: null, unidadeBase: 'g' })
       setMedidas([])
     }
   }
@@ -207,13 +211,32 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
 
   async function salvar() {
     if (!f.nome.trim()) return toast('Da um nome pro alimento', 'erro')
+    const nutrientes = [f.kcal, f.prot, f.carb, f.gord, f.fibra]
+    if (nutrientes.some(n => !Number.isFinite(n) || n < 0 || n > 1000)) {
+      return toast('Use valores de 0 a 1000 por 100 g/ml', 'erro')
+    }
+    if (f.sodio != null && (!Number.isFinite(f.sodio) || f.sodio < 0 || f.sodio > 100000)) {
+      return toast('Confira o valor de sódio por 100 g/ml', 'erro')
+    }
     const id = base?.id ?? 'usr_' + uid()
+    const kcalSalva = f.kcal || Math.round(kcalCalculada)
+    const mesmaReferencia = !!base && base.nome === f.nome.trim()
+      && (base.marca ?? '') === f.marca.trim()
+      && base.unidadeBase === f.unidadeBase
+      && base.kcal === kcalSalva && base.prot === f.prot && base.carb === f.carb
+      && base.gord === f.gord && (base.fibra ?? 0) === f.fibra
+      && (base.sodio ?? null) === f.sodio
+    const sodio = typeof f.sodio === 'number' && Number.isFinite(f.sodio) && f.sodio >= 0
+      ? f.sodio : undefined
     await db.alimentos.put({
       id,
       nome: f.nome.trim(),
+      marca: f.marca.trim() || undefined,
       categoria: f.categoria,
-      kcal: f.kcal || Math.round(kcalCalculada),
+      kcal: kcalSalva,
       prot: f.prot, carb: f.carb, gord: f.gord, fibra: f.fibra || undefined,
+      sodio,
+      fonte: mesmaReferencia ? base?.fonte : undefined,
       unidadeBase: f.unidadeBase,
       medidas: medidas.filter(m => m.nome.trim() && m.gramas > 0),
       custom: base?.custom ?? true,
@@ -225,7 +248,7 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
   }
 
   const num = (k: keyof typeof f) => ({
-    type: 'number' as const, inputMode: 'decimal' as const,
+    type: 'number' as const, inputMode: 'decimal' as const, min: 0, max: 1000, step: 'any',
     value: (f[k] as number) === 0 ? '' : String(f[k]),
     placeholder: '0',
     onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -236,6 +259,10 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
     <Sheet aberto fechar={fechar} titulo={novo ? 'Novo alimento' : f.nome} alto>
       <Campo label="Nome">
         <Input value={f.nome} onChange={e => setF(v => ({ ...v, nome: e.target.value }))} autoFocus={novo} />
+      </Campo>
+
+      <Campo label="Marca (opcional)" hint="Útil para encontrar alimentos embalados e conferir o rótulo.">
+        <Input value={f.marca} onChange={e => setF(v => ({ ...v, marca: e.target.value }))} maxLength={80} />
       </Campo>
 
       <div className="grid grid-cols-2 gap-3">
@@ -259,10 +286,27 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
       <div className="grid grid-cols-2 gap-3">
         <Campo label="Calorias (kcal)"><Input {...num('kcal')} /></Campo>
         <Campo label="Proteína (g)"><Input {...num('prot')} /></Campo>
-        <Campo label="Carboidrato (g)"><Input {...num('carb')} /></Campo>
+        <Campo label="Carboidrato total (g)"><Input {...num('carb')} /></Campo>
         <Campo label="Gordura (g)"><Input {...num('gord')} /></Campo>
         <Campo label="Fibra (g)"><Input {...num('fibra')} /></Campo>
+        <Campo label="Sódio (mg)"><Input type="number" inputMode="decimal" min="0" max="100000" step="0.1"
+          value={f.sodio == null ? '' : String(f.sodio)} placeholder="Não informado"
+          onChange={e => setF(v => ({ ...v, sodio: e.target.value === '' ? null : Number(e.target.value) }))} /></Campo>
       </div>
+      <p className="text-[11px] text-muted -mt-1 mb-3">
+        Sódio opcional por 100 {f.unidadeBase}. Para produto embalado, prefira o rótulo da marca.
+      </p>
+
+      {base?.fonte ? (
+        <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf"
+          target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-accent mb-3">
+          Fonte dos valores: {base.fonte} <Icone nome="link-externo" tamanho={12} />
+        </a>
+      ) : base && (
+        <p className="text-[11px] text-muted mb-3">
+          A fonte específica desta composição não está registrada. Para alimentos embalados, confira os valores da marca.
+        </p>
+      )}
 
       {divergencia && (
         <Card className="p-3 mb-4 border-warn/30">

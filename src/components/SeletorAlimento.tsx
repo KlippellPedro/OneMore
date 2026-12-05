@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { useAlimentos, usePerfil } from '../state/hooks'
 import { CATEGORIAS_ALIMENTO } from '../db/seedAlimentos'
@@ -7,7 +8,7 @@ import { Sheet, Input, Chip, Btn, Campo, Stepper, useAutoFoco } from './ui'
 import { BotaoFavorito, Icone } from './Icone'
 import { normalizar } from './SeletorExercicio'
 import { n0, n1 } from '../lib/format'
-import type { Alimento } from '../db/types'
+import type { Alimento, RegistroDieta } from '../db/types'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 
 /** Passo 1: achar o alimento. */
@@ -18,33 +19,58 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
   const [busca, setBusca] = useState('')
   const [cat, setCat] = useState<string>('todos')
   const ref = useAutoFoco<HTMLInputElement>(aberto)
+  const registrosRecentes = useLiveQuery(
+    () => aberto ? db.dieta.orderBy('ts').reverse().limit(100).toArray() : Promise.resolve([] as RegistroDieta[]),
+    [aberto], [],
+  ) ?? []
+  const idsRecentes = useMemo(() => {
+    const vistos = new Set<string>()
+    const ids: string[] = []
+    for (const r of registrosRecentes) {
+      if (!vistos.has(r.alimentoId)) { vistos.add(r.alimentoId); ids.push(r.alimentoId) }
+    }
+    return ids
+  }, [registrosRecentes])
+
+  useEffect(() => {
+    if (!aberto) { setBusca(''); setCat('todos') }
+  }, [aberto])
 
   const lista = useMemo(() => {
     const q = normalizar(busca.trim())
+    const posRecentes = new Map<string, number>(idsRecentes.map((id, i) => [id, i] as const))
     return todos
       .filter(a => {
         if (cat === 'favoritos' && !a.favorito) return false
-        if (cat !== 'todos' && cat !== 'favoritos' && a.categoria !== cat) return false
+        if (cat === 'recentes' && !posRecentes.has(a.id)) return false
+        if (cat !== 'todos' && cat !== 'favoritos' && cat !== 'recentes' && a.categoria !== cat) return false
         if (!q) return true
         return normalizar(a.nome).includes(q) || normalizar(a.marca ?? '').includes(q)
       })
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-      .slice(0, 120)
-  }, [todos, busca, cat])
+      .sort((a, b) => cat === 'recentes'
+        ? (posRecentes.get(a.id) ?? Infinity) - (posRecentes.get(b.id) ?? Infinity)
+        : a.nome.localeCompare(b.nome, 'pt-BR'))
+  }, [todos, busca, cat, idsRecentes])
 
   return (
     <Sheet aberto={aberto} fechar={fechar} titulo={titulo} alto>
       <div className="sticky -top-4 -mx-5 px-5 pt-1 pb-3 bg-bg-soft z-10">
         <Input ref={ref} value={busca} onChange={e => setBusca(e.target.value)}
-          placeholder="Buscar alimento..." className="mb-3" />
+          placeholder="Buscar alimento ou marca..." className="mb-3" aria-label="Buscar alimento ou marca" />
         <div className="flex gap-1.5 overflow-x-auto -mx-5 px-5 pb-1">
           <Chip ativo={cat === 'todos'} onClick={() => setCat('todos')}>Todos</Chip>
           <Chip ativo={cat === 'favoritos'} onClick={() => setCat('favoritos')}>Favoritos</Chip>
+          <Chip ativo={cat === 'recentes'} onClick={() => setCat('recentes')}>Recentes</Chip>
           {CATEGORIAS_ALIMENTO.map(c => (
             <Chip key={c} ativo={cat === c} onClick={() => setCat(c)}>{c}</Chip>
           ))}
         </div>
       </div>
+
+      <p className="text-[10.5px] text-muted px-1 mb-2">
+        {lista.length} {lista.length === 1 ? 'alimento' : 'alimentos'}
+        {cat === 'recentes' ? ' usados recentemente' : ''}
+      </p>
 
       {lista.length === 0 ? (
         <p className="text-center text-[13px] text-muted py-10">
@@ -56,8 +82,14 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
             <div key={a.id} className="flex items-center gap-2">
               <button onClick={() => onEscolher(a)}
                 className="flex-1 min-w-0 flex items-center gap-3 p-3 rounded-xl bg-surface border border-line/60 text-left active:bg-surface-2">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-accent/10 text-accent flex items-center justify-center">
+                  <Icone nome={iconeCategoria(a.categoria)} tamanho={18} />
+                </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px] font-semibold truncate">{a.nome}</p>
+                  <p className="text-[10px] text-muted truncate">
+                    {a.marca ? `${a.marca} · ` : ''}{a.categoria}{a.fonte?.startsWith('TACO') ? ' · TACO' : ''}
+                  </p>
                   <p className="text-[11px] text-muted truncate">
                     {n0(a.kcal)} kcal - P {n1(a.prot)} - C {n1(a.carb)} - G {n1(a.gord)} / 100 {a.unidadeBase}
                   </p>
@@ -71,6 +103,15 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
       )}
     </Sheet>
   )
+}
+
+function iconeCategoria(categoria: string) {
+  if (categoria === 'Proteínas' || categoria === 'Molhos') return 'talheres'
+  if (categoria === 'Carboidratos') return 'prato'
+  if (categoria === 'Suplementos') return 'faisca'
+  if (categoria === 'Laticínios' || categoria === 'Bebidas' || categoria === 'Gorduras') return 'gota'
+  if (categoria === 'Verduras e legumes' || categoria === 'Frutas' || categoria === 'Leguminosas') return 'folha'
+  return 'prato'
 }
 
 /** Passo 2: dizer quanto. */

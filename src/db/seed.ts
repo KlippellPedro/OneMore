@@ -7,7 +7,8 @@ import { sugerirMetas } from '../lib/nutricao'
 import { gerarPlano, paraPlanoRefeicao } from '../lib/gerarPlano'
 import { migrarDeForja } from './migrar'
 
-const VERSAO_SEED = 2
+const VERSAO_SEED = 3
+const VERSAO_ALIMENTOS = 1
 
 /** Instante em que o setup de fabrica foi montado neste aparelho. Some na 1a sincronizacao. */
 export const CHAVE_SETUP = 'onemore:setup-em'
@@ -44,6 +45,7 @@ async function executarSeed() {
 
   const marca = localStorage.getItem('onemore:seed')
   const jaRodou = marca === String(VERSAO_SEED)
+  const alimentosAtualizados = localStorage.getItem('onemore:seed-alimentos') === String(VERSAO_ALIMENTOS)
 
   const exAtuais = await db.exercicios.toArray()
   const mapaEx = new Map(exAtuais.map(e => [e.id, e]))
@@ -54,7 +56,8 @@ async function executarSeed() {
     // favorito ou o video marcado aqui perdia a fusao pro outro aparelho, e o
     // Apagar tudo da conta (ver apagarTudoNaConta) nao sobrevivia a reabertura
     return {
-      ...s, videoUrl: atual.videoUrl, imagemUrl: atual.imagemUrl, favorito: atual.favorito,
+      ...s, videoUrl: atual.videoUrl, videoPadraoOculto: atual.videoPadraoOculto,
+      imagemUrl: atual.imagemUrl, favorito: atual.favorito,
       nota: atual.nota, notaEm: atual.notaEm,
       atualizadoEm: atual.atualizadoEm ?? s.atualizadoEm,
     }
@@ -65,8 +68,12 @@ async function executarSeed() {
   await db.alimentos.bulkPut(ALIMENTOS_SEED.map(s => {
     const atual = mapaAl.get(s.id)
     if (!atual) return s
-    return { ...s, favorito: atual.favorito, atualizadoEm: atual.atualizadoEm ?? s.atualizadoEm }
+    // Com a mesma versao de catalogo, preserva edicoes locais. Uma nova versao
+    // aplica a revisao uma vez; depois disso o editor volta a ser persistente.
+    if (alimentosAtualizados) return { ...atual, favorito: atual.favorito }
+    return { ...s, favorito: atual.favorito, atualizadoEm: Date.now() }
   }))
+  localStorage.setItem('onemore:seed-alimentos', String(VERSAO_ALIMENTOS))
 
   if (jaRodou) return
 

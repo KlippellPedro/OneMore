@@ -5,7 +5,8 @@ import {
 import { resetarCacheSeed, rodarSeed, CHAVE_SETUP } from '../db/seed'
 import { EXERCICIOS_SEED } from '../db/seedExercicios'
 import { ALIMENTOS_SEED } from '../db/seedAlimentos'
-import type { Perfil } from '../db/types'
+import type { Perfil, Alimento, RegistroDieta } from '../db/types'
+import { completarSnapshotRegistro } from './nutricao'
 import { reconstruirMelhores } from './acoes'
 import { reconstruirGamificacao } from './xp'
 import { regerarAgenda } from './lembretes'
@@ -99,6 +100,17 @@ export async function importar(backup: Backup, apenas?: readonly string[]): Prom
   const dados = sanitizarDados(backup.dados)
   const alvo = apenas ?? TABELAS
   const mexeu = (t: string) => (alvo as readonly string[]).includes(t)
+  if (mexeu('dieta') && Array.isArray(dados.dieta)) {
+    // Backups antigos nao carregam snapshot. Usa primeiro os alimentos do
+    // proprio backup e depois o catalogo local para completar sem alterar
+    // snapshots que ja vieram gravados.
+    const locais = await db.alimentos.toArray()
+    const doBackup = (Array.isArray(dados.alimentos) ? dados.alimentos : []) as Alimento[]
+    const alimentos = new Map([...locais, ...doBackup].map(a => [a.id, a] as const))
+    dados.dieta = (dados.dieta as RegistroDieta[]).map(r =>
+      completarSnapshotRegistro(r, alimentos.get(r.alimentoId)),
+    )
+  }
   let registros = 0
   let tabelas = 0
   for (const t of alvo) {

@@ -124,9 +124,15 @@ export function diasDeDieta(
   for (const r of registros) {
     const d = porDia.get(r.data)
     const a = alimentos.get(r.alimentoId)
-    if (!d || !a) continue
-    d.kcal += (a.kcal * r.gramas) / 100
-    d.prot += (a.prot * r.gramas) / 100
+    const snapshot = r.nutrientes
+    const gramasValidas = Number.isFinite(r.gramas) && r.gramas >= 0
+    const kcal = typeof snapshot?.kcal === 'number' && Number.isFinite(snapshot.kcal) && snapshot.kcal >= 0
+      ? snapshot.kcal : a && gramasValidas ? (a.kcal * r.gramas) / 100 : null
+    const prot = typeof snapshot?.prot === 'number' && Number.isFinite(snapshot.prot) && snapshot.prot >= 0
+      ? snapshot.prot : a && gramasValidas ? (a.prot * r.gramas) / 100 : null
+    if (!d || kcal == null || prot == null) continue
+    d.kcal += kcal
+    d.prot += prot
     d.registros++
   }
   return dias.map(d => ({ ...d, kcal: Math.round(d.kcal), prot: Math.round(d.prot) }))

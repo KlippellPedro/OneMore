@@ -1,4 +1,4 @@
-import type { Alimento, Perfil, RegistroDieta, ItemRefeicao } from '../db/types'
+import type { Alimento, Perfil, RegistroDieta, ItemRefeicao, NutrientesConsumidos } from '../db/types'
 import { mesmoTexto, medidaPlural } from './format'
 
 export interface Macros {
@@ -22,6 +22,50 @@ export function macrosDe(a: Alimento, gramas: number): Macros {
   }
 }
 
+function nutrientesValidos(v: unknown): v is NutrientesConsumidos {
+  if (!v || typeof v !== 'object') return false
+  const n = v as Record<string, unknown>
+  return ['kcal', 'prot', 'carb', 'gord', 'fibra', 'sodio'].every(k =>
+    typeof n[k] === 'number' && Number.isFinite(n[k]) && (n[k] as number) >= 0,
+  )
+}
+
+function composicaoValida(a?: Alimento): a is Alimento {
+  if (!a) return false
+  const base = [a.kcal, a.prot, a.carb, a.gord]
+  return base.every(n => Number.isFinite(n) && n >= 0)
+    && (a.fibra == null || (Number.isFinite(a.fibra) && a.fibra >= 0))
+    && (a.sodio == null || (Number.isFinite(a.sodio) && a.sodio >= 0))
+}
+
+/** Usa o snapshot do diario; so registros antigos sem snapshot consultam o catalogo atual. */
+export function macrosDoRegistro(r: RegistroDieta, alimento?: Alimento): Macros {
+  if (nutrientesValidos(r.nutrientes)) return { ...r.nutrientes }
+  return composicaoValida(alimento) && Number.isFinite(r.gramas) && r.gramas >= 0
+    ? macrosDe(alimento, r.gramas) : { ...ZERO }
+}
+
+/** Completa registros antigos importados sem trocar valores ja congelados. */
+export function completarSnapshotRegistro(r: RegistroDieta, alimento?: Alimento): RegistroDieta {
+  const gramasValidas = Number.isFinite(r.gramas) && r.gramas >= 0
+  const nutrientes = nutrientesValidos(r.nutrientes)
+    ? r.nutrientes
+    : composicaoValida(alimento) && gramasValidas ? macrosDe(alimento, r.gramas) : undefined
+  const alimentoNome = typeof r.alimentoNome === 'string' && r.alimentoNome.trim()
+    ? r.alimentoNome.trim() : typeof alimento?.nome === 'string' ? alimento.nome : undefined
+  const alimentoMarca = typeof r.alimentoMarca === 'string' && r.alimentoMarca.trim()
+    ? r.alimentoMarca.trim() : typeof alimento?.marca === 'string' ? alimento.marca : undefined
+  const sodioInformado = typeof r.sodioInformado === 'boolean'
+    ? r.sodioInformado : typeof alimento?.sodio === 'number' && Number.isFinite(alimento.sodio) && alimento.sodio >= 0
+  return {
+    ...r,
+    ...(alimentoNome ? { alimentoNome } : {}),
+    ...(alimentoMarca ? { alimentoMarca } : {}),
+    ...(nutrientes ? { nutrientes: { ...nutrientes } } : {}),
+    sodioInformado,
+  }
+}
+
 export function somaMacros(...ms: Macros[]): Macros {
   return ms.reduce((acc, m) => ({
     kcal: acc.kcal + m.kcal,
@@ -39,7 +83,7 @@ export function totalDoDia(
 ): Macros {
   return somaMacros(...registros.map(r => {
     const a = mapa.get(r.alimentoId)
-    return a ? macrosDe(a, r.gramas) : ZERO
+    return macrosDoRegistro(r, a)
   }))
 }
 

@@ -8,7 +8,7 @@ import {
   usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia,
 } from '../state/hooks'
 import {
-  totalDoDia, macrosDe, somaMacros, pendentesDoPlano, ZERO, type Macros, nomeMedida } from '../lib/nutricao'
+  totalDoDia, macrosDe, macrosDoRegistro, somaMacros, pendentesDoPlano, ZERO, type Macros, nomeMedida } from '../lib/nutricao'
 import {
   registrarAlimento, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
 } from '../lib/acoes'
@@ -64,6 +64,9 @@ export default function Dieta() {
   const [confirmarTroca, setConfirmarTroca] = useState<{ ctx: ContextoTroca; sub: Substituto } | null>(null)
 
   const total = totalDoDia(registros, mapa)
+  const itensSemSodio = registros.filter(r =>
+    !(r.sodioInformado ?? (mapa.get(r.alimentoId)?.sodio != null)),
+  ).length
   const restante = perfil.metaKcal - total.kcal
   const ehHoje = data === hoje()
   const diabetes = perfil.diabetesTipo1 === true
@@ -177,8 +180,8 @@ export default function Dieta() {
         nome,
         itens: registros.filter(r => mesmoTexto(r.refeicao, nome)).map(r => {
           const a = mapa.get(r.alimentoId)
-          const m = a ? macrosDe(a, r.gramas) : ZERO
-          return { nome: a?.nome ?? 'Alimento', qtd: r.qtd, medida: nomeMedida(a, r.medida, r.qtd), kcal: m.kcal, carb: m.carb }
+          const m = macrosDoRegistro(r, a)
+          return { nome: r.alimentoNome ?? a?.nome ?? 'Alimento', qtd: r.qtd, medida: nomeMedida(a, r.medida, r.qtd), kcal: m.kcal, carb: m.carb }
         }),
       })),
       total,
@@ -288,7 +291,7 @@ export default function Dieta() {
             <Macro nome="Gordura" atual={total.gord} meta={perfil.metaGord} cor="var(--color-warn)" />
           </button>
 
-          {hipertensao && <LinhaSodio atual={total.sodio} meta={perfil.metaSodio ?? LIMITE_SODIO_OMS} />}
+          {hipertensao && <LinhaSodio atual={total.sodio} meta={perfil.metaSodio ?? LIMITE_SODIO_OMS} itensSemDado={itensSemSodio} />}
           <button onClick={() => setEditarMetas(true)}
             className="w-full mt-3 pt-3 border-t border-line/50 flex items-center justify-center gap-1.5 text-[11.5px] font-semibold text-muted active:text-accent">
             <Icone nome="lapis" tamanho={13} />
@@ -433,7 +436,7 @@ export default function Dieta() {
       )}
 
       <Sheet aberto={!!detalhe} fechar={() => setDetalhe(null)}
-        titulo={detalhe ? (mapa.get(detalhe.alimentoId)?.nome ?? 'Item') : ''}>
+        titulo={detalhe ? (detalhe.alimentoNome ?? mapa.get(detalhe.alimentoId)?.nome ?? 'Item') : ''}>
         {detalhe && (
           <>
             <p className="text-[13px] text-muted mb-4">
@@ -451,7 +454,7 @@ export default function Dieta() {
             <Btn variant="danger" className="w-full" onClick={async () => {
               const tirado = await removerRegistro(detalhe.id)
               setDetalhe(null)
-              toast(`${mapa.get(detalhe.alimentoId)?.nome ?? 'Item'} saiu do diário`, 'ok', undefined, tirado && {
+              toast(`${detalhe.alimentoNome ?? mapa.get(detalhe.alimentoId)?.nome ?? 'Item'} saiu do diário`, 'ok', undefined, tirado && {
                 rotulo: 'Desfazer', fazer: () => { restaurarLinhas('dieta', [tirado]) },
               })
             }}>Remover do diário</Btn>
@@ -525,6 +528,7 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, diabetes, eh
 
   const macros: Macros = somaMacros(...linhas.map(l => {
     const a = mapa.get(l.alimentoId)
+    if (l.registro) return macrosDoRegistro(l.registro, a)
     return a ? macrosDe(a, l.gramas) : ZERO
   }))
 
@@ -577,7 +581,9 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, diabetes, eh
       ) : (
         linhas.map(l => {
           const a = mapa.get(l.alimentoId)
-          const mm = a ? macrosDe(a, l.gramas) : ZERO
+          const mm = l.registro
+            ? macrosDoRegistro(l.registro, a)
+            : a ? macrosDe(a, l.gramas) : ZERO
           const planejado = !l.registro
           return (
             <button key={l.key}
@@ -586,7 +592,9 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, diabetes, eh
                 planejado ? 'opacity-70' : ''
               }`}>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-medium truncate">{a?.nome ?? 'Alimento removido'}</p>
+                <p className="text-[13px] font-medium truncate">
+                  {l.registro?.alimentoNome ?? a?.nome ?? 'Alimento removido'}
+                </p>
                 <p className="text-[10.5px] text-muted">
                   {nq(l.qtd)} {nomeMedida(a, l.medida, l.qtd)}
                   {l.medida !== 'g' && l.medida !== 'ml' ? ` (${n0(l.gramas)} g)` : ''}
@@ -665,7 +673,7 @@ function AvisoRestricao({ alimentoId, evitar }: { alimentoId: string; evitar: Ma
  * O texto lembra do sal da panela de proposito: os valores do catalogo sao do
  * alimento sem sal adicionado, entao o total aqui e um piso, nao um retrato.
  */
-function LinhaSodio({ atual, meta }: { atual: number; meta: number }) {
+function LinhaSodio({ atual, meta, itensSemDado }: { atual: number; meta: number; itensSemDado: number }) {
   const p = meta > 0 ? atual / meta : 0
   const passou = atual > meta
   return (
@@ -678,6 +686,9 @@ function LinhaSodio({ atual, meta }: { atual: number; meta: number }) {
       </div>
       <Barra valor={p} cor={passou ? 'var(--color-bad)' : 'var(--color-accent-2)'} altura={6} />
       <p className="text-[10.5px] text-muted leading-relaxed mt-1.5">
+        {itensSemDado > 0 && (
+          <>Total parcial: sódio não informado para {itensSemDado} {itensSemDado === 1 ? 'item' : 'itens'}. Confira o rótulo quando houver marca. </>
+        )}
         Conta só o sódio dos alimentos. O sal que você poe na panela entra
         lancando "Sal de cozinha" - uma colher de cha rasa já passa de 1.900 mg.
       </p>
