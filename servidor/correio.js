@@ -42,6 +42,28 @@ export function urlPublica(env = process.env) {
   return env.PRODUCAO === '1' ? null : 'http://localhost:5173'
 }
 
+/**
+ * Valor de variavel de ambiente: sem espaco nas pontas e sem as aspas que a
+ * pessoa as vezes cola junto no painel (`"valor"` ou `'valor'`).
+ */
+function limpar(v) {
+  return String(v ?? '').trim().replace(/^(["'])(.*)\1$/s, '$2').trim()
+}
+
+/** smtp.gmail.com e smtp.googlemail.com. */
+const ehGmail = host => /(^|\.)(gmail|googlemail)\.com$/i.test(host)
+
+/**
+ * O Google mostra a senha de app em 4 grupos separados por espaco
+ * ("abcd efgh ijkl mnop"), e quem copia leva os espacos junto. Eles nao fazem
+ * parte da senha: com eles o Gmail responde 535 "Username and Password not
+ * accepted". Pros outros servidores a senha vai como esta (so sem as pontas).
+ */
+function senhaSmtp(host, valor) {
+  const s = limpar(valor)
+  return ehGmail(host) ? s.replace(/\s+/g, '') : s
+}
+
 /** O que esta configurado: `{ tipo, ... }` ou null se o servidor nao consegue mandar e-mail. */
 export function lerConfiguracao(env = process.env) {
   const producao = env.PRODUCAO === '1'
@@ -50,18 +72,19 @@ export function lerConfiguracao(env = process.env) {
     return { tipo: 'caixa', pasta: caixa, de: { nome: 'OneMore', email: 'nao-responda@onemore.local' } }
   }
 
-  const de = analisarRemetente(env.EMAIL_REMETENTE)
+  const de = analisarRemetente(limpar(env.EMAIL_REMETENTE))
   if (env.RESEND_API_KEY) {
     // o Resend recusa remetente sem dominio verificado: sem EMAIL_REMETENTE nao ha o que mandar
-    return de ? { tipo: 'resend', chave: String(env.RESEND_API_KEY).trim(), de } : null
+    return de ? { tipo: 'resend', chave: limpar(env.RESEND_API_KEY), de } : null
   }
-  if (env.SMTP_HOST) {
-    const usuario = String(env.SMTP_USUARIO ?? '').trim()
+  if (limpar(env.SMTP_HOST)) {
+    const host = limpar(env.SMTP_HOST)
+    const usuario = limpar(env.SMTP_USUARIO)
     const remetente = de ?? analisarRemetente(usuario) ?? null
     if (!remetente) return null
-    const porta = Number(env.SMTP_PORTA) || 465
+    const porta = Number(limpar(env.SMTP_PORTA)) || 465
     return {
-      tipo: 'smtp', host: String(env.SMTP_HOST).trim(), porta, usuario, senha: String(env.SMTP_SENHA ?? ''),
+      tipo: 'smtp', host, porta, usuario, senha: senhaSmtp(host, env.SMTP_SENHA),
       // o Gmail ignora o nome: o remetente e sempre a conta que fez o login
       de: { nome: remetente.nome ?? 'OneMore', email: remetente.email },
     }
@@ -76,6 +99,21 @@ export function emailConfigurado(env = process.env) {
 
 /** Qual provedor esta valendo, pro log de inicializacao (nunca a chave). */
 export const provedorAtual = (env = process.env) => lerConfiguracao(env)?.tipo ?? null
+
+/**
+ * Resumo pro log de inicializacao: o que ajuda a achar erro de configuracao
+ * (qual usuario, qual porta, quantos caracteres tem a senha - uma senha de app
+ * do Google tem 16), NUNCA a senha nem a chave.
+ */
+export function resumoDoProvedor(env = process.env) {
+  const c = lerConfiguracao(env)
+  if (!c) return null
+  if (c.tipo === 'smtp') {
+    return `smtp ${c.host}:${c.porta}, usuario ${c.usuario || '(nenhum)'}, senha com ${c.senha.length} caracteres, remetente ${c.de.email}`
+  }
+  if (c.tipo === 'resend') return `resend, remetente ${c.de.email}`
+  return c.tipo
+}
 
 /** O link do e-mail: o token vai depois do "#", que o navegador nao manda pra servidor nenhum. */
 export function linkDeRedefinicao(token, env = process.env) {

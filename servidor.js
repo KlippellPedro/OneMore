@@ -22,7 +22,7 @@ import { iniciarPush, iniciarEntregas } from './servidor/push.js'
 import { iniciarLimpezaDeMensagens } from './servidor/mensagens.js'
 import { tratarApi } from './servidor/api.js'
 import { apagarRedefinicoesVencidas } from './servidor/auth.js'
-import { emailConfigurado, provedorAtual, urlPublica } from './servidor/correio.js'
+import { emailConfigurado, resumoDoProvedor, urlPublica } from './servidor/correio.js'
 import { CABECALHOS_SEGURANCA } from './servidor/seguranca.js'
 
 // "site" e nao "dist" de proposito - veja build.outDir no vite.config.ts
@@ -207,7 +207,7 @@ try {
 servidor.listen(PORTA, '0.0.0.0', () => {
   console.log(`OneMore em http://0.0.0.0:${PORTA} (site + /api)`)
   // diz no log como o e-mail esta (nunca a chave): "esqueci a senha" depende disso
-  if (emailConfigurado()) console.log(`[email] envio pronto (${provedorAtual()}), links em ${urlPublica()}`)
+  if (emailConfigurado()) console.log(`[email] envio pronto (${resumoDoProvedor()}), links em ${urlPublica()}`)
   else console.warn('[email] NAO configurado - "esqueci a senha" responde 503. Veja RESEND_API_KEY / SMTP_HOST / URL_PUBLICA no .env.example.')
 })
 // o push precisa das tabelas (e das chaves que moram nelas): so depois do banco

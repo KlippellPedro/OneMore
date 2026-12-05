@@ -9,7 +9,7 @@ import {
   codificarCabecalho, formatarEndereco, analisarRemetente, montarMensagem, enviarSmtp,
 } from './smtp.js'
 import {
-  urlPublica, lerConfiguracao, emailConfigurado, linkDeRedefinicao, enviarEmail, provedorAtual,
+  urlPublica, lerConfiguracao, emailConfigurado, linkDeRedefinicao, enviarEmail, provedorAtual, resumoDoProvedor,
 } from './correio.js'
 
 /* Certificado autoassinado so pra estes testes (localhost, curva P-256, 100 anos). Nao protege nada. */
@@ -286,6 +286,29 @@ test('lerConfiguracao: qual provedor vale, e o que falta pra valer', () => {
   assert.equal(lerConfiguracao({ SMTP_HOST: 'smtp.x.com' }), null, 'sem usuario nem remetente nao ha de quem mandar')
 
   assert.equal(lerConfiguracao({ ...resend, ...smtp }).tipo, 'resend', 'Resend ganha do SMTP quando os dois existem')
+})
+
+test('SMTP do Gmail: a senha de app colada com os espacos do Google (ou entre aspas) vale igual', () => {
+  const base = { SMTP_HOST: 'smtp.gmail.com', SMTP_USUARIO: 'eu@gmail.com', URL_PUBLICA: 'https://onemore.app', PRODUCAO: '1' }
+  for (const colada of ['abcd efgh ijkl mnop', ' abcdefghijklmnop ', '"abcd efgh ijkl mnop"', "'abcdefghijklmnop'", 'abcd efgh ijkl mnop\n']) {
+    assert.equal(lerConfiguracao({ ...base, SMTP_SENHA: colada }).senha, 'abcdefghijklmnop', JSON.stringify(colada))
+  }
+  assert.equal(lerConfiguracao({ ...base, SMTP_HOST: 'smtp.googlemail.com', SMTP_SENHA: 'abcd efgh' }).senha, 'abcdefgh')
+  // outro servidor: o espaco do meio pode ser da senha, so as pontas e as aspas saem
+  assert.equal(lerConfiguracao({ ...base, SMTP_HOST: 'smtp.outro.com', SMTP_SENHA: ' "uma senha longa" ' }).senha, 'uma senha longa')
+  // valores com aspas ou espaco nas pontas, como saem do painel
+  const c = lerConfiguracao({ ...base, SMTP_HOST: ' "smtp.gmail.com" ', SMTP_USUARIO: ' "eu@gmail.com" ', SMTP_PORTA: '"587"', SMTP_SENHA: 'x', EMAIL_REMETENTE: '"OneMore <eu@gmail.com>"' })
+  assert.deepEqual([c.host, c.usuario, c.porta, c.de.email, c.de.nome], ['smtp.gmail.com', 'eu@gmail.com', 587, 'eu@gmail.com', 'OneMore'])
+})
+
+test('resumoDoProvedor: mostra usuario e tamanho da senha, nunca a senha nem a chave', () => {
+  const smtp = { SMTP_HOST: 'smtp.gmail.com', SMTP_USUARIO: 'eu@gmail.com', SMTP_SENHA: 'abcd efgh ijkl mnop', URL_PUBLICA: 'https://onemore.app', PRODUCAO: '1' }
+  const r = resumoDoProvedor(smtp)
+  assert.match(r, /smtp smtp\.gmail\.com:465, usuario eu@gmail\.com, senha com 16 caracteres/)
+  assert.ok(!r.includes('abcd') && !r.includes('mnop'))
+  const resend = resumoDoProvedor({ RESEND_API_KEY: 're_segredo', EMAIL_REMETENTE: 'OneMore <ola@onemore.app>' })
+  assert.equal(resend, 'resend, remetente ola@onemore.app')
+  assert.equal(resumoDoProvedor({}), null)
 })
 
 test('EMAIL_CAIXA e so desenvolvimento: em producao e ignorada', () => {

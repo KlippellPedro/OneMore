@@ -84,6 +84,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',
+        // /api/ NUNCA cai no index.html. O "Continuar com o Google" navega a
+        // pagina inteira pra /api/google/entrar (e o Google volta em
+        // /api/google/retorno): sem isto o service worker instalado respondia
+        // com o proprio app e o login nem chegava ao servidor.
+        navigateFallbackDenylist: [/^\/api\//],
         // o sw.js gerado nao sabe nada de lembrete: esse arquivo e quem mostra
         // a notificacao com o app fechado - push do servidor ou Periodic Sync
         importScripts: ['lembretes-sw.js'],
