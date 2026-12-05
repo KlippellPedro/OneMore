@@ -142,7 +142,7 @@ export function Seletor({
         </button>
 
         {varios && (
-          <div className="sticky bottom-0 -mx-5 px-5 pt-3 pb-3 mt-3 bg-bg-soft border-t border-line/60">
+          <div className="rodape-sheet -mx-5 px-5 pt-3 mt-3 bg-bg-soft border-t border-line/60">
             <Btn variant="primary" size="lg" className="w-full" disabled={!marcados.length} onClick={concluir}>
               {marcados.length ? `Adicionar ${pl(marcados.length, 'exercício')}` : `${g.Toque} nos exercícios pra marcar`}
             </Btn>

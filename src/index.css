@@ -168,6 +168,19 @@ input[type=number] { -moz-appearance: textfield; }
 }
 
 /*
+ * Rodape fixo dentro de um Sheet (o botao que acompanha a rolagem). O corpo do
+ * Sheet reserva 1rem + a area segura embaixo, e o sticky para na borda do
+ * CONTEUDO, nao na do painel: sem isto o rodape flutua acima da borda, com a
+ * lista aparecendo por baixo dele. Aqui ele desce ate a borda e leva o proprio
+ * respiro (junto com o pt-3 e os -mx-5 px-5 de quem usa).
+ */
+@utility rodape-sheet {
+  position: sticky;
+  bottom: calc(-1rem - env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/*
  * Escala de texto. O codigo escrevia tamanho solto (text-[13px], text-[11.5px],
  * text-[12.5px]...) e cada tela acabava com a sua. Tela nova ou refeita usa
  * estas seis; o resto migra aos poucos.

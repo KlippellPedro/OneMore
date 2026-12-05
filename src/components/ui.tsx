@@ -72,10 +72,13 @@ export function Btn({
     surface: 'bg-surface-2 text-txt border border-line hover:bg-line/70 active:bg-line',
     danger: 'bg-bad/15 text-bad border border-bad/30 hover:bg-bad/25 active:bg-bad/25',
   }[variant]
+  // min-h e nao h: um rotulo longo numa tela estreita quebra em duas linhas
+  // ("Continuar editando" ao lado de "Descartar") e o botao cresce em vez de
+  // espremer o texto contra a borda. Uma linha so continua com a altura de antes.
   const s = {
-    sm: 'h-9 px-3 text-[13px] rounded-xl',
-    md: 'h-11 px-4 text-sm rounded-xl',
-    lg: 'h-14 px-5 text-base rounded-2xl font-semibold',
+    sm: 'min-h-9 px-3 py-1.5 text-[13px] rounded-xl',
+    md: 'min-h-11 px-4 py-2 text-sm rounded-xl',
+    lg: 'min-h-14 px-5 py-2.5 text-base rounded-2xl font-semibold',
   }[size]
   return (
     <button
@@ -278,7 +281,7 @@ export function Sheet({ aberto, fechar, titulo, children, alto }: {
       <div className="absolute inset-0 bg-black/65 anim-fade" onClick={fechar} aria-hidden="true" />
       <div ref={painel} role="dialog" aria-modal="true" tabIndex={-1}
         {...(titulo ? { 'aria-labelledby': idTitulo } : { 'aria-label': 'Painel' })}
-        className={`relative w-full max-w-[560px] bg-bg-soft border-t border-line rounded-t-3xl lg:border lg:rounded-3xl lg:shadow-2xl anim-up flex flex-col outline-none ${alto ? 'h-[88vh] lg:h-[min(780px,88vh)]' : 'max-h-[85vh] lg:max-h-[min(780px,88vh)]'}`}>
+        className={`relative w-full max-w-[560px] bg-bg-soft border-t border-line rounded-t-3xl lg:border lg:rounded-3xl lg:shadow-2xl anim-up flex flex-col outline-none ${alto ? 'h-[88dvh] lg:h-[min(780px,88dvh)]' : 'max-h-[85dvh] lg:max-h-[min(780px,88dvh)]'}`}>
         <div className="shrink-0 pt-2.5 pb-1 flex justify-center lg:hidden" onClick={fechar} aria-hidden="true">
           <div className="w-10 h-1 rounded-full bg-line" />
         </div>
@@ -291,7 +294,9 @@ export function Sheet({ aberto, fechar, titulo, children, alto }: {
             </button>
           </div>
         )}
-        <div className="overflow-y-auto px-5 py-4 safe-b flex-1">{children}</div>
+        {/* safe-pb-4 e nao `pb-4 safe-b`: as duas mexem no mesmo padding e a ultima do CSS
+            ganhava, zerando o respiro - o botao ficava colado na borda do painel */}
+        <div className="overflow-y-auto px-5 pt-4 safe-pb-4 flex-1">{children}</div>
       </div>
     </div>
   )
@@ -439,7 +444,7 @@ export function Confirmar({
       <div className="absolute inset-0 bg-black/70" onClick={() => { if (!trava.current) onNao() }} aria-hidden="true" />
       <div ref={painel} role="alertdialog" aria-modal="true" tabIndex={-1}
         aria-labelledby={idTitulo} {...(texto ? { 'aria-describedby': idTexto } : {})}
-        className="relative w-full max-w-[340px] bg-surface border border-line rounded-2xl p-5 anim-pop outline-none">
+        className="relative w-full max-w-[340px] max-h-full overflow-y-auto bg-surface border border-line rounded-2xl p-5 anim-pop outline-none">
         <h3 id={idTitulo} className="font-bold text-base mb-1.5">{titulo}</h3>
         {texto && <p id={idTexto} className="text-[13px] text-muted leading-relaxed mb-5">{texto}</p>}
         <div className="flex gap-2">

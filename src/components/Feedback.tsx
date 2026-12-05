@@ -51,7 +51,8 @@ export function Feedback() {
   return (
     <>
       {/* toasts */}
-      <div className="fixed left-0 right-0 top-0 z-[70] flex flex-col items-center gap-2 safe-pt-3 px-4 pointer-events-none">
+      <div role="status" aria-live="polite"
+        className="fixed left-0 right-0 top-0 z-[70] flex flex-col items-center gap-2 safe-pt-3 px-4 pointer-events-none">
         {toasts.map(t => (
           <div key={t.id}
             className={`anim-pop max-w-[340px] w-full flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-lg ${
@@ -67,7 +68,9 @@ export function Feedback() {
               <p className={`text-sm font-bold leading-tight ${
                 t.tipo === 'xp' ? 'text-xp' : t.tipo === 'ok' ? 'text-good' : t.tipo === 'erro' ? 'text-bad' : 'text-txt'
               }`}>{t.texto}</p>
-              {t.sub && <p className="text-[11.5px] text-muted truncate">{t.sub}</p>}
+              {/* 2 linhas e nao 1: o detalhe de um erro ("O servidor nao respondeu...") era
+                  cortado no meio e a pessoa ficava sem saber o que houve */}
+              {t.sub && <p className="text-[11.5px] leading-snug text-muted line-clamp-2">{t.sub}</p>}
             </div>
             {t.acao && (
               <button type="button"

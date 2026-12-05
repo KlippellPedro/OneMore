@@ -426,11 +426,11 @@ function ConversaAberta({ id, nomeDica }: { id: string; nomeDica: string }) {
           </div>
 
           {semMensagens ? (
-            <p className="shrink-0 px-4 py-3.5 text-center texto-apoio text-muted border-t border-line/60 safe-b">
+            <p className="shrink-0 px-4 pt-3.5 safe-pb-3 text-center texto-apoio text-muted border-t border-line/60">
               {primeiro} não está recebendo mensagens agora.
             </p>
           ) : (
-            <div className="shrink-0 border-t border-line/60 bg-bg px-3 pt-2 pb-2 safe-b">
+            <div className="shrink-0 border-t border-line/60 bg-bg px-3 pt-2 safe-pb-2">
               <div className="flex items-end gap-2">
                 <textarea ref={campo} value={texto} rows={1} maxLength={MAX_TEXTO}
                   onChange={e => setTexto(e.target.value)} onKeyDown={aoTeclar}

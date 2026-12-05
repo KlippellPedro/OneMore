@@ -154,7 +154,7 @@ export default function Programas() {
               ))}
             </div>
 
-            <div className="sticky bottom-0 -mx-5 px-5 py-3 bg-bg-soft border-t border-line">
+            <div className="rodape-sheet -mx-5 px-5 pt-3 bg-bg-soft border-t border-line">
               <Btn variant="primary" size="lg" className="w-full mb-2"
                 onClick={() => setConfirmar({ prog: detalhe, substituir: rotinas.length > 0 })}>
                 Usar esse programa
