@@ -96,11 +96,13 @@ function Miolo({ fechar, tipo, nomeInicial, montar, children, amigoInicial }: Pr
           <Btn className="w-full" onClick={() => { fechar(); nav('/social/adicionar') }}>Adicionar amigo</Btn>
         </div>
       ) : (
-        <div className="rounded-xl border border-line overflow-hidden mb-4">
+        <div role="group" aria-label="Amigos" className="rounded-xl border border-line overflow-hidden mb-4">
           {amigos.map(a => {
             const marcado = marcados.includes(a.id)
             return (
-              <button key={a.id} onClick={() => alternar(a.id)}
+              // role=checkbox + aria-checked: o quadradinho e so desenho, e sem isso o leitor
+              // de tela lia "botao" e nunca dizia quem ja estava marcado
+              <button key={a.id} type="button" role="checkbox" aria-checked={marcado} onClick={() => alternar(a.id)}
                 className="w-full flex items-center gap-3 px-3.5 py-3 border-b border-line/40 last:border-0 text-left active:bg-surface-2">
                 <span className={`w-5 h-5 shrink-0 rounded-md border flex items-center justify-center ${
                   marcado ? 'grad-accent border-transparent text-white' : 'border-line'}`}>

@@ -213,8 +213,15 @@ antes de começar, porque superávit calórico muda a necessidade de insulina.
   nas 4 primeiras do dia)
 - **Streak** de dias ativos multiplica todo o XP — até 1,6× em 30 dias seguidos
 - Curva de nível progressiva, 8 ranks: Ferro → Bronze → Prata → Ouro → Platina →
-  Diamante → Mestre → Lenda
-- **24 conquistas** com barra de progresso visível (o progresso é metade da graça)
+  Diamante → Mestre → Lenda. A **escada de ranks** (toque no card de nível da tela
+  inicial, no rank do Perfil ou do Progresso) mostra onde você está, quantos níveis e
+  XP faltam pro próximo e de onde vem o XP
+- **58 conquistas** em 8 grupos (treinos, carga, sequência, recordes, hábitos,
+  alimentação e água, variedade, níveis e ranks), com barra de progresso visível, as
+  "mais perto de sair" em destaque e filtro de feitas e em andamento. Tem hábitos (treinar
+  de madrugada ou à noite, 5 dias na mesma semana) e uma conquista secreta
+- Conquista que paga bônus pode levar a um nível novo: a tela de level up aparece
+  também nesse caso. Várias conquistas de uma vez entram numa fila, com "Pular as outras"
 - **Missões diárias** na tela inicial: treinar, bater proteína, beber água, pesar,
   medir a glicemia
 - Animação de level up e de conquista, com vibração
@@ -534,7 +541,9 @@ src/
     seed.ts             popula na 1ª execução, atualiza sem apagar o que é seu
     migrar.ts           traz os dados do nome antigo (Forja); removível depois
   lib/
-    xp.ts               curva de nível, ranks, conquistas
+    xp.ts               darXP, streak e o que lê o banco (checarConquistas, coletarStats)
+    nivel.ts            curva de nível e ranks (pura, testada)
+    conquistas.ts       catálogo de conquistas e as contas em cima dele (puro, testado)
     acoes.ts            iniciar/concluir treino, registrar comida, água, peso, glicemia
     gerarPlano.ts       monta o cardápio a partir das metas
     nutricao.ts         macros, TMB, sugestão de metas
@@ -574,8 +583,9 @@ Toda concessão de XP passa por `darXP()` em `lib/xp.ts` — é o único lugar q
 XP, no streak e nas conquistas.
 
 ### Mudar as regras de XP
-`src/lib/xp.ts`: a constante `XP` tem os valores, `xpDoNivel()` tem a curva,
-`CONQUISTAS` tem a lista.
+`src/lib/xp.ts`: a constante `XP` tem os valores. `src/lib/nivel.ts`: `xpDoNivel()` tem a
+curva e `RANKS` a escada. `src/lib/conquistas.ts`: `CONQUISTAS` tem a lista — o `id` de uma
+conquista nunca muda (ele viaja no XP já pago), e o nome não leva vírgula nem repete.
 
 ### Mudar o cardápio gerado
 `src/lib/gerarPlano.ts`: a constante `MODELO` define as refeições, os alimentos de

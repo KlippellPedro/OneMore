@@ -3,10 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, isoDia, diaMais } from '../db'
 import { usePerfil, useNivel } from '../state/hooks'
-import { coletarStats, CONQUISTAS, type StatsConquista } from '../lib/xp'
+import { coletarStats, CONQUISTAS } from '../lib/xp'
 import { registrarCorpo, volumeSessao } from '../lib/acoes'
 import { Grafico, Barras } from '../components/Grafico'
-import { Icone } from '../components/Icone'
 import { Titulo } from '../components/Cabecalho'
 import { Card, Btn, Sheet, Campo, Input, Barra, Chip, Vazio } from '../components/ui'
 import { useUI } from '../state/ui'
@@ -15,6 +14,8 @@ import { calcularProgressao, ROTULO_TENDENCIA } from '../lib/progressao'
 import { lerMedidas } from '../lib/medidas'
 import { useMapaExercicios } from '../state/hooks'
 import { ResumoSemana } from '../components/ResumoSemana'
+import { AbaConquistas } from '../components/Conquistas'
+import { ProximoRank, SheetRanks } from '../components/Ranks'
 import { Esqueleto, EsqueletoCartao, EsqueletoNumeros } from '../components/Esqueleto'
 
 type Aba = 'treino' | 'corpo' | 'conquistas'
@@ -29,6 +30,7 @@ export default function Progresso() {
   const [params] = useSearchParams()
   const [aba, setAba] = useState<Aba>(() => ABAS.find(a => a === params.get('aba')) ?? 'treino')
   const [registrarPeso, setRegistrarPeso] = useState(false)
+  const [verRanks, setVerRanks] = useState(false)
 
   const mapaEx = useMapaExercicios()
   /**
@@ -108,6 +110,9 @@ export default function Progresso() {
           <p className="text-[11px] text-muted mt-2">
             {n0(xpParaProximo - xpNoNivel)} XP para o nível {nivel + 1}
           </p>
+          <div className="mt-3 pt-3 border-t border-line/50">
+            <ProximoRank xp={perfil.xp} aoAbrir={() => setVerRanks(true)} />
+          </div>
         </Card>
 
         {/* -------- numeros -------- */}
@@ -290,44 +295,16 @@ export default function Progresso() {
         )}
 
         {/* ---------------- CONQUISTAS ---------------- */}
-        {aba === 'conquistas' && stats && (
-          <div className="space-y-2 pb-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
-            {CONQUISTAS.map(q => {
-              const feita = perfil.conquistas.includes(q.id)
-              const atual = q.atual(stats as StatsConquista)
-              return (
-                <Card key={q.id} className={`p-3.5 ${feita ? 'border-xp/30' : ''}`}>
-                  <div className="flex items-center gap-3">
-                    <div className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${
-                      feita ? 'bg-xp/15 text-xp' : 'bg-surface-2 text-muted/50'
-                    }`}>
-                      <Icone nome={q.icone} tamanho={22} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <p className={`text-[13.5px] font-bold truncate ${feita ? 'text-xp' : ''}`}>{q.nome}</p>
-                        {q.xp > 0 && (
-                          <span className="text-[11px] font-bold text-muted shrink-0">+{q.xp} XP</span>
-                        )}
-                      </div>
-                      <p className="text-[11.5px] text-muted truncate">{q.desc}</p>
-                      {!feita && (
-                        <div className="mt-1.5 flex items-center gap-2">
-                          <div className="flex-1"><Barra valor={atual / q.alvo} altura={4} cor="var(--color-muted)" /></div>
-                          <span className="text-[10px] text-muted tabular-nums shrink-0">
-                            {n0(Math.min(atual, q.alvo))}/{n0(q.alvo)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-              )
-            })}
+        {aba === 'conquistas' && !stats && (
+          <div role="status" aria-label="Carregando" className="space-y-3">
+            <EsqueletoCartao className="h-[110px]"><Esqueleto className="h-3 w-1/3 mb-3" /><Esqueleto className="h-[40px] w-full" /></EsqueletoCartao>
+            <EsqueletoCartao className="h-[170px]"><Esqueleto className="h-3 w-1/3 mb-3" /><Esqueleto className="h-[104px] w-full" /></EsqueletoCartao>
           </div>
         )}
+        {aba === 'conquistas' && stats && <AbaConquistas feitas={perfil.conquistas} stats={stats} />}
       </div>
 
+      <SheetRanks aberto={verRanks} fechar={() => setVerRanks(false)} />
       <SheetPeso aberto={registrarPeso} fechar={() => setRegistrarPeso(false)}
         pesoAtual={perfil.pesoKg}
         onSalvo={g => { if (g) celebrar(g); else toast('Registro atualizado', 'ok') }} />

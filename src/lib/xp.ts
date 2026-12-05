@@ -1,67 +1,23 @@
 import { db, uid, hoje, isoDia, diffDias, getPerfil, salvarPerfil, apagarLinhas } from '../db'
 import type { Perfil, Sessao } from '../db/types'
 import { conquistasDoLedger } from './fundir'
+import { calcNivel, rankDoNivel } from './nivel'
+import {
+  CONQUISTAS, ID_POR_NOME, estatisticasDeTreinos,
+  type Conquista, type StatsConquista,
+} from './conquistas'
 
 /* ------------------------------------------------------------------ */
-/* CURVA DE NIVEL                                                      */
+/* CURVA DE NIVEL E RANKS                                              */
+/*                                                                     */
+/* A conta pura mora em lib/nivel.ts (testavel sem banco). Reexportada  */
+/* aqui pra quem ja importava daqui nao precisar mudar nada.            */
 /* ------------------------------------------------------------------ */
 
-/** XP necessario para sair do nivel n e ir pro n+1. */
-export function xpDoNivel(n: number) {
-  return Math.round(100 * Math.pow(n, 1.35))
-}
-
-/** XP acumulado total necessario para ESTAR no nivel n. */
-export function xpAcumuladoAte(n: number) {
-  let t = 0
-  for (let i = 1; i < n; i++) t += xpDoNivel(i)
-  return t
-}
-
-export interface EstadoNivel {
-  nivel: number
-  xpNoNivel: number
-  xpParaProximo: number
-  progresso: number // 0..1
-  xpTotal: number
-}
-
-export function calcNivel(xpTotal: number): EstadoNivel {
-  let nivel = 1
-  let restante = Math.max(0, Math.floor(xpTotal))
-  while (restante >= xpDoNivel(nivel) && nivel < 999) {
-    restante -= xpDoNivel(nivel)
-    nivel++
-  }
-  const need = xpDoNivel(nivel)
-  return {
-    nivel,
-    xpNoNivel: restante,
-    xpParaProximo: need,
-    progresso: need ? restante / need : 0,
-    xpTotal,
-  }
-}
-
-export interface Rank { nome: string; letra: string; cor: string; min: number }
-
-/** Letra ao estilo classificacao de cacadores - vai de E (Ferro) a SSS (Lenda). */
-export const RANKS: Rank[] = [
-  { nome: 'Ferro', letra: 'E', cor: '#8892a0', min: 1 },
-  { nome: 'Bronze', letra: 'D', cor: '#a97544', min: 5 },
-  { nome: 'Prata', letra: 'C', cor: '#b6bfc9', min: 10 },
-  { nome: 'Ouro', letra: 'B', cor: '#c9a049', min: 20 },
-  { nome: 'Platina', letra: 'A', cor: '#5cae9b', min: 35 },
-  { nome: 'Diamante', letra: 'S', cor: '#6a9ec4', min: 55 },
-  { nome: 'Mestre', letra: 'SS', cor: '#9b7fc7', min: 80 },
-  { nome: 'Lenda', letra: 'SSS', cor: '#c96a4a', min: 100 },
-]
-
-export function rankDoNivel(nivel: number): Rank {
-  let r = RANKS[0]
-  for (const cand of RANKS) if (nivel >= cand.min) r = cand
-  return r
-}
+export {
+  xpDoNivel, xpAcumuladoAte, calcNivel, RANKS, rankDoNivel, indiceDoRank, proximoRank, infoRank,
+} from './nivel'
+export type { EstadoNivel, Rank, InfoRank } from './nivel'
 
 /* ------------------------------------------------------------------ */
 /* TABELA DE XP                                                        */
@@ -154,12 +110,20 @@ export async function darXP(
 
   const conquistas = await checarConquistas(novo)
 
+  /**
+   * O bonus de conquista entra no XP DEPOIS da conta acima, e ele sozinho pode
+   * passar de nivel (ou de rank): "Veterano" paga 400 XP. Medir o nivel antes
+   * do bonus fazia essa subida acontecer calada - sem a tela de level up, e a
+   * pessoa so notava o numero diferente. O nivel de agora e o que vale.
+   */
+  const fim = conquistas.some(q => q.xp > 0) ? calcNivel((await getPerfil()).xp) : depois
+
   return {
     xp,
     motivo,
-    subiuNivel: depois.nivel > antes.nivel,
-    subiuRank: rankDoNivel(antes.nivel).nome !== rankDoNivel(depois.nivel).nome,
-    nivel: depois.nivel,
+    subiuNivel: fim.nivel > antes.nivel,
+    subiuRank: rankDoNivel(antes.nivel).nome !== rankDoNivel(fim.nivel).nome,
+    nivel: fim.nivel,
     nivelAntes: antes.nivel,
     streak,
     conquistas,
@@ -170,82 +134,13 @@ export async function darXP(
 /* CONQUISTAS                                                          */
 /* ------------------------------------------------------------------ */
 
-export interface StatsConquista {
-  treinos: number
-  series: number
-  volumeTotal: number
-  streak: number
-  melhorStreak: number
-  diasDieta: number
-  prs: number
-  nivel: number
-  exerciciosDistintos: number
-  pesosRegistrados: number
-}
-
-export interface Conquista {
-  id: string
-  nome: string
-  desc: string
-  /** Nome do icone em components/Icone.tsx - nunca emoji. */
-  icone: string
-  xp: number
-  alvo: number
-  atual: (s: StatsConquista) => number
-}
-
-const c = (
-  id: string, nome: string, desc: string, icone: string, xp: number,
-  atual: (s: StatsConquista) => number, alvo: number,
-): Conquista => ({ id, nome, desc, icone, xp, atual, alvo })
-
-export const CONQUISTAS: Conquista[] = [
-  c('t1', 'Primeiro Ferro', 'Conclua seu primeiro treino', 'chama', 50, s => s.treinos, 1),
-  c('t10', 'Constante', 'Conclua 10 treinos', 'halter', 120, s => s.treinos, 10),
-  c('t50', 'Veterano', 'Conclua 50 treinos', 'medalha', 400, s => s.treinos, 50),
-  c('t100', 'Centurião', 'Conclua 100 treinos', 'escudo', 900, s => s.treinos, 100),
-  c('t250', 'Inabalável', 'Conclua 250 treinos', 'montanha', 2500, s => s.treinos, 250),
-
-  c('s500', 'Meio Milhar', 'Complete 500 séries', 'grafico-linha', 200, s => s.series, 500),
-  c('s2000', 'Máquina', 'Complete 2000 séries', 'chip', 700, s => s.series, 2000),
-
-  c('v50', '50 Toneladas', 'Levante 50.000 kg no total', 'anilha', 250, s => s.volumeTotal, 50000),
-  c('v250', '250 Toneladas', 'Levante 250.000 kg no total', 'predio', 800, s => s.volumeTotal, 250000),
-  c('v1m', 'Um Milhão', 'Levante 1.000.000 kg no total', 'planeta', 3000, s => s.volumeTotal, 1000000),
-
-  c('st7', 'Semana Cheia', '7 dias seguidos de atividade', 'calendario', 150, s => s.melhorStreak, 7),
-  c('st30', 'Mês Perfeito', '30 dias seguidos de atividade', 'lua', 600, s => s.melhorStreak, 30),
-  c('st100', 'Disciplina', '100 dias seguidos de atividade', 'diamante', 2000, s => s.melhorStreak, 100),
-
-  c('d7', 'Dieta na Régua', '7 dias batendo a meta de calorias', 'folha', 200, s => s.diasDieta, 7),
-  c('d30', 'Chef do Shape', '30 dias batendo a meta de calorias', 'chapeu', 700, s => s.diasDieta, 30),
-
-  c('pr10', 'Mais Forte', 'Bata 10 recordes pessoais', 'foguete', 250, s => s.prs, 10),
-  c('pr50', 'Evolução Constante', 'Bata 50 recordes pessoais', 'barras', 900, s => s.prs, 50),
-
-  c('ex20', 'Explorador', 'Treine 20 exercícios diferentes', 'bussola', 150, s => s.exerciciosDistintos, 20),
-  c('p10', 'Sob Controle', 'Registre seu peso 10 vezes', 'balanca', 120, s => s.pesosRegistrados, 10),
-
-  c('n5', 'Aquecendo', 'Alcance o nível 5', 'raio', 0, s => s.nivel, 5),
-  c('n10', 'Prata', 'Alcance o nível 10', 'estrela', 0, s => s.nivel, 10),
-  c('n20', 'Ouro', 'Alcance o nível 20', 'trofeu', 0, s => s.nivel, 20),
-  c('n35', 'Platina', 'Alcance o nível 35', 'hexagono', 0, s => s.nivel, 35),
-  c('n50', 'Elite', 'Alcance o nível 50', 'coroa', 0, s => s.nivel, 50),
-]
-
-/**
- * Nome -> id, pra ler os eventos de conquista de antes de o id ir junto. Os
- * nomes que ganharam acento continuam aqui na forma antiga: um evento velho
- * diz "Centuriao" no motivo, e sem o apelido a conquista pareceria nunca paga
- * - e seria paga de novo.
- */
-export const NOMES_ANTIGOS_CONQUISTA: Record<string, string> = {
-  Centuriao: 't100', Inabalavel: 't250', 'Um Milhao': 'v1m', 'Dieta na Regua': 'd7',
-}
-export const ID_POR_NOME = new Map<string, string>([
-  ...CONQUISTAS.map(q => [q.nome, q.id] as [string, string]),
-  ...Object.entries(NOMES_ANTIGOS_CONQUISTA),
-])
+export {
+  CONQUISTAS, NOMES_ANTIGOS_CONQUISTA, ID_POR_NOME, GRUPOS_CONQUISTA,
+  estatisticasDeTreinos, fracaoDaConquista, proximasConquistas, resumoConquistas, conquistasPorGrupo,
+} from './conquistas'
+export type {
+  Conquista, StatsConquista, GrupoConquista, InfoGrupo, ResumoConquistas, GrupoComConquistas,
+} from './conquistas'
 
 /**
  * `sessoesConcluidas` e opcional: quem ja leu os treinos (a tela de Progresso
@@ -260,45 +155,41 @@ export async function coletarStats(
   perfil?: Perfil, sessoesConcluidas?: Sessao[],
 ): Promise<StatsConquista> {
   const p = perfil ?? await getPerfil()
-  const [lidas, prs, diasDieta, corpo] = await Promise.all([
+  const [sessoes, prs, diasDieta, diasProteina, diasAgua, refeicoes, corpo] = await Promise.all([
     sessoesConcluidas ?? db.sessoes.where('concluida').equals(1).toArray(),
     db.xp.where('tipo').equals('pr').count(),
     db.xp.where('tipo').equals('dieta').count(),
+    db.xp.where('tipo').equals('proteina').count(),
+    db.xp.where('tipo').equals('agua').count(),
+    db.xp.where('tipo').equals('refeicao').count(),
     db.corpo.toArray(),
   ])
-  const sessoes = lidas
 
-  let treinos = 0
-  let series = 0
-  let volume = 0
-  const exSet = new Set<string>()
-  for (const s of sessoes) {
-    let valeu = false
-    for (const g of s.series) {
-      if (!g.feito || g.aquecimento) continue
-      valeu = true
-      series++
-      volume += g.reps * g.carga
-      exSet.add(g.exercicioId)
-    }
-    // treino fechado sem nenhuma serie de trabalho (de antes de concluirSessao
-    // barrar isso) nao conta pra "Conclua N treinos"
-    if (valeu) treinos++
-  }
-
+  // treino fechado sem nenhuma serie de trabalho (de antes de concluirSessao
+  // barrar isso) nao conta pra "Conclua N treinos" - ver estatisticasDeTreinos
+  const t = estatisticasDeTreinos(sessoes)
   const pesos = corpo.filter(r => r.peso != null).length
 
   return {
-    treinos,
-    series,
-    volumeTotal: volume,
+    treinos: t.treinos,
+    series: t.series,
+    volumeTotal: t.volume,
     streak: p.streak,
     melhorStreak: p.melhorStreak,
     diasDieta,
     prs,
     nivel: calcNivel(p.xp).nivel,
-    exerciciosDistintos: exSet.size,
+    exerciciosDistintos: t.exerciciosDistintos,
     pesosRegistrados: pesos,
+    diasProteina,
+    diasAgua,
+    refeicoes,
+    madrugadas: t.madrugadas,
+    noites: t.noites,
+    maiorVolumeTreino: t.maiorVolumeTreino,
+    maiorSeriesTreino: t.maiorSeriesTreino,
+    maxDiasNaSemana: t.maxDiasNaSemana,
+    treinouEmFeriado: t.treinouEmFeriado,
   }
 }
 

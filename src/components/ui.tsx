@@ -221,7 +221,7 @@ if (typeof document !== 'undefined') {
  * dentro em vez de escapar pra pagina de tras; Esc fecha; e ao fechar o foco
  * volta pra quem abriu. No toque nada disso aparece - so o teclado ve.
  */
-function useDialogo(aberto: boolean, painel: React.RefObject<HTMLElement | null>, aoEsc: () => void) {
+export function useDialogo(aberto: boolean, painel: React.RefObject<HTMLElement | null>, aoEsc: () => void) {
   // Voltar do celular fecha o dialogo (e o que vem de volta serve pra Confirmar)
   const voltar = useSobreposicao(aberto, aoEsc)
   // ref e nao dependencia: quem usa passa `() => setX(null)` novo a cada

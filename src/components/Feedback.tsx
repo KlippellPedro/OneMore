@@ -1,9 +1,11 @@
-import { useEffect, useMemo } from 'react'
-import { useUI, vibrar } from '../state/ui'
-import { rankDoNivel } from '../lib/xp'
+import { useEffect, useId, useMemo, useRef } from 'react'
+import { useUI, vibrar, type LevelUpInfo } from '../state/ui'
+import { rankDoNivel, proximoRank, GRUPOS_CONQUISTA, indiceDoRank, type Conquista } from '../lib/xp'
 import { tocarNivel, tocarRank, tocarConquista } from '../lib/som'
-import { Btn } from './ui'
+import { pl } from '../lib/format'
+import { Btn, useDialogo } from './ui'
 import { Icone } from './Icone'
+import { PassosRank } from './Ranks'
 
 const CORES_CONFETE = ['#8b6dd6', '#9b7fc7', '#d9b654', '#4caf87', '#4f9aad', '#c25f70']
 
@@ -32,7 +34,7 @@ function Confete({ quantidade = 24 }: { quantidade?: number }) {
 }
 
 export function Feedback() {
-  const { toasts, levelUp, conquista, fecharLevelUp, proximaConquista, fecharToast } = useUI()
+  const { toasts, levelUp, conquista, filaConquistas, fecharToast } = useUI()
 
   useEffect(() => {
     if (!levelUp) return
@@ -45,8 +47,6 @@ export function Feedback() {
     vibrar([20, 50, 60])
     tocarConquista()
   }, [conquista])
-
-  const rank = levelUp ? rankDoNivel(levelUp.nivel) : null
 
   return (
     <>
@@ -83,68 +83,177 @@ export function Feedback() {
         ))}
       </div>
 
-      {/* level up / rank up - janela do "sistema", deliberadamente fora do visual roxo do resto do app */}
-      {levelUp && rank && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-6 overflow-hidden" onClick={fecharLevelUp}>
-          <div className="absolute inset-0 bg-black/88 anim-fade" />
-          <Confete quantidade={levelUp.subiuRank ? 42 : 22} />
-          <div className="painel-sistema relative w-full max-w-[340px] rounded-lg p-6 text-center anim-pop font-mono"
-            style={levelUp.subiuRank ? { boxShadow: '0 0 0 1px var(--color-accent-2), 0 10px 34px -12px rgba(0,0,0,.8)' } : undefined}>
-            <span className="canto canto-tl" /><span className="canto canto-tr" />
-            <span className="canto canto-bl" /><span className="canto canto-br" />
-
-            <p className="text-[11px] font-bold uppercase tracking-[0.35em] mb-5" style={{ color: 'var(--color-accent-2)' }}>
-              [ SISTEMA ]<span className="cursor-sistema">_</span>
-            </p>
-
-            <p className="text-[13px] uppercase tracking-widest mb-1" style={{ color: 'var(--color-accent-2)' }}>
-              {levelUp.subiuRank ? '>> novo rank desbloqueado' : '>> você subiu de nível'}
-            </p>
-
-            <div className="my-5 py-4 border-y" style={{ borderColor: 'color-mix(in srgb, var(--color-accent-2) 35%, transparent)' }}>
-              <p className="text-[11px] text-muted uppercase tracking-widest mb-1">Nível</p>
-              <p className="text-6xl font-black leading-none" style={{ color: rank.cor }}>{levelUp.nivel}</p>
-            </div>
-
-            <p className="text-sm mb-6">
-              RANK: <span className="font-bold" style={{ color: rank.cor }}>{rank.nome.toUpperCase()}</span>
-              {' '}
-              <span className="px-1.5 border rounded" style={{ borderColor: rank.cor, color: rank.cor }}>{rank.letra}</span>
-            </p>
-
-            <button onClick={fecharLevelUp}
-              className="w-full h-11 rounded-md font-bold text-sm tracking-widest uppercase transition-colors"
-              style={{
-                border: `1px solid var(--color-accent-2)`, color: 'var(--color-accent-2)',
-                background: 'color-mix(in srgb, var(--color-accent-2) 10%, transparent)',
-              }}>
-              [ Continuar ]
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* conquista */}
-      {conquista && !levelUp && (
-        <div className="fixed inset-0 z-[75] flex items-center justify-center p-6 overflow-hidden" onClick={proximaConquista}>
-          <div className="absolute inset-0 bg-black/85 anim-fade" />
-          <Confete quantidade={16} />
-          <div className="relative w-full max-w-[320px] bg-surface border border-xp/40 rounded-3xl p-6 text-center anim-pop">
-            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-xp mb-4">Conquista desbloqueada</p>
-            <div className="flex justify-center mb-4 text-xp">
-              <Icone nome={conquista.icone} tamanho={64} traco={1.5} />
-            </div>
-            <p className="text-xl font-black mb-1.5">{conquista.nome}</p>
-            <p className="text-[13px] text-muted leading-relaxed mb-4">{conquista.desc}</p>
-            {conquista.xp > 0 && (
-              <p className="inline-block px-3 py-1 rounded-full bg-xp/15 text-xp text-sm font-bold mb-5">
-                +{conquista.xp} XP
-              </p>
-            )}
-            <Btn variant="primary" className="w-full" onClick={proximaConquista}>Boa!</Btn>
-          </div>
-        </div>
+      {/* Um dialogo so pros dois avisos: level up passa na frente de conquista, e
+          trocar de um pro outro nao desmonta nada - o historico do Voltar e o foco
+          ficam num lugar so. */}
+      {(levelUp || conquista) && (
+        <Celebracao levelUp={levelUp} conquista={conquista} restantes={filaConquistas.length} />
       )}
     </>
+  )
+}
+
+/**
+ * Janela de level up ou de conquista, acessivel: o foco entra no botao, Tab fica
+ * la dentro, Esc e o Voltar do celular fecham, e o leitor de tela anuncia um
+ * dialogo (antes era uma div clicavel que ninguem de teclado alcancava).
+ */
+function Celebracao({ levelUp, conquista, restantes }: {
+  levelUp: LevelUpInfo | null; conquista: Conquista | null; restantes: number
+}) {
+  const { fecharLevelUp, proximaConquista, pularConquistas } = useUI()
+  const painel = useRef<HTMLDivElement>(null)
+  const fechar = levelUp ? fecharLevelUp : proximaConquista
+  useDialogo(true, painel, fechar)
+
+  // a conquista seguinte (ou o level up por cima) troca o conteudo no mesmo
+  // dialogo: o botao de antes saiu da tela e levou o foco junto. Declarado
+  // DEPOIS do useDialogo de proposito - o dele precisa rodar primeiro pra
+  // guardar quem abriu
+  const chave = levelUp ? `n${levelUp.nivel}` : `c${conquista?.id}`
+  useEffect(() => {
+    painel.current?.querySelector<HTMLElement>('[data-foco-inicial]')?.focus({ preventScroll: true })
+  }, [chave])
+
+  const zIndex = levelUp ? 'z-[80]' : 'z-[75]'
+  return (
+    <div className={`fixed inset-0 ${zIndex} flex items-center justify-center p-6 overflow-hidden`}>
+      <div className={`absolute inset-0 anim-fade ${levelUp ? 'bg-black/88' : 'bg-black/85'}`}
+        onClick={fechar} aria-hidden="true" />
+      {/* prefixos diferentes: irmaos com a mesma key faziam o React perder um dos dois */}
+      <Confete key={`confete-${chave}`} quantidade={levelUp ? (levelUp.subiuRank ? 42 : 22) : 16} />
+      {levelUp
+        ? <PainelNivel key={`painel-${chave}`} painel={painel} info={levelUp} aoFechar={fecharLevelUp} />
+        : conquista && (
+          <PainelConquista key={`painel-${chave}`} painel={painel} q={conquista} restantes={restantes}
+            aoProxima={proximaConquista} aoPular={pularConquistas} />
+        )}
+    </div>
+  )
+}
+
+function PainelNivel({ painel, info, aoFechar }: {
+  painel: React.RefObject<HTMLDivElement | null>; info: LevelUpInfo; aoFechar: () => void
+}) {
+  const idTitulo = useId()
+  const rank = rankDoNivel(info.nivel)
+  const antes = rankDoNivel(info.nivelAntes)
+  const proximo = proximoRank(info.nivel)
+  const subiu = Math.max(1, info.nivel - info.nivelAntes)
+  const realce = 'var(--color-accent-2)'
+
+  return (
+    <div ref={painel} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={idTitulo}
+      className="painel-sistema relative w-full max-w-[340px] rounded-lg text-center anim-pop font-mono outline-none"
+      style={info.subiuRank ? { boxShadow: `0 0 0 1px ${realce}, 0 10px 34px -12px rgba(0,0,0,.8)` } : undefined}>
+      <span className="canto canto-tl" /><span className="canto canto-tr" />
+      <span className="canto canto-bl" /><span className="canto canto-br" />
+
+      {/* rolagem por dentro: o painel corta o excesso (a varredura de luz precisa disso) e
+          num celular deitado a janela alta nao cabe */}
+      <div className="p-6 max-h-[calc(100dvh-3rem)] overflow-y-auto">
+        <p className="text-[11px] font-bold uppercase tracking-[0.35em] mb-5" style={{ color: realce }} aria-hidden="true">
+          [ SISTEMA ]<span className="cursor-sistema">_</span>
+        </p>
+
+        <p id={idTitulo} className="text-[13px] uppercase tracking-widest mb-1" style={{ color: realce }}>
+          {info.subiuRank
+            ? '>> novo rank desbloqueado'
+            : subiu > 1 ? `>> você subiu ${subiu} níveis` : '>> você subiu de nível'}
+        </p>
+
+        <div className="my-5 py-4 border-y" style={{ borderColor: 'color-mix(in srgb, var(--color-accent-2) 35%, transparent)' }}>
+          <p className="text-[11px] text-muted uppercase tracking-widest mb-1">Nível</p>
+          <p className="text-6xl font-black leading-none" style={{ color: rank.cor }}>{info.nivel}</p>
+          {subiu > 1 && (
+            <p className="text-[12px] text-muted mt-2 tabular-nums">{info.nivelAntes} → {info.nivel}</p>
+          )}
+        </div>
+
+        {info.subiuRank ? (
+          <p className="text-sm mb-3">
+            <span className="text-muted">{antes.nome.toUpperCase()}</span>
+            <span className="text-muted"> → </span>
+            <span className="font-bold" style={{ color: rank.cor }}>{rank.nome.toUpperCase()}</span>
+            {' '}
+            <span className="px-1.5 border rounded" style={{ borderColor: rank.cor, color: rank.cor }}>{rank.letra}</span>
+          </p>
+        ) : (
+          <p className="text-sm mb-3">
+            RANK: <span className="font-bold" style={{ color: rank.cor }}>{rank.nome.toUpperCase()}</span>
+            {' '}
+            <span className="px-1.5 border rounded" style={{ borderColor: rank.cor, color: rank.cor }}>{rank.letra}</span>
+          </p>
+        )}
+
+        <PassosRank indice={indiceDoRank(info.nivel)} className="mx-auto max-w-[220px] mb-3" />
+
+        {info.subiuRank && (
+          <p className="text-[12px] text-muted leading-relaxed mb-3">{rank.frase}</p>
+        )}
+        <p className="text-[12px] text-muted mb-6">
+          {proximo
+            ? <>Próximo rank: <span style={{ color: proximo.cor }}>{proximo.nome}</span>
+              {' '}· faltam {pl(proximo.min - info.nivel, 'nível', 'níveis')}</>
+            : 'Rank máximo. Você chegou no topo.'}
+        </p>
+
+        <button onClick={aoFechar} data-foco-inicial
+          className="w-full min-h-11 rounded-md font-bold text-sm tracking-widest uppercase transition-colors"
+          style={{
+            border: `1px solid ${realce}`, color: realce,
+            background: 'color-mix(in srgb, var(--color-accent-2) 10%, transparent)',
+          }}>
+          [ Continuar ]
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function PainelConquista({ painel, q, restantes, aoProxima, aoPular }: {
+  painel: React.RefObject<HTMLDivElement | null>; q: Conquista; restantes: number
+  aoProxima: () => void; aoPular: () => void
+}) {
+  const idTitulo = useId()
+  const idDesc = useId()
+  const grupo = GRUPOS_CONQUISTA.find(g => g.id === q.grupo)
+
+  return (
+    <div ref={painel} role="dialog" aria-modal="true" tabIndex={-1}
+      aria-labelledby={idTitulo} aria-describedby={idDesc}
+      className="relative w-full max-w-[320px] max-h-[calc(100dvh-3rem)] overflow-y-auto bg-surface border border-xp/40 rounded-3xl p-6 text-center anim-pop outline-none">
+      <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-xp mb-4">
+        {q.secreta ? 'Conquista secreta revelada' : 'Conquista desbloqueada'}
+      </p>
+      <div className="flex justify-center mb-4 text-xp">
+        <Icone nome={q.icone} tamanho={64} traco={1.5} />
+      </div>
+      <p id={idTitulo} className="text-xl font-black mb-1.5">{q.nome}</p>
+      <p id={idDesc} className="text-[13px] text-muted leading-relaxed mb-3">{q.desc}</p>
+      {grupo && (
+        <p className="texto-mini text-muted/80 mb-4 flex items-center justify-center gap-1.5">
+          <Icone nome={grupo.icone} tamanho={13} /> {grupo.nome}
+        </p>
+      )}
+      {q.xp > 0 && (
+        <p className="inline-block px-3 py-1 rounded-full bg-xp/15 text-xp text-sm font-bold mb-5">
+          +{q.xp} XP
+        </p>
+      )}
+      {restantes > 0 && (
+        <p className="text-[12px] text-muted mb-3">
+          Mais {pl(restantes, 'conquista')} na fila
+        </p>
+      )}
+      <Btn variant="primary" className="w-full" onClick={aoProxima} focoInicial>
+        {restantes > 0 ? 'Próxima' : 'Boa!'}
+      </Btn>
+      {restantes > 0 && (
+        <Btn variant="ghost" className="w-full mt-1.5" onClick={aoPular}>
+          Pular as outras
+        </Btn>
+      )}
+    </div>
   )
 }

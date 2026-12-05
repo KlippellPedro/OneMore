@@ -12,7 +12,12 @@ export interface Toast {
 
 export interface AcaoToast { rotulo: string; fazer: () => void }
 
-export interface LevelUpInfo { nivel: number; subiuRank: boolean }
+export interface LevelUpInfo {
+  nivel: number
+  /** Nivel de antes - quando o bonus de uma conquista pula varios de uma vez. */
+  nivelAntes: number
+  subiuRank: boolean
+}
 
 interface UIState {
   toasts: Toast[]
@@ -26,6 +31,8 @@ interface UIState {
   celebrar: (g: GanhoXP) => void
   fecharLevelUp: () => void
   proximaConquista: () => void
+  /** Fecha a conquista da tela E as que esperam na fila - elas continuam desbloqueadas. */
+  pularConquistas: () => void
 }
 
 let seq = 1
@@ -49,7 +56,14 @@ export const useUI = create<UIState>((set, get) => ({
     if (g.xp > 0) get().toast(`+${g.xp} XP`, 'xp', g.motivo)
     const fila = g.conquistas
     set(s => ({
-      levelUp: g.subiuNivel ? { nivel: g.nivel, subiuRank: g.subiuRank } : s.levelUp,
+      // dois ganhos antes de a pessoa fechar a tela: ela mostra de onde veio ate onde foi
+      levelUp: g.subiuNivel
+        ? {
+            nivel: g.nivel,
+            nivelAntes: s.levelUp?.nivelAntes ?? g.nivelAntes,
+            subiuRank: g.subiuRank || !!s.levelUp?.subiuRank,
+          }
+        : s.levelUp,
       filaConquistas: [...s.filaConquistas, ...fila],
     }))
     if (!get().conquista) get().proximaConquista()
@@ -61,6 +75,8 @@ export const useUI = create<UIState>((set, get) => ({
     const [prox, ...resto] = s.filaConquistas
     return { conquista: prox ?? null, filaConquistas: resto }
   }),
+
+  pularConquistas: () => set({ conquista: null, filaConquistas: [] }),
 }))
 
 /** Vibra o celular, se o aparelho deixar. Pequeno reforco tatil. */

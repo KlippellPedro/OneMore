@@ -8,12 +8,13 @@ import {
 } from '../state/hooks'
 import { totalDoDia } from '../lib/nutricao'
 import { iniciarSessao, addAgua, volumeSessao } from '../lib/acoes'
-import { multiplicadorStreak, streakVivo, XP } from '../lib/xp'
+import { multiplicadorStreak, streakVivo, infoRank, XP } from '../lib/xp'
 import { useUI, vibrar } from '../state/ui'
 import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
 import { SECOES } from '../lib/secoes'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
+import { SheetRanks, textoProximoRank } from '../components/Ranks'
 import { temDiarioGlicemia } from '../lib/saude'
 import { BarraTopo } from '../components/BarraTopo'
 import { useTelaLarga } from '../lib/telaLarga'
@@ -44,6 +45,7 @@ export default function Home() {
   const mapaEx = useMapaExercicios()
   const glicemias = useGlicemiaDoDia()
   const [medir, setMedir] = useState(false)
+  const [verRanks, setVerRanks] = useState(false)
   const hj = hoje()
   // o streak do perfil so e recalculado quando cai XP: pra mostrar, vale o vivo
   const streak = streakVivo(perfil, hj)
@@ -343,7 +345,7 @@ export default function Home() {
         proprio, o primeiro card que a pessoa ve no app inteiro nascia sem cor
         nenhuma. O roxo da marca segura a tela; a cor do rank fica nos detalhes.
       */}
-      <Card destaque className="p-4 mb-4 relative overflow-hidden">
+      <Card destaque className="p-4 mb-4 relative overflow-hidden" onClick={() => setVerRanks(true)}>
         <div
           className="absolute -right-12 -top-12 w-44 h-44 rounded-full opacity-[0.16] pointer-events-none"
           style={{ background: `radial-gradient(circle, ${rank.cor}, transparent 68%)` }}
@@ -371,7 +373,13 @@ export default function Home() {
           )}
         </div>
         <Barra valor={progresso} cor={rank.cor} altura={10} brilho />
+        {/* o card todo abre a escada de ranks - a linha avisa que ha o que ver ali */}
+        <p className="text-[11.5px] text-muted mt-2.5 flex items-center justify-between gap-2">
+          <span className="min-w-0">{textoProximoRank(infoRank(perfil.xp))}</span>
+          <Icone nome="chevron-direita" tamanho={14} className="shrink-0" />
+        </p>
       </Card>
+      <SheetRanks aberto={verRanks} fechar={() => setVerRanks(false)} />
 
       {/* celular: uma fila. PC: treino e missoes de um lado, dieta e agua do outro,
           e os ultimos treinos embaixo, de ponta a ponta. */}
