@@ -192,7 +192,7 @@ function Formulario({ perfil }: { perfil: Perfil }) {
         </Card>
       </div>
 
-      <div className="acima-das-abas px-4 py-3 bg-bg/90 backdrop-blur-lg border-t border-line/60">
+      <div className="acima-das-abas px-4 py-3 bg-bg/95 border-t border-line/60">
         <Btn variant="primary" size="lg" className="w-full" disabled={!mudou || salvando || lendo} onClick={salvar}>
           {salvando ? 'Salvando...' : 'Salvar'}
         </Btn>

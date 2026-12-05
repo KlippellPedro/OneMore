@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, diaMais, restaurarLinhas } from '../db'
 import { textoDoDia } from '../lib/dietas'
 import { compartilharTexto } from '../lib/arquivo'
 import {
-  usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia,
+  usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia, useRegistrosDoDia,
 } from '../state/hooks'
 import {
   totalDoDia, macrosDe, macrosDoRegistro, somaMacros, pendentesDoPlano, ZERO, type Macros, nomeMedida } from '../lib/nutricao'
@@ -47,7 +46,7 @@ export default function Dieta() {
   const mapa = useMapaAlimentos()
   const planos = usePlanos()
   const [data, setData] = useState(hoje())
-  const registros = useLiveQuery(() => db.dieta.where('data').equals(data).toArray(), [data], []) ?? []
+  const registros = useRegistrosDoDia(data)
   const agua = useAguaDoDia(data)
   const glicemias = useGlicemiaDoDia(data)
 

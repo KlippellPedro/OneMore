@@ -7,7 +7,7 @@ import { macrosDe, paraGramas } from '../lib/nutricao'
 import { Sheet, Input, Chip, Btn, Campo, Stepper, useAutoFoco } from './ui'
 import { BotaoFavorito, Icone } from './Icone'
 import { normalizar } from './SeletorExercicio'
-import { n0, n1 } from '../lib/format'
+import { n0, n1, compararTexto } from '../lib/format'
 import type { Alimento, RegistroDieta } from '../db/types'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 
@@ -49,7 +49,7 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
       })
       .sort((a, b) => cat === 'recentes'
         ? (posRecentes.get(a.id) ?? Infinity) - (posRecentes.get(b.id) ?? Infinity)
-        : a.nome.localeCompare(b.nome, 'pt-BR'))
+        : compararTexto(a.nome, b.nome))
   }, [todos, busca, cat, idsRecentes])
 
   return (

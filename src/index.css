@@ -190,7 +190,6 @@ input[type=number] { -moz-appearance: textfield; }
 
 @keyframes pop { 0% { transform: scale(.85); opacity: 0 } 60% { transform: scale(1.06) } 100% { transform: scale(1); opacity: 1 } }
 @keyframes slideUp { from { transform: translateY(16px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
-@keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
 @keyframes pulseRing {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 28%, transparent) }
   70% { box-shadow: 0 0 0 14px transparent }
@@ -219,21 +218,66 @@ input[type=number] { -moz-appearance: textfield; }
   100% { box-shadow: 0 0 0 0 transparent }
 }
 
+/* so opacity e transform: as duas coisas que a GPU anima sem repintar nem recalcular layout */
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes paginaEntra { from { opacity: .5 } to { opacity: 1 } }
+@keyframes cartaoEntra { from { opacity: 0; transform: translate3d(0, 12px, 0) } to { opacity: 1; transform: none } }
+
 .anim-pop { animation: pop .28s cubic-bezier(.2,.9,.3,1.2) both; }
-.anim-up { animation: slideUp .26s ease-out both; }
+.anim-up { animation: slideUp .3s cubic-bezier(.22, 1, .36, 1) both; }
+.anim-fade { animation: fade .24s ease-out both; }
+/*
+ * A tela nova entra com um esmaecer curto. SO opacidade, de proposito: um
+ * `transform` no ancestral viraria o bloco de contencao dos filhos
+ * `position: fixed` (a barra do chat, as barras de Salvar da dieta e do
+ * programa do aluno), que pulariam de lugar quando a animacao acabasse.
+ * `backwards`, e nao `both`: terminando, o elemento volta ao estilo normal.
+ */
+.pagina-entra { animation: paginaEntra .2s ease-out backwards; }
+/*
+ * A subida fica nos cards, que nao tem filho fixo: os seis primeiros de cada
+ * bloco entram em cascata (30 ms entre um e outro) e o resto ja aparece no
+ * lugar. Card dentro de card nao repete. So opacity e transform - nada de
+ * layout nem pintura, entao nao pesa no celular.
+ */
+.pagina-entra .cartao { animation: cartaoEntra .34s cubic-bezier(.22, 1, .36, 1) backwards; }
+.pagina-entra .cartao:nth-of-type(2) { animation-delay: 30ms; }
+.pagina-entra .cartao:nth-of-type(3) { animation-delay: 60ms; }
+.pagina-entra .cartao:nth-of-type(4) { animation-delay: 90ms; }
+.pagina-entra .cartao:nth-of-type(5) { animation-delay: 120ms; }
+.pagina-entra .cartao:nth-of-type(6) { animation-delay: 150ms; }
+.pagina-entra .cartao:nth-of-type(n+7), .pagina-entra .cartao .cartao { animation: none; }
 .anim-ring { animation: pulseRing 1.6s infinite; }
 .anim-menu { animation: menuEntra .14s ease-out both; transform-origin: var(--origem-menu, top right); }
 .anim-treinando { animation: anelTreinando 1.8s ease-out infinite; }
 
-/* bloco de carregamento: no lugar do giradouro, o formato do que vai chegar */
+/*
+ * Bloco de carregamento: no lugar do giradouro, o formato do que vai chegar.
+ *
+ * O brilho e um pseudo-elemento que anda por `transform`. Antes era um
+ * gradiente com `background-position` animado, e background-position nao e
+ * compositavel: cada bloco repintava a cada quadro, na MESMA thread que estava
+ * ocupada montando a tela - o esqueleto engasgava justo quando mais precisava
+ * estar fluido. Transform roda na GPU, independente do JavaScript.
+ */
 .esqueleto {
-  background: linear-gradient(90deg,
-    var(--color-surface) 25%,
-    color-mix(in srgb, var(--color-surface-2) 85%, var(--color-accent-soft)) 50%,
-    var(--color-surface) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s linear infinite;
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-surface-2) 78%, var(--color-surface));
 }
+.esqueleto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-accent-soft) 14%, transparent) 50%,
+    transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  animation: brilho 1.5s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes brilho { to { transform: translate3d(100%, 0, 0) } }
 
 /* barra de XP: so um leve realce no topo, sem varredura brilhante */
 .xp-shine {
@@ -398,11 +442,8 @@ body.teclado-aberto [data-barra-inferior] { display: none; }
 body.teclado-aberto .acima-das-abas { bottom: 0; }
 
 /*
- * Troca de aba (lib/transicao.ts): a pagina esmaece rapido e as barras fixas
- * (abas de baixo e lateral) ficam paradas por cima, com nome proprio na
- * transicao. Sem suporte do navegador, ou com "menos movimento", nada disso roda.
+ * Troca de aba: a tela nova entra com .pagina-entra (acima), animando so
+ * opacity e transform. Antes era View Transitions API - ela fotografa a tela
+ * inteira antes e depois, segura o primeiro quadro ate o React terminar e deixa
+ * o toque preso durante o esmaecer; no celular, isso era a "travada" de cada aba.
  */
-::view-transition-old(root), ::view-transition-new(root) {
-  animation-duration: .14s;
-  animation-timing-function: ease-out;
-}

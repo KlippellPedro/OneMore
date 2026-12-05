@@ -14,7 +14,7 @@ export function Cabecalho({ titulo, sub, acao, voltarPara, antesDeVoltar }: {
   const voltar = useVoltar(voltarPara, antesDeVoltar)
 
   return (
-    <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur-lg border-b border-line/60 safe-t relative">
+    <header className="sticky top-0 z-30 bg-bg/97 border-b border-line/60 safe-t relative">
       <FioDaSecao />
       <div className="flex items-center gap-2 px-3 h-14">
         <button onClick={voltar} aria-label="Voltar"

@@ -275,7 +275,7 @@ export function Sheet({ aberto, fechar, titulo, children, alto }: {
   if (!aberto) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-6">
-      <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px]" onClick={fechar} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/65 anim-fade" onClick={fechar} aria-hidden="true" />
       <div ref={painel} role="dialog" aria-modal="true" tabIndex={-1}
         {...(titulo ? { 'aria-labelledby': idTitulo } : { 'aria-label': 'Painel' })}
         className={`relative w-full max-w-[560px] bg-bg-soft border-t border-line rounded-t-3xl lg:border lg:rounded-3xl lg:shadow-2xl anim-up flex flex-col outline-none ${alto ? 'h-[88vh] lg:h-[min(780px,88vh)]' : 'max-h-[85vh] lg:max-h-[min(780px,88vh)]'}`}>

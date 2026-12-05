@@ -67,8 +67,9 @@ export function rotuloDoDia(ts: number, agora: number): string {
     : { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export const horaDaMensagem = (ts: number) =>
-  new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+// um formatador so: toLocaleTimeString remonta o Intl a cada chamada, e a conversa chama uma vez por balao
+const FORMATO_HORA = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
+export const horaDaMensagem = (ts: number) => FORMATO_HORA.format(new Date(ts))
 
 /** O tempo curto da lista de conversas: "agora", "12 min", "14:05" (hoje), "ontem", "sex.", "3 dez.". */
 export function tempoCurto(ts: number, agora: number): string {

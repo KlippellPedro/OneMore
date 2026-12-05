@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, isoDia, diaMais } from '../db'
@@ -15,6 +15,7 @@ import { calcularProgressao, ROTULO_TENDENCIA } from '../lib/progressao'
 import { lerMedidas } from '../lib/medidas'
 import { useMapaExercicios } from '../state/hooks'
 import { ResumoSemana } from '../components/ResumoSemana'
+import { Esqueleto, EsqueletoCartao, EsqueletoNumeros } from '../components/Esqueleto'
 
 type Aba = 'treino' | 'corpo' | 'conquistas'
 const ABAS: Aba[] = ['treino', 'corpo', 'conquistas']
@@ -29,44 +30,53 @@ export default function Progresso() {
   const [aba, setAba] = useState<Aba>(() => ABAS.find(a => a === params.get('aba')) ?? 'treino')
   const [registrarPeso, setRegistrarPeso] = useState(false)
 
-  const stats = useLiveQuery(() => coletarStats(perfil), [perfil.xp, perfil.conquistas.length])
   const mapaEx = useMapaExercicios()
-  const progressao = useLiveQuery(
-    async () => calcularProgressao(await db.sessoes.where('concluida').equals(1).toArray()),
-    [], [],
-  ) ?? []
-  const sessoes = useLiveQuery(async () => {
-    const s = await db.sessoes.where('concluida').equals(1).toArray()
-    return s.sort((a, b) => b.inicio - a.inicio)
-  }, [], []) ?? []
+  /**
+   * UMA leitura do historico pra a tela toda. Eram tres (estatisticas,
+   * progressao e a lista), cada uma trazendo e clonando todos os treinos do
+   * IndexedDB - e a tela so aparecia depois da ultima. `undefined` = ainda
+   * lendo: o esqueleto fica no lugar em vez de "nenhum treino" por um instante.
+   */
+  const concluidas = useLiveQuery(() => db.sessoes.where('concluida').equals(1).toArray(), [])
+  const carregando = concluidas === undefined
+  const sessoes = useMemo(
+    () => (concluidas ? [...concluidas].sort((a, b) => b.inicio - a.inicio) : []),
+    [concluidas],
+  )
+  const progressao = useMemo(() => (concluidas ? calcularProgressao(concluidas) : []), [concluidas])
+  const stats = useLiveQuery(
+    () => (concluidas ? coletarStats(perfil, concluidas) : undefined),
+    [concluidas, perfil.xp, perfil.conquistas.length],
+  )
   const corpo = useLiveQuery(() => db.corpo.orderBy('data').toArray(), [], []) ?? []
   // metas batidas das duas ultimas semanas - o resumo semanal conta dia a dia
   const eventos = useLiveQuery(
     () => db.xp.where('data').aboveOrEqual(diaMais(hoje(), -14)).toArray(), [], [],
   ) ?? []
 
-  /* -------- volume por semana (ultimas 8) -------- */
-  const semanas = (() => {
+  /* -------- volume por semana (ultimas 8) e frequencia dos ultimos 28 dias --------
+   * useMemo: com um ano de treinos isto e centenas de new Date() + isoDia, e
+   * rodava de novo a cada toque numa aba ou chip da tela. */
+  const { semanas, calendario } = useMemo(() => {
     const out: { rotulo: string; valor: number }[] = []
     const hj = new Date()
+    const dias = sessoes.map(x => ({ dia: isoDia(new Date(x.inicio)), x }))
     for (let s = 7; s >= 0; s--) {
       const fim = new Date(hj); fim.setDate(hj.getDate() - s * 7)
       const ini = new Date(fim); ini.setDate(fim.getDate() - 6)
       const a = isoDia(ini), b = isoDia(fim)
-      const v = sessoes
-        .filter(x => { const d = isoDia(new Date(x.inicio)); return d >= a && d <= b })
-        .reduce((t, x) => t + volumeSessao(x), 0)
+      const v = dias
+        .filter(({ dia }) => dia >= a && dia <= b)
+        .reduce((t, { x }) => t + volumeSessao(x), 0)
       out.push({ rotulo: s === 0 ? 'agora' : `${s}sem`, valor: v })
     }
-    return out
-  })()
-
-  /* -------- frequencia dos ultimos 28 dias -------- */
-  const diasTreinados = new Set(sessoes.map(s => isoDia(new Date(s.inicio))))
-  const calendario = Array.from({ length: 28 }, (_, i) => {
-    const d = diaMais(hoje(), -(27 - i))
-    return { dia: d, treinou: diasTreinados.has(d) }
-  })
+    const treinados = new Set(dias.map(d => d.dia))
+    const cal = Array.from({ length: 28 }, (_, i) => {
+      const d = diaMais(hoje(), -(27 - i))
+      return { dia: d, treinou: treinados.has(d) }
+    })
+    return { semanas: out, calendario: cal }
+  }, [sessoes])
 
   const pesoPontos = corpo.filter(c => c.peso).map(c => ({ x: c.data, y: c.peso! }))
   const variacaoPeso = pesoPontos.length > 1
@@ -101,8 +111,9 @@ export default function Progresso() {
         </Card>
 
         {/* -------- numeros -------- */}
+        {!stats && <EsqueletoNumeros />}
         {stats && (
-          <div className="grid grid-cols-2 gap-2.5 mb-4 lg:mb-0 lg:gap-4">
+          <div className="grid grid-cols-2 gap-2.5 mb-4 lg:mb-0 lg:gap-4 anim-fade">
             <Numero rotulo="Treinos" valor={n0(stats.treinos)} />
             <Numero rotulo="Séries" valor={n0(stats.series)} />
             <Numero rotulo="Volume total" valor={peso(stats.volumeTotal)} />
@@ -125,8 +136,14 @@ export default function Progresso() {
         </div>
 
         {/* ---------------- TREINO ---------------- */}
-        {aba === 'treino' && (
-          <div className="lg:grid lg:grid-cols-2 lg:gap-x-4">
+        {aba === 'treino' && carregando && (
+          <div role="status" aria-label="Carregando" className="space-y-3">
+            <EsqueletoCartao className="h-[170px]"><Esqueleto className="h-3 w-1/3 mb-3" /><Esqueleto className="h-[104px] w-full" /></EsqueletoCartao>
+            <EsqueletoCartao className="h-[120px]"><Esqueleto className="h-3 w-1/3 mb-3" /><Esqueleto className="h-[64px] w-full" /></EsqueletoCartao>
+          </div>
+        )}
+        {aba === 'treino' && !carregando && (
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-4 anim-fade">
             <Card className="p-4 mb-3 lg:order-1">
               <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-3">
                 Volume por semana

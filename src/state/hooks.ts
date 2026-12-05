@@ -1,10 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useSyncExternalStore } from 'react'
 import { db, PERFIL_PADRAO, hoje } from '../db'
+import type { RegistroDieta, RegistroGlicemia } from '../db/types'
 import { calcNivel, rankDoNivel } from '../lib/xp'
-import type { Alimento, Exercicio } from '../db/types'
+import {
+  criarMapaEstavel, fatiaAlimentos, fatiaDietasSalvas, fatiaExercicios, fatiaPerfil, fatiaPlanos,
+  fatiaRotinas, fatiaRotinasArquivadas, fatiaSemanas, fatiaSessaoAtiva,
+} from './dados'
+
+/*
+ * Os hooks abaixo leem de state/dados.ts: o valor ja esta na memoria quando a
+ * tela abre, sem consulta nova ao banco. Veja la o porque.
+ */
+function useFatia<T>(f: { assinar: (avisar: () => void) => () => void; ler: () => { valor: T; carregado: boolean } }) {
+  return useSyncExternalStore(f.assinar, f.ler)
+}
 
 export function usePerfil() {
-  return useLiveQuery(() => db.perfil.get('me'), [], PERFIL_PADRAO) ?? PERFIL_PADRAO
+  return useFatia(fatiaPerfil).valor ?? PERFIL_PADRAO
 }
 
 /**
@@ -15,7 +28,8 @@ export function usePerfil() {
  * pra fora do diario dele antes do banco responder.
  */
 export function usePerfilCarregado() {
-  return useLiveQuery(() => db.perfil.get('me').then(p => p ?? PERFIL_PADRAO), [])
+  const { valor, carregado } = useFatia(fatiaPerfil)
+  return carregado ? (valor ?? PERFIL_PADRAO) : undefined
 }
 
 export function useNivel() {
@@ -25,27 +39,28 @@ export function useNivel() {
 }
 
 export function useExercicios() {
-  return useLiveQuery(() => db.exercicios.toArray(), [], [] as Exercicio[]) ?? []
+  return useFatia(fatiaExercicios).valor
 }
 
+const mapaDeExercicios = criarMapaEstavel(() => fatiaExercicios.ler().valor)
+/** O mesmo Map enquanto o catalogo nao mudar - da pra useFatia em dependencia de useMemo. */
 export function useMapaExercicios() {
-  const lista = useExercicios()
-  return new Map(lista.map(e => [e.id, e]))
+  useExercicios()
+  return mapaDeExercicios()
 }
 
 export function useAlimentos() {
-  return useLiveQuery(() => db.alimentos.toArray(), [], [] as Alimento[]) ?? []
+  return useFatia(fatiaAlimentos).valor
 }
 
+const mapaDeAlimentos = criarMapaEstavel(() => fatiaAlimentos.ler().valor)
 export function useMapaAlimentos() {
-  const lista = useAlimentos()
-  return new Map(lista.map(a => [a.id, a]))
+  useAlimentos()
+  return mapaDeAlimentos()
 }
 
 export function useRotinas() {
-  return useLiveQuery(
-    () => db.rotinas.where('arquivada').equals(0).sortBy('ordem'), [], [],
-  ) ?? []
+  return useFatia(fatiaRotinas).valor
 }
 
 /**
@@ -54,31 +69,38 @@ export function useRotinas() {
  * poder voltar.
  */
 export function useRotinasArquivadas() {
-  return useLiveQuery(
-    () => db.rotinas.where('arquivada').equals(1).sortBy('ordem'), [], [],
-  ) ?? []
+  return useFatia(fatiaRotinasArquivadas).valor
 }
 
 /** Semanas de treino salvas, a mais recente primeiro. */
 export function useSemanas() {
-  return useLiveQuery(
-    () => db.semanas.orderBy('atualizadoEm').reverse().toArray(), [], [],
-  ) ?? []
+  return useFatia(fatiaSemanas).valor
 }
 
 /** A sessao de treino em andamento, se houver. So pode existir uma. */
 export function useSessaoAtiva() {
-  return useLiveQuery(
-    async () => (await db.sessoes.where('concluida').equals(0).toArray())
-      .sort((a, b) => b.inicio - a.inicio)[0] ?? null,
-    [], null,
-  )
+  return useFatia(fatiaSessaoAtiva).valor
+}
+
+/**
+ * Consulta por dia (ou outro filtro) lembrando o ultimo resultado. O
+ * useLiveQuery comeca sempre vazio, entao toda vez que a tela abria (ou o dia
+ * mudava) a dieta piscava "nada comido" por um quadro e depois enchia. Com o
+ * ultimo resultado como ponto de partida a tela ja abre cheia; a consulta viva
+ * confere em seguida e corrige o que mudou. So guarda leitura: nenhuma
+ * gravacao parte do que esta na tela (ver `comer` em pages/Dieta.tsx, que le do banco).
+ */
+const ultimoResultado = new Map<string, unknown>()
+function useConsultaLembrada<T>(chave: string, consulta: () => Promise<T>, deps: unknown[], vazio: T): T {
+  const valor = useLiveQuery(consulta, deps, (ultimoResultado.get(chave) as T | undefined) ?? vazio) ?? vazio
+  ultimoResultado.set(chave, valor)
+  return valor
 }
 
 export function useRegistrosDoDia(data: string = hoje()) {
-  return useLiveQuery(
-    () => db.dieta.where('data').equals(data).toArray(), [data], [],
-  ) ?? []
+  return useConsultaLembrada(
+    `dieta:${data}`, () => db.dieta.where('data').equals(data).toArray(), [data], [] as RegistroDieta[],
+  )
 }
 
 export function useAguaDoDia(data: string = hoje()) {
@@ -90,26 +112,19 @@ export function useAguaDoDia(data: string = hoje()) {
  * reposicionar uma refeicao so mudando a hora dela.
  */
 export function usePlanos() {
-  return useLiveQuery(
-    async () => (await db.planos.toArray())
-      .sort((a, b) => a.horario.localeCompare(b.horario) || a.ordem - b.ordem),
-    [], [],
-  ) ?? []
+  return useFatia(fatiaPlanos).valor
 }
 
 export function useDietasSalvas() {
-  return useLiveQuery(
-    async () => (await db.dietas.toArray()).sort((a, b) => b.atualizadoEm - a.atualizadoEm),
-    [], [],
-  ) ?? []
+  return useFatia(fatiaDietasSalvas).valor
 }
 
 export function useGlicemiaDoDia(data: string = hoje()) {
-  return useLiveQuery(
-    async () => (await db.glicemia.where('data').equals(data).toArray())
-      .sort((a, b) => b.ts - a.ts),
-    [data], [],
-  ) ?? []
+  return useConsultaLembrada(
+    `glicemia:${data}`,
+    async () => (await db.glicemia.where('data').equals(data).toArray()).sort((a, b) => b.ts - a.ts),
+    [data], [] as RegistroGlicemia[],
+  )
 }
 
 /** Ultimas N medicoes, da mais recente pra mais antiga. */

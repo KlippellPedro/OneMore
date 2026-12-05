@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { usePerfil, useSessaoAtiva } from '../state/hooks'
 import { useSocial } from '../state/social'
 import { vibrar } from '../state/ui'
 import { abaDe, temAbas, temBarraLateral, type Aba } from '../lib/layout'
 import { secaoDe } from '../lib/secoes'
 import { cronometro } from '../lib/format'
-import { navegarComTransicao } from '../lib/transicao'
+import { precarregarRota } from '../lib/telas'
 import { Icone } from './Icone'
 import { Badge } from './Badge'
 import { BotaoConta, Sino } from './AcoesConta'
@@ -20,13 +20,6 @@ const ABAS: { id: Aba; to: string; label: string; icone: string }[] = [
   { id: 'social', to: '/social', label: 'Social', icone: 'pessoas' },
 ]
 
-/** Clique comum num link de aba: navega com o esmaecer. Com Ctrl/Cmd/botao do meio deixa o navegador abrir em outra aba. */
-function comEsmaecer(e: React.MouseEvent, ir: () => void) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-  e.preventDefault()
-  navegarComTransicao(ir)
-}
-
 /** A aba acesa usa a cor da propria secao, nao o roxo de sempre. */
 const corDe = (to: string) => secaoDe(to).cor
 
@@ -37,30 +30,30 @@ const corDe = (to: string) => secaoDe(to).cor
  */
 export function TabBar() {
   const loc = useLocation()
-  const nav = useNavigate()
   const atual = abaDe(loc.pathname)
   const naoLidas = useSocial(s => s.naoLidas)
   if (!temAbas(loc.pathname)) return null
 
   return (
     <nav aria-label="Principal" data-barra-inferior
-      className="lg:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none" style={{ viewTransitionName: 'abas' }}>
+      className="lg:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none">
       {/* esmaece o conteudo que passa por tras, sem esconder o que aparece dos lados */}
       <div aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[calc(var(--base-abas)+16px)] bg-gradient-to-t from-bg/85 via-bg/40 to-transparent" />
-      <div className="relative pointer-events-auto mx-3 mb-[calc(var(--folga-abas)+env(safe-area-inset-bottom,0px))] max-w-[420px] min-[444px]:mx-auto flex h-16 gap-0.5 p-1.5 rounded-[26px] bg-surface/90 backdrop-blur-xl border border-line/70 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
+      <div className="relative pointer-events-auto mx-3 mb-[calc(var(--folga-abas)+env(safe-area-inset-bottom,0px))] max-w-[420px] min-[444px]:mx-auto flex h-16 gap-0.5 p-1.5 rounded-[26px] bg-surface/95 border border-line/70 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
         {ABAS.map(t => {
           const ativa = atual === t.id
           const cor = corDe(t.to)
           return (
             <Link key={t.id} to={t.to} aria-current={ativa ? 'page' : undefined}
+              onPointerDown={() => precarregarRota(t.to)}
               onClick={e => {
                 vibrar(8)
                 // ja esta na raiz da aba: nao navega, so sobe a pagina
                 if (ativa && loc.pathname === t.to) {
                   e.preventDefault()
                   window.scrollTo({ top: 0, behavior: 'smooth' })
-                } else comEsmaecer(e, () => nav(t.to))
+                }
               }}
               className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-[20px] text-muted transition-colors active:scale-[.96]"
               style={ativa ? { color: cor, background: `color-mix(in srgb, ${cor} 17%, transparent)` } : undefined}>
@@ -153,7 +146,6 @@ const CATALOGOS: ItemLateral[] = [
  */
 export function BarraLateral() {
   const loc = useLocation()
-  const nav = useNavigate()
   const perfil = usePerfil()
   const sessao = useSessaoAtiva()
   const agora = useAgora(sessao ? 1000 : null)
@@ -167,7 +159,7 @@ export function BarraLateral() {
     const ativo = t.ativo(loc.pathname)
     return (
       <Link key={t.to} to={t.to} aria-current={ativo ? 'page' : undefined}
-        onClick={e => { if (!ativo) comEsmaecer(e, () => nav(t.to)) }}
+        onPointerDown={() => precarregarRota(t.to)}
         className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[14px] transition-colors hover:bg-surface-2 hover:text-txt ${
           ativo ? 'bg-surface-2 font-bold' : 'font-medium text-muted'
         }`}
@@ -182,7 +174,7 @@ export function BarraLateral() {
   const total = sessao?.series.length ?? 0
 
   return (
-    <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-[232px] flex-col px-3 pt-4 pb-3 bg-bg-soft/70 border-r border-line/60 overflow-y-auto" style={{ viewTransitionName: 'lateral' }}>
+    <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-[232px] flex-col px-3 pt-4 pb-3 bg-bg-soft/70 border-r border-line/60 overflow-y-auto">
       <div className="flex items-center justify-between pl-3 mb-3">
         <p className="text-[19px] font-black tracking-tight">OneMore</p>
         <Sino />

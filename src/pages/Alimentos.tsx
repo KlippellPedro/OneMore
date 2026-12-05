@@ -9,7 +9,7 @@ import { Cabecalho } from '../components/Cabecalho'
 import { Btn, Input, Chip, Sheet, Campo, Select, Confirmar, Card } from '../components/ui'
 import { BotaoFavorito, Icone } from '../components/Icone'
 import { useUI } from '../state/ui'
-import { n0, n1, mesmoTexto } from '../lib/format'
+import { n0, n1, mesmoTexto, compararTexto } from '../lib/format'
 import type { Alimento, Medida } from '../db/types'
 import { useGestos } from '../lib/ponteiro'
 
@@ -37,7 +37,7 @@ export default function Alimentos() {
         if (!q) return true
         return normalizar(a.nome).includes(q) || normalizar(a.marca ?? '').includes(q)
       })
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+      .sort((a, b) => compararTexto(a.nome, b.nome))
   }, [todos, busca, cat])
 
   return (

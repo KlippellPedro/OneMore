@@ -1,9 +1,23 @@
-export const n0 = (v: number) => Math.round(v).toLocaleString('pt-BR')
-export const n1 = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-/** Quantidade: mostra 3 em vez de 3,0, mas mantem o 2,5 quando precisa. */
-export const nq = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+/*
+ * Os formatadores sao criados UMA vez. `n.toLocaleString('pt-BR', {...})` monta
+ * um Intl.NumberFormat novo a cada chamada - e montar um e caro (ICU carrega
+ * regras de local). A Dieta formata centenas de numeros por desenho de tela, e
+ * so isso eram ~75% do tempo dela no celular (n0/n1 no perfil de CPU).
+ * O resultado e identico ao do toLocaleString: e o mesmo Intl por baixo.
+ */
+const FORMATO_INTEIRO = new Intl.NumberFormat('pt-BR')
+const FORMATO_1_CASA = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const FORMATO_ATE_2_CASAS = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
-export const n2 = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+export const n0 = (v: number) => FORMATO_INTEIRO.format(Math.round(v))
+export const n1 = (v: number) => FORMATO_1_CASA.format(v)
+/** Quantidade: mostra 3 em vez de 3,0, mas mantem o 2,5 quando precisa. */
+export const nq = (v: number) => FORMATO_ATE_2_CASAS.format(v)
+
+export const n2 = (v: number) => FORMATO_ATE_2_CASAS.format(v)
+
+/** Comparador de texto em portugues (acento e maiuscula), pra `sort`. `a.localeCompare(b, 'pt-BR')` remonta o Collator a cada comparacao. */
+export const compararTexto = new Intl.Collator('pt-BR').compare
 
 /** 1250 -> "1,25 t" ; 800 -> "800 kg" */
 export function peso(kg: number) {

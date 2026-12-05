@@ -100,3 +100,15 @@ export function paiDe(caminho: string): string {
   if (p === '/notificacoes') return '/'
   return p.slice(0, p.lastIndexOf('/')) || '/'
 }
+
+/** Formato do esqueleto de carregamento de cada tela (components/Esqueleto.tsx). */
+export type VarianteEsqueleto = 'inicio' | 'lista' | 'painel' | 'detalhe'
+
+/** Qual esqueleto combina com a tela do caminho: o formato aproximado do que vai chegar. */
+export function varianteDe(caminho: string): VarianteEsqueleto {
+  const p = caminho.replace(/\/+$/, '') || '/'
+  if (p === '/') return 'inicio'
+  if (/^\/(treinos|exercicios|alimentos|social|equipe|notificacoes|treinos\/programas)$/.test(p)) return 'lista'
+  if (/^\/(dieta|progresso|perfil)$/.test(p)) return 'painel'
+  return 'detalhe'
+}

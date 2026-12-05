@@ -26,8 +26,10 @@ export function AvisosDaHome() {
   const calaConta = dispensadoAinda(quandoDispensou(CHAVE_AVISO_CONTA), agora)
   const uso = useLiveQuery(async () => {
     if (!semConta || calaConta) return null
-    const feitos = await db.sessoes.where('concluida').equals(1).toArray()
-    return { treinos: feitos.length, primeiroTreino: feitos.length ? Math.min(...feitos.map(s => s.inicio)) : null }
+    // contagem e o treino mais antigo pelo indice: nao precisa trazer o historico inteiro da Inicio so pra isto
+    const treinos = await db.sessoes.where('concluida').equals(1).count()
+    const primeiro = treinos ? await db.sessoes.orderBy('inicio').filter(s => s.concluida === 1).first() : undefined
+    return { treinos, primeiroTreino: primeiro?.inicio ?? null }
   }, [semConta, calaConta])
 
   const convidarConta = !!uso && usoSuficienteParaConvidar({ ...uso, agora })

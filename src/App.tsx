@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { rodarSeed } from './db/seed'
 import { usuarioAtual, iniciarSyncAutomatico } from './lib/sync'
 import { secaoDe } from './lib/secoes'
-import { larguraDe, temAbas, temBarraLateral, CLASSE_LARGURA } from './lib/layout'
+import { larguraDe, temAbas, temBarraLateral, varianteDe, CLASSE_LARGURA } from './lib/layout'
 import { iniciarLembretes, publicarAgenda } from './lib/lembretes'
 import { publicarCartao } from './lib/amigos'
 import { iniciarPulso } from './lib/pulso'
@@ -18,55 +18,15 @@ import { AplicarTema } from './components/AplicarTema'
 import { Icone } from './components/Icone'
 import { VoltaDoGoogle } from './components/VoltaDoGoogle'
 import { LimiteDeErro } from './components/LimiteDeErro'
+import { EsqueletoPagina } from './components/Esqueleto'
+import { PAGINAS, adiantarPaginas } from './lib/telas'
+import { iniciarDados } from './state/dados'
 import { usePerfilCarregado, useSessaoAtiva } from './state/hooks'
 import { useConta } from './state/conta'
 import { TabBar, MiniPlayer, BarraLateral, useEsconderComTeclado } from './components/Navegacao'
 
 import Home from './pages/Home'
 import Entrada from './pages/Entrada'
-
-/**
- * Cada tela (fora o Inicio e a Entrada) e um pedaco separado do JS. Num pacote
- * so eram ~880 KB pra o celular ler e compilar antes do primeiro quadro, mesmo
- * que a pessoa so fosse olhar o Inicio. Os pedacos sao baixados logo depois que
- * o app abre (ver `adiantarPaginas`) e o service worker guarda todos, entao
- * trocar de tela continua instantaneo - e offline, na academia.
- */
-const PAGINAS = {
-  Treinos: () => import('./pages/Treinos'),
-  Programas: () => import('./pages/Programas'),
-  EditorRotina: () => import('./pages/EditorRotina'),
-  Sessao: () => import('./pages/Sessao'),
-  DetalheSessao: () => import('./pages/DetalheSessao'),
-  Exercicios: () => import('./pages/Exercicios'),
-  DetalheExercicio: () => import('./pages/DetalheExercicio'),
-  Dieta: () => import('./pages/Dieta'),
-  PlanoAlimentar: () => import('./pages/PlanoAlimentar'),
-  Alimentos: () => import('./pages/Alimentos'),
-  Diario: () => import('./pages/Diario'),
-  ImprimirDiario: () => import('./pages/ImprimirDiario'),
-  ImprimirDieta: () => import('./pages/ImprimirDieta'),
-  ListaCompras: () => import('./pages/ListaCompras'),
-  Progresso: () => import('./pages/Progresso'),
-  Perfil: () => import('./pages/Perfil'),
-  EditarPerfil: () => import('./pages/EditarPerfil'),
-  Conta: () => import('./pages/Conta'),
-  Configuracoes: () => import('./pages/Configuracoes'),
-  SeusDados: () => import('./pages/SeusDados'),
-  Lembretes: () => import('./pages/Lembretes'),
-  Privacidade: () => import('./pages/Privacidade'),
-  Social: () => import('./pages/Social'),
-  AdicionarAmigo: () => import('./pages/AdicionarAmigo'),
-  PerfilAmigo: () => import('./pages/PerfilAmigo'),
-  AoVivo: () => import('./pages/AoVivo'),
-  Conversa: () => import('./pages/Conversa'),
-  PrivacidadeSocial: () => import('./pages/PrivacidadeSocial'),
-  Notificacoes: () => import('./pages/Notificacoes'),
-  Equipe: () => import('./pages/Equipe'),
-  Aluno: () => import('./pages/Aluno'),
-  ProgramaAluno: () => import('./pages/ProgramaAluno'),
-  DietaAluno: () => import('./pages/DietaAluno'),
-}
 
 const Treinos = lazy(PAGINAS.Treinos)
 const Programas = lazy(PAGINAS.Programas)
@@ -102,24 +62,10 @@ const Aluno = lazy(PAGINAS.Aluno)
 const ProgramaAluno = lazy(PAGINAS.ProgramaAluno)
 const DietaAluno = lazy(PAGINAS.DietaAluno)
 
-/**
- * Baixa as outras telas quando o navegador estiver folgado: a primeira visita
- * a cada tela nao espera rede, e quem abre o app em casa e vai pra academia
- * sem internet ja tem tudo (mesmo antes de o service worker terminar de instalar).
- */
-function adiantarPaginas() {
-  const carregar = () => { for (const f of Object.values(PAGINAS)) f().catch(() => {}) }
-  if ('requestIdleCallback' in window) window.requestIdleCallback(carregar, { timeout: 4000 })
-  else setTimeout(carregar, 1500)
-}
-
-/** Enquanto o pedaco da tela chega (so na primeira vez, e quase sempre instantaneo). */
+/** Enquanto o pedaco da tela chega (so na primeira vez, e quase sempre instantaneo): o formato do que vem. */
 function CarregandoTela() {
-  return (
-    <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="Carregando">
-      <div className="w-8 h-8 rounded-full border-2 border-line border-t-accent animate-spin" />
-    </div>
-  )
+  const { pathname } = useLocation()
+  return <EsqueletoPagina variante={varianteDe(pathname)} />
 }
 
 /** Erro numa tela nao derruba o app; trocar de rota zera o erro (ver LimiteDeErro). */
@@ -127,14 +73,17 @@ function RotasProtegidas({ children }: { children: ReactNode }) {
   const loc = useLocation()
   return (
     <LimiteDeErro key={loc.pathname}>
-      <Suspense fallback={<CarregandoTela />}>{children}</Suspense>
+      <Suspense fallback={<CarregandoTela />}>
+        <div className="pagina-entra">{children}</div>
+      </Suspense>
     </LimiteDeErro>
   )
 }
 
 function AoTrocarDeRota() {
   const loc = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
+  // antes da pintura: com useEffect a tela nova aparecia um quadro no scroll da anterior e depois pulava
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   return null
 }
 
@@ -245,6 +194,8 @@ export default function App() {
   useEffect(() => {
     rodarSeed()
       .then(() => {
+        // perfil, catalogos, rotinas e plano ja na memoria quando a pessoa tocar na primeira aba
+        iniciarDados()
         setPronto(true)
         adiantarPaginas()
         // conserta XP de treino pago em dobro e total fora do ledger (ver sanearXP)
@@ -374,11 +325,18 @@ export default function App() {
     )
   }
 
-  const girando = (
-    <div className="min-h-full flex items-center justify-center">
-      <div className="w-10 h-10 rounded-full border-2 border-line border-t-accent animate-spin" />
-    </div>
-  )
+  /**
+   * Abrindo o banco / conferindo a sessao. Quem ja usa o app (marca da porta de
+   * entrada) vai cair no Inicio, entao ve o formato dele em esqueleto em vez de
+   * um circulo girando numa tela vazia; quem e novo cai na Entrada e fica com o circulo.
+   */
+  const girando = localStorage.getItem(CHAVE_ENTRADA) === '1'
+    ? <div className="mx-auto max-w-[560px]"><EsqueletoPagina variante="inicio" /></div>
+    : (
+      <div className="min-h-full flex items-center justify-center">
+        <div className="w-10 h-10 rounded-full border-2 border-line border-t-accent animate-spin" />
+      </div>
+    )
   if (!pronto) return girando
 
   // voltou do Google: o servidor ja abriu a sessao; falta conferir o dono dos dados e completar o perfil

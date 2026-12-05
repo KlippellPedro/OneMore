@@ -1,5 +1,5 @@
 import { db, uid, hoje, isoDia, diffDias, getPerfil, salvarPerfil, apagarLinhas } from '../db'
-import type { Perfil } from '../db/types'
+import type { Perfil, Sessao } from '../db/types'
 import { conquistasDoLedger } from './fundir'
 
 /* ------------------------------------------------------------------ */
@@ -248,9 +248,26 @@ export const ID_POR_NOME = new Map<string, string>([
   ...Object.entries(NOMES_ANTIGOS_CONQUISTA),
 ])
 
-export async function coletarStats(perfil?: Perfil): Promise<StatsConquista> {
+/**
+ * `sessoesConcluidas` e opcional: quem ja leu os treinos (a tela de Progresso
+ * le uma vez e reparte) passa aqui e poupa reler e clonar o historico inteiro.
+ *
+ * As contagens vao pelo indice `tipo` do ledger. Antes eram `filter().count()`,
+ * que e uma varredura linha a linha da tabela inteira em JS - com um ano de
+ * uso (milhares de eventos) isso sozinho segurava o celular por centenas de
+ * milissegundos a cada abertura de Progresso, Perfil ou Social.
+ */
+export async function coletarStats(
+  perfil?: Perfil, sessoesConcluidas?: Sessao[],
+): Promise<StatsConquista> {
   const p = perfil ?? await getPerfil()
-  const sessoes = await db.sessoes.where('concluida').equals(1).toArray()
+  const [lidas, prs, diasDieta, corpo] = await Promise.all([
+    sessoesConcluidas ?? db.sessoes.where('concluida').equals(1).toArray(),
+    db.xp.where('tipo').equals('pr').count(),
+    db.xp.where('tipo').equals('dieta').count(),
+    db.corpo.toArray(),
+  ])
+  const sessoes = lidas
 
   let treinos = 0
   let series = 0
@@ -270,9 +287,7 @@ export async function coletarStats(perfil?: Perfil): Promise<StatsConquista> {
     if (valeu) treinos++
   }
 
-  const prs = await db.xp.filter(e => e.tipo === 'pr').count()
-  const diasDieta = await db.xp.filter(e => e.tipo === 'dieta').count()
-  const pesos = await db.corpo.filter(r => r.peso != null).count()
+  const pesos = corpo.filter(r => r.peso != null).length
 
   return {
     treinos,

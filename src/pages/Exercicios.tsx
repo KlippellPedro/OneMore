@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../db'
 import { useExercicios } from '../state/hooks'
@@ -6,6 +6,8 @@ import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/seedExercicios'
 import { normalizar } from '../components/SeletorExercicio'
 import { Cabecalho } from '../components/Cabecalho'
 import { Btn, Input, Chip } from '../components/ui'
+import { EsqueletoLista } from '../components/Esqueleto'
+import { compararTexto } from '../lib/format'
 import { BotaoFavorito } from '../components/Icone'
 import { ImagemExercicio } from '../components/ImagemExercicio'
 import { FormExercicio } from '../components/FormExercicio'
@@ -31,19 +33,28 @@ export default function Exercicios() {
         return normalizar(e.nome).includes(q)
           || (e.aliases ?? []).some(alias => normalizar(alias).includes(q))
       })
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+      .sort((a, b) => compararTexto(a.nome, b.nome))
   }, [todos, busca, grupo])
+
+  /**
+   * A lista tem ~130 linhas com imagem. Desenhar tudo junto segurava a troca de
+   * aba: o cabecalho, a busca e os filtros esperavam as 130. Adiada, a tela abre
+   * na hora e a lista chega em segundo plano - sem travar o toque, e a busca
+   * continua respondendo enquanto digita.
+   */
+  const listaAdiada = useDeferredValue(lista, [])
+  const desenhando = listaAdiada !== lista
 
   // agrupa por musculo pra ficar mais facil de varrer com o olho
   const porGrupo = useMemo(() => {
     const m = new Map<GrupoMuscular, typeof lista>()
-    for (const e of lista) {
+    for (const e of listaAdiada) {
       if (!m.has(e.grupo)) m.set(e.grupo, [])
       m.get(e.grupo)!.push(e)
     }
     return [...m.entries()].sort((a, b) =>
       GRUPOS.findIndex(g => g.id === a[0]) - GRUPOS.findIndex(g => g.id === b[0]))
-  }, [lista])
+  }, [listaAdiada])
 
   return (
     <div>
@@ -59,6 +70,8 @@ export default function Exercicios() {
             <Chip key={g.id} ativo={grupo === g.id} cor={g.cor} onClick={() => setGrupo(g.id)}>{g.nome}</Chip>
           ))}
         </div>
+
+        {desenhando && listaAdiada.length === 0 && lista.length > 0 && <EsqueletoLista linhas={6} />}
 
         {lista.length === 0 && (
           <div className="text-center py-12">

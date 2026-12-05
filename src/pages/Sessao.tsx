@@ -381,7 +381,7 @@ export default function Sessao() {
   return (
     <div className="pb-40">
       {/* -------- cabecalho fixo -------- */}
-      <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur-lg border-b border-line safe-t">
+      <header className="sticky top-0 z-30 bg-bg/97 border-b border-line safe-t">
         <div className="flex items-center gap-2 px-3 h-14">
           <button onClick={() => setSair(true)} aria-label="Sair do treino"
             className="toque w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-muted active:bg-surface-2 text-lg">

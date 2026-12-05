@@ -5,7 +5,7 @@ import { Sheet, Input, Chip, Btn, useAutoFoco } from './ui'
 import { Icone } from './Icone'
 import { FormExercicio } from './FormExercicio'
 import { ImagemExercicio } from './ImagemExercicio'
-import { pl } from '../lib/format'
+import { pl, compararTexto } from '../lib/format'
 import type { Exercicio, GrupoMuscular } from '../db/types'
 import { useGestos } from '../lib/ponteiro'
 
@@ -56,7 +56,7 @@ export function Seletor({
           || (e.aliases ?? []).some(alias => normalizar(alias).includes(q))
           || normalizar(nomeGrupo(e.grupo)).includes(q)
       })
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+      .sort((a, b) => compararTexto(a.nome, b.nome))
   }, [todos, busca, grupo])
 
   const gruposComItens = GRUPOS.filter(g => todos.some(e => e.grupo === g.id))

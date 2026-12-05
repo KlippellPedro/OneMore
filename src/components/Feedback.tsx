@@ -83,7 +83,7 @@ export function Feedback() {
       {/* level up / rank up - janela do "sistema", deliberadamente fora do visual roxo do resto do app */}
       {levelUp && rank && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-6 overflow-hidden" onClick={fecharLevelUp}>
-          <div className="absolute inset-0 bg-black/88 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-black/88 anim-fade" />
           <Confete quantidade={levelUp.subiuRank ? 42 : 22} />
           <div className="painel-sistema relative w-full max-w-[340px] rounded-lg p-6 text-center anim-pop font-mono"
             style={levelUp.subiuRank ? { boxShadow: '0 0 0 1px var(--color-accent-2), 0 10px 34px -12px rgba(0,0,0,.8)' } : undefined}>
@@ -124,7 +124,7 @@ export function Feedback() {
       {/* conquista */}
       {conquista && !levelUp && (
         <div className="fixed inset-0 z-[75] flex items-center justify-center p-6 overflow-hidden" onClick={proximaConquista}>
-          <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-black/85 anim-fade" />
           <Confete quantidade={16} />
           <div className="relative w-full max-w-[320px] bg-surface border border-xp/40 rounded-3xl p-6 text-center anim-pop">
             <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-xp mb-4">Conquista desbloqueada</p>
