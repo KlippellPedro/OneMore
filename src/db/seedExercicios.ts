@@ -100,6 +100,9 @@ const L: Linha[] = [
   ['Remada baixa no cabo', 'costas', 'cabo',
     'Sentado, pes apoiados, joelhos semi-flexionados, coluna neutra.|Puxe o triangulo até o umbigo, juntando as escapulas.|Volte deixando as escapulas se afastarem, sem arredondar a lombar.',
     'Balancar o tronco para frente e para tras.', 'biceps'],
+  ['Remada baixa no cabo com barra reta', 'costas', 'cabo',
+    'Prenda uma barra reta na polia baixa e sente com os pés apoiados.|Use pegada supinada, mantenha o peito aberto e puxe a barra em direção ao abdômen, levando os cotovelos para trás.|Estenda os braços com controle sem deixar o tronco arredondar.',
+    'Inclinar e balançar o tronco para mover a carga.|Encolher os ombros ou dobrar os punhos.|Usar carga que impeça controlar a volta.', 'biceps,antebraco'],
   ['Remada cavalinho (T-bar)', 'costas', 'barra',
     'Tronco inclinado sobre a barra, peito apoiado se houver suporte.|Puxe a barra até tocar o abdomen.|Contraia as escapulas no topo e desca controlado.',
     'Usar impulso de quadril.', 'biceps'],
@@ -174,6 +177,9 @@ const L: Linha[] = [
   ['Face pull no cabo', 'ombro', 'cabo',
     'Corda na polia alta, na altura do rosto. Pegada neutra.|Puxe a corda em direcao a testa, separando as maos.|Termine com os cotovelos altos e as maos ao lado da cabeca.',
     'Puxar como remada, com cotovelo baixo.|Usar carga alta demais.', 'costas'],
+  ['Rotação externa no cabo', 'ombro', 'cabo',
+    'Ajuste a polia na altura do cotovelo e fique de lado para a máquina.|Segure o pegador com o braço mais distante, cotovelo dobrado a 90 graus e junto ao tronco.|Gire o antebraço para fora sem afastar o cotovelo.|Volte devagar e repita do outro lado. Movimento leve e controlado para o manguito rotador.',
+    'Afastar o cotovelo do corpo.|Girar o tronco para puxar.|Usar carga alta e perder o controle.', ''],
   ['Remada alta', 'ombro', 'barra',
     'Pegada pronada na largura dos ombros (não muito fechada).|Puxe a barra até a linha do peito, cotovelos acima das maos.|Desca controlado.',
     'Pegada muito fechada + subir alto demais (impacto no ombro).', 'costas'],
@@ -320,6 +326,9 @@ const L: Linha[] = [
   ['Afundo reverso com halteres', 'quadriceps', 'halter',
     'Em pé, um halter em cada mão.|Dê um passo para trás e desça até o joelho de trás quase tocar o chão.|Volte empurrando com o calcanhar da perna da frente.',
     'Tronco caindo para frente.|Passo curto demais.', 'gluteo'],
+  ['Afundo lateral', 'quadriceps', 'peso-corporal',
+    'Em pé, pés na largura do quadril.|Dê um passo amplo para o lado e leve o quadril para trás sobre a perna que dobrou.|Mantenha a outra perna estendida e o pé inteiro no chão.|Empurre o chão com a perna dobrada para voltar ao centro; alterne os lados.',
+    'Deixar o joelho da perna dobrada cair para dentro.|Tirar o calcanhar do chão.|Arredondar as costas ou dar um passo curto demais.', 'gluteo,adutores'],
 
   /* ---------------------------- POSTERIOR ---------------------------- */
   ['Mesa flexora', 'posterior', 'maquina',
@@ -553,19 +562,31 @@ const L: Linha[] = [
     'Alongar músculo frio antes de treino pesado.', ''],
 ]
 
-export const EXERCICIOS_SEED: Exercicio[] = L.map(([nome, grupo, equipamento, exec, erros, sec]) => ({
-  id: 'ex_' + nome.toLowerCase()
+const ALIASES_SEED: Record<string, string[]> = {
+  'ex_puxada-frontal-na-polia': ['puxada alta com barra', 'puxada alta com barra reta', 'puxada com barra'],
+  'ex_remada-baixa-no-cabo': ['puxada baixa no cabo', 'remada baixa com triângulo'],
+  'ex_remada-baixa-no-cabo-com-barra-reta': ['puxada baixa com barra', 'puxada baixa com barra reta', 'remada baixa com barra reta'],
+  'ex_afundo-lateral': ['lunge lateral', 'side lunge', 'afundo para o lado'],
+  'ex_rotacao-externa-no-cabo': ['rotação externa do ombro', 'manguito rotador no cabo', 'rotação do manguito'],
+}
+
+export const EXERCICIOS_SEED: Exercicio[] = L.map(([nome, grupo, equipamento, exec, erros, sec]) => {
+  const id = 'ex_' + nome.toLowerCase()
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-  nome,
-  grupo,
-  equipamento,
-  execucao: exec.split('|').filter(Boolean),
-  erros: erros ? erros.split('|').filter(Boolean) : [],
-  gruposSecundarios: sec ? (sec.split(',').filter(Boolean) as GrupoMuscular[]) : [],
-  custom: false,
-  atualizadoEm: 0,
-}))
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  return {
+    id,
+    nome,
+    grupo,
+    equipamento,
+    execucao: exec.split('|').filter(Boolean),
+    erros: erros ? erros.split('|').filter(Boolean) : [],
+    gruposSecundarios: sec ? (sec.split(',').filter(Boolean) as GrupoMuscular[]) : [],
+    ...(ALIASES_SEED[id] ? { aliases: ALIASES_SEED[id] } : {}),
+    custom: false,
+    atualizadoEm: 0,
+  }
+})
 
 /** Cores solidas e dessaturadas - separam os grupos sem virar neon. */
 export const GRUPOS: { id: GrupoMuscular; nome: string; cor: string }[] = [

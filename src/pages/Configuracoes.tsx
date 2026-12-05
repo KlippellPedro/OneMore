@@ -100,6 +100,7 @@ function SheetSobre({ aberto, fechar }: { aberto: boolean; fechar: () => void })
         <a href={CREDITO_IMAGENS.fonteUrl} target="_blank" rel="noreferrer" className={link}>{CREDITO_IMAGENS.fonte}</a>
         , sob{' '}
         <a href={CREDITO_IMAGENS.licencaUrl} target="_blank" rel="noreferrer" className={link}>{CREDITO_IMAGENS.licenca}</a>.
+        {' '}{CREDITO_IMAGENS.originais}.
       </p>
     </Sheet>
   )

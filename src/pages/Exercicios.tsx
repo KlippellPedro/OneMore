@@ -10,6 +10,7 @@ import { BotaoFavorito } from '../components/Icone'
 import { ImagemExercicio } from '../components/ImagemExercicio'
 import { FormExercicio } from '../components/FormExercicio'
 import { CREDITO_IMAGENS } from '../db/imagensExercicios'
+import { videoPadraoExercicio } from '../db/videosExercicios'
 import { useUI } from '../state/ui'
 import type { GrupoMuscular } from '../db/types'
 
@@ -28,6 +29,7 @@ export default function Exercicios() {
         if (grupo !== 'todos' && grupo !== 'favoritos' && e.grupo !== grupo) return false
         if (!q) return true
         return normalizar(e.nome).includes(q)
+          || (e.aliases ?? []).some(alias => normalizar(alias).includes(q))
       })
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   }, [todos, busca, grupo])
@@ -85,7 +87,7 @@ export default function Exercicios() {
                       <p className="text-[14px] font-semibold truncate">{e.nome}</p>
                       <p className="text-[11.5px] text-muted truncate">
                         {nomeEquip(e.equipamento)}
-                        {e.videoUrl ? ' - com vídeo' : ''}
+                        {(e.videoUrl || (!e.videoPadraoOculto && videoPadraoExercicio(e.id))) ? ' - com vídeo' : ''}
                         {e.custom ? ' - meu' : ''}
                       </p>
                     </div>
@@ -111,6 +113,7 @@ export default function Exercicios() {
           <a href={CREDITO_IMAGENS.licencaUrl} target="_blank" rel="noreferrer" className="underline inline-block py-1.5">
             {CREDITO_IMAGENS.licenca}
           </a>.
+          {' '}{CREDITO_IMAGENS.originais}.
         </p>
       </div>
 

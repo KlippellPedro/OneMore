@@ -4,6 +4,7 @@ import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/seedExercicios'
 import { Sheet, Input, Chip, Btn, useAutoFoco } from './ui'
 import { Icone } from './Icone'
 import { FormExercicio } from './FormExercicio'
+import { ImagemExercicio } from './ImagemExercicio'
 import { pl } from '../lib/format'
 import type { Exercicio, GrupoMuscular } from '../db/types'
 import { useGestos } from '../lib/ponteiro'
@@ -51,7 +52,9 @@ export function Seletor({
         if (grupo === 'favoritos' && !e.favorito) return false
         if (grupo !== 'todos' && grupo !== 'favoritos' && e.grupo !== grupo) return false
         if (!q) return true
-        return normalizar(e.nome).includes(q) || normalizar(nomeGrupo(e.grupo)).includes(q)
+        return normalizar(e.nome).includes(q)
+          || (e.aliases ?? []).some(alias => normalizar(alias).includes(q))
+          || normalizar(nomeGrupo(e.grupo)).includes(q)
       })
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   }, [todos, busca, grupo])
@@ -101,6 +104,7 @@ export function Seletor({
                     ordem >= 0 ? 'bg-accent/10 border-accent/60' : 'bg-surface border-line/60 active:bg-surface-2'
                   } ${travado ? 'opacity-55' : ''}`}>
                   <span className="w-1 h-9 rounded-full shrink-0" style={{ background: corGrupo(e.grupo) }} />
+                  <ImagemExercicio exercicioId={e.id} tamanho="mini" animar={false} />
                   <div className="flex-1 min-w-0">
                     <p className="text-[14px] font-semibold truncate">{e.nome}</p>
                     <p className="text-[11.5px] text-muted truncate">

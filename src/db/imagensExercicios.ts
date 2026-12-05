@@ -2,9 +2,9 @@
  * Ilustracao de execucao de cada exercicio: id do OneMore -> nome do arquivo em
  * public/exercicios/<slug>-1.svg e -2.svg (inicio e fim do movimento).
  *
- * Arte: Bryl Lim (workout-guide), derivada do Everkinetic. CC BY-SA 4.0.
- * Exercicios diferentes que compartilham o mesmo movimento apontam pro mesmo
- * arquivo de proposito - nao duplica bytes.
+ * Os SVGs importados sao obra de Bryl Lim (workout-guide), derivados do
+ * Everkinetic, sob CC BY-SA 4.0. Os diagramas novos sao desenhos simples feitos
+ * para o OneMore. Variacoes com o mesmo padrao podem compartilhar o arquivo.
  */
 const SLUGS: Record<string, string> = {
   // peito
@@ -46,11 +46,13 @@ const SLUGS: Record<string, string> = {
   'ex_puxada-frontal-na-polia': 'wide-grip-lat-pulldown',
   'ex_puxada-supinada-na-polia': 'lat-pulldown',
   'ex_remada-baixa-no-cabo': 'seated-row',
+  'ex_remada-baixa-no-cabo-com-barra-reta': 'seated-row',
   'ex_remada-cavalinho-t-bar': 't-bar-row',
   'ex_remada-curvada-com-barra': 'barbell-row',
   'ex_remada-curvada-supinada': 'pendlay-row',
   'ex_remada-invertida': 'inverted-row',
   'ex_remada-na-maquina': 'machine-row',
+  'ex_remada-apoiada-no-banco-inclinado': 'machine-row',
   'ex_remada-unilateral-com-halter': 'one-arm-dumbbell-row',
   // ombro
   'ex_desenvolvimento-militar-com-barra': 'overhead-press',
@@ -65,12 +67,14 @@ const SLUGS: Record<string, string> = {
   'ex_crucifixo-inverso-com-halteres': 'rear-delt-fly',
   'ex_voador-inverso-na-maquina': 'reverse-pec-deck',
   'ex_face-pull-no-cabo': 'face-pull',
+  'ex_rotacao-externa-no-cabo': 'cable-shoulder-external-rotation',
   'ex_remada-alta': 'upright-row',
   'ex_elevacao-lateral-na-maquina': 'lateral-raise',
   'ex_elevacao-lateral-com-elastico': 'lateral-raise',
   'ex_elevacao-frontal-no-cabo': 'front-raise',
   'ex_crucifixo-inverso-no-cabo': 'reverse-pec-deck',
   'ex_remada-alta-no-cabo': 'upright-row',
+  'ex_flexao-pike': 'pike-push-up',
   // biceps
   'ex_rosca-direta-com-barra': 'ez-bar-curl',
   'ex_rosca-direta-com-barra-w': 'ez-bar-curl',
@@ -83,6 +87,7 @@ const SLUGS: Record<string, string> = {
   'ex_rosca-inversa': 'reverse-curl',
   'ex_rosca-scott-na-maquina': 'preacher-curl',
   'ex_rosca-martelo-na-corda': 'hammer-curl',
+  'ex_rosca-inclinada-com-halteres': 'incline-dumbbell-curl',
   // triceps
   'ex_triceps-pulley-com-barra': 'tricep-pushdown',
   'ex_triceps-pulley-com-corda': 'rope-tricep-pushdown',
@@ -117,6 +122,7 @@ const SLUGS: Record<string, string> = {
   'ex_leg-press-horizontal': 'leg-press',
   'ex_afundo-no-smith': 'reverse-lunge',
   'ex_afundo-reverso-com-halteres': 'reverse-lunge',
+  'ex_afundo-lateral': 'lateral-lunge',
   // posterior
   'ex_stiff-com-barra': 'romanian-deadlift',
   'ex_terra-romeno-com-halteres': 'dumbbell-romanian-deadlift',
@@ -124,6 +130,7 @@ const SLUGS: Record<string, string> = {
   'ex_cadeira-flexora-sentada': 'seated-leg-curl',
   'ex_bom-dia': 'good-morning',
   'ex_nordic-curl': 'nordic-hamstring-curl',
+  'ex_flexora-em-pe': 'standing-leg-curl',
   // gluteo
   'ex_elevacao-pelvica-hip-thrust': 'hip-thrust',
   'ex_ponte-de-gluteo': 'glute-bridge',
@@ -131,6 +138,11 @@ const SLUGS: Record<string, string> = {
   'ex_abducao-com-elastico': 'banded-standing-hip-abduction',
   'ex_coice-na-polia': 'cable-kickback',
   'ex_step-up-no-banco': 'step-up',
+  'ex_terra-sumo': 'sumo-deadlift',
+  'ex_pull-through-no-cabo': 'cable-pull-through',
+  'ex_gluteo-quatro-apoios': 'quadruped-glute-kickback',
+  'ex_cadeira-adutora': 'hip-adduction-machine',
+  'ex_aducao-no-cabo': 'cable-hip-adduction',
   'ex_agachamento-sumo-com-halter': 'dumbbell-sumo-squat',
   'ex_elevacao-pelvica-na-maquina': 'hip-thrust',
   'ex_elevacao-pelvica-no-smith': 'hip-thrust',
@@ -147,14 +159,19 @@ const SLUGS: Record<string, string> = {
   'ex_abdominal-supra-crunch': 'crunch',
   'ex_abdominal-bicicleta': 'bicycle-crunch',
   'ex_abdominal-na-polia-ajoelhado': 'cable-crunch',
+  'ex_abdominal-na-maquina': 'cable-crunch',
+  'ex_abdominal-infra-reverse-crunch': 'lying-leg-raise',
   'ex_prancha': 'plank',
   'ex_prancha-lateral': 'side-plank',
   'ex_prancha-com-toque-no-ombro': 'plank-shoulder-tap',
   'ex_elevacao-de-pernas-deitado': 'lying-leg-raise',
   'ex_elevacao-de-pernas-na-barra': 'hanging-leg-raise',
+  'ex_elevacao-de-joelhos-na-paralela': 'hanging-leg-raise',
   'ex_russian-twist': 'weighted-russian-twist',
   'ex_ab-wheel': 'ab-wheel',
   'ex_mountain-climber': 'mountain-climber',
+  'ex_lenhador-no-cabo': 'cable-woodchop',
+  'ex_pallof-press': 'pallof-press',
   'ex_dead-bug': 'dead-bug',
   // lombar
   'ex_hiperextensao-lombar': 'back-extension',
@@ -204,4 +221,5 @@ export const CREDITO_IMAGENS = {
   fonteUrl: 'https://github.com/everkinetic/data',
   licenca: 'CC BY-SA 4.0',
   licencaUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  originais: 'Diagramas complementares desenhados para o OneMore',
 }

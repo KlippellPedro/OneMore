@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, isoDia } from '../db'
@@ -15,6 +15,7 @@ import { ImagemExercicio } from '../components/ImagemExercicio'
 import { CardVariacoes } from '../components/Variacoes'
 import { FormExercicio } from '../components/FormExercicio'
 import { imagemExercicio } from '../db/imagensExercicios'
+import { videoPadraoExercicio } from '../db/videosExercicios'
 import { CalculadoraAnilhas } from '../components/Anilhas'
 import { melhorUmRM, ZONAS_RM, arredondarCarga } from '../lib/treino'
 import { nq } from '../lib/format'
@@ -27,9 +28,11 @@ export default function DetalheExercicio() {
   const ex = useLiveQuery(() => db.exercicios.get(id).then(e => e ?? null), [id])
   const [editVideo, setEditVideo] = useState(false)
   const [url, setUrl] = useState('')
+  const [assistirVideo, setAssistirVideo] = useState(false)
   const [apagar, setApagar] = useState(false)
   const [editar, setEditar] = useState(false)
   const [anilhas, setAnilhas] = useState(false)
+  useEffect(() => { setAssistirVideo(false) }, [id])
   const usos = useLiveQuery(() => (apagar ? ondeUsam(id) : undefined), [apagar, id])
 
   // historico: melhor carga por dia
@@ -65,7 +68,9 @@ export default function DetalheExercicio() {
     )
   }
 
-  const yt = youtubeId(ex.videoUrl)
+  const videoPadrao = videoPadraoExercicio(ex.id)
+  const videoUrl = ex.videoUrl ?? (!ex.videoPadraoOculto ? videoPadrao : undefined)
+  const yt = youtubeId(videoUrl)
   const temIlustracao = !!imagemExercicio(ex.id)
   const recorde = historico.reduce((m, [, v]) => Math.max(m, v.carga), 0)
   const volumeTotal = historico.reduce((t, [, v]) => t + v.volume, 0)
@@ -84,20 +89,23 @@ export default function DetalheExercicio() {
 
       {/* no PC os cartoes correm em duas colunas; nenhum cartao parte no meio */}
       <div className="px-4 pt-4 lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid">
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
-            style={{ background: corGrupo(ex.grupo) + '22', color: corGrupo(ex.grupo) }}>
-            {nomeGrupo(ex.grupo)}
-          </span>
-          {ex.gruposSecundarios?.map(g => (
-            <span key={g} className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-surface-2 text-muted">
-              {nomeGrupo(g)}
+        <Card className="p-3 mb-3">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted mb-2">Músculos trabalhados</p>
+          <div className="flex flex-wrap gap-1.5">
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
+              style={{ background: corGrupo(ex.grupo) + '22', color: corGrupo(ex.grupo) }}>
+              Principal: {nomeGrupo(ex.grupo)}
             </span>
-          ))}
-          <span className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-surface-2 text-muted">
-            {nomeEquip(ex.equipamento)}
-          </span>
-        </div>
+            {ex.gruposSecundarios?.map(g => (
+              <span key={g} className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-surface-2 text-muted">
+                Também trabalha: {nomeGrupo(g)}
+              </span>
+            ))}
+            <span className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-surface-2 text-muted">
+              Equipamento: {nomeEquip(ex.equipamento)}
+            </span>
+          </div>
+        </Card>
 
         <NotaExercicio ex={ex} variante="ficha" />
 
@@ -113,18 +121,38 @@ export default function DetalheExercicio() {
 
         {/* -------- video -------- */}
         {yt ? (
-          <div className="rounded-2xl overflow-hidden border border-line mb-3 bg-black">
-            <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-              <iframe
-                className="absolute inset-0 w-full h-full"
-                src={`https://www.youtube.com/embed/${yt}`}
-                title={ex.nome}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen />
+          <Card className="p-3 mb-3">
+            <div className="rounded-xl overflow-hidden border border-line bg-black">
+              <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+                {assistirVideo ? (
+                  <iframe
+                    className="absolute inset-0 w-full h-full"
+                    src={`https://www.youtube-nocookie.com/embed/${yt}?rel=0`}
+                    title={`Demonstração: ${ex.nome}`}
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen />
+                ) : (
+                  <button onClick={() => setAssistirVideo(true)}
+                    className="absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-2 text-white bg-[#111]">
+                    <span aria-hidden="true" className="w-12 h-12 rounded-full bg-accent text-white text-xl flex items-center justify-center pl-1">▶</span>
+                    <span className="text-[13px] font-bold">Assistir demonstração</span>
+                    <span className="text-[11px] text-white/65">O vídeo é carregado do YouTube ao tocar</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ) : linkSeguro(ex.videoUrl) ? (
-          <a href={linkSeguro(ex.videoUrl)} target="_blank" rel="noopener noreferrer"
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <a href={linkSeguro(videoUrl)} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-accent">
+                Abrir no YouTube <Icone nome="link-externo" tamanho={13} />
+              </a>
+              <span className="text-[10px] text-muted">Requer internet</span>
+            </div>
+          </Card>
+        ) : linkSeguro(videoUrl) ? (
+          <a href={linkSeguro(videoUrl)} target="_blank" rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 p-4 rounded-2xl bg-surface border border-line mb-3 text-[13px] font-semibold text-accent">
             Abrir vídeo da execução
             <Icone nome="link-externo" tamanho={15} />
@@ -143,10 +171,27 @@ export default function DetalheExercicio() {
             className="w-full rounded-2xl border border-line mb-3" />
         )}
 
-        {ex.videoUrl && (
-          <button onClick={() => { setUrl(ex.videoUrl ?? ''); setEditVideo(true) }}
-            className="text-[12px] text-muted mb-4 px-1">Trocar link do vídeo</button>
-        )}
+        <div className="flex flex-wrap gap-x-4 gap-y-2 mb-4 px-1">
+          {ex.videoUrl && (
+            <button onClick={() => { setUrl(ex.videoUrl ?? ''); setEditVideo(true) }}
+              className="text-[12px] text-muted">Trocar meu link</button>
+          )}
+          {!ex.videoUrl && videoPadrao && !ex.videoPadraoOculto && (
+            <button onClick={async () => {
+              await db.exercicios.update(id, { videoPadraoOculto: true, atualizadoEm: Date.now() })
+              setAssistirVideo(false)
+            }} className="text-[12px] text-muted">Ocultar vídeo recomendado</button>
+          )}
+          {!ex.videoUrl && videoPadrao && ex.videoPadraoOculto && (
+            <button onClick={async () => {
+              await db.exercicios.update(id, { videoPadraoOculto: false, atualizadoEm: Date.now() })
+            }} className="text-[12px] text-muted">Mostrar vídeo recomendado</button>
+          )}
+          {videoPadrao && !ex.videoUrl && (
+            <button onClick={() => { setUrl(ex.videoUrl ?? ''); setEditVideo(true) }}
+              className="text-[12px] text-muted">Adicionar meu link</button>
+          )}
+        </div>
 
         {/* -------- execucao -------- */}
         {ex.execucao.length > 0 && (
@@ -254,9 +299,10 @@ export default function DetalheExercicio() {
         <div className="flex gap-2">
           {ex.videoUrl && (
             <Btn variant="ghost" className="flex-1" onClick={async () => {
-              await db.exercicios.update(id, { videoUrl: undefined, atualizadoEm: Date.now() })
-              setEditVideo(false); toast('Vídeo removido', 'ok')
-            }}>Remover</Btn>
+              await db.exercicios.update(id, { videoUrl: undefined, videoPadraoOculto: false, atualizadoEm: Date.now() })
+              setEditVideo(false); setAssistirVideo(false)
+              toast(videoPadrao ? 'Vídeo recomendado restaurado' : 'Vídeo removido', 'ok')
+            }}>{videoPadrao ? 'Usar recomendação' : 'Remover'}</Btn>
           )}
           <Btn variant="primary" className="flex-1" onClick={async () => {
             const link = linkSeguro(url)
