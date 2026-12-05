@@ -21,7 +21,7 @@ export function BarraTopo({ titulo, sub, acoes, esquerda, conta, fio = true }: {
   fio?: boolean
 }) {
   return (
-    <header className="px-4 pt-4 pb-3 safe-t">
+    <header className="px-4 safe-pt-6 pb-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 pt-0.5">
           {esquerda ?? (

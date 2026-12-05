@@ -51,7 +51,7 @@ export function Feedback() {
   return (
     <>
       {/* toasts */}
-      <div className="fixed left-0 right-0 top-0 z-[70] flex flex-col items-center gap-2 pt-3 px-4 pointer-events-none safe-t">
+      <div className="fixed left-0 right-0 top-0 z-[70] flex flex-col items-center gap-2 safe-pt-3 px-4 pointer-events-none">
         {toasts.map(t => (
           <div key={t.id}
             className={`anim-pop max-w-[340px] w-full flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-lg ${

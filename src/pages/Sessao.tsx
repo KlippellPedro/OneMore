@@ -787,7 +787,7 @@ function TelaResumo({ resumo, sessao, onFechar, mapaEx }: {
 
   return (
     <div className="fixed inset-0 z-[65] bg-bg overflow-y-auto">
-      <div className="max-w-[560px] mx-auto px-6 py-10 safe-t safe-b">
+      <div className="max-w-[560px] mx-auto px-6 safe-pt-10 safe-pb-10">
         <div className="text-center mb-8 anim-pop">
           <div className="flex justify-center mb-4 text-accent"><Icone nome="chama" tamanho={60} traco={1.5} /></div>
           <h1 className="text-3xl font-black mb-1.5">Treino concluído</h1>

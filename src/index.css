@@ -155,6 +155,19 @@ input[type=number] { -moz-appearance: textfield; }
 @utility safe-t { padding-top: max(env(safe-area-inset-top), 0px); }
 
 /*
+ * Respiro + area segura. `pt-4 safe-t` NAO soma: as duas classes mexem no mesmo
+ * padding e a ultima do CSS ganha, entao o respiro sumia e o titulo ficava
+ * colado na borda da tela (0px no navegador, so o entalhe no app instalado).
+ * `safe-pt-6` = 1.5rem de folga E a area do entalhe/barra de status, somados.
+ */
+@utility safe-pt-* {
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--spacing) * --value(integer));
+}
+@utility safe-pb-* {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing) * --value(integer));
+}
+
+/*
  * Escala de texto. O codigo escrevia tamanho solto (text-[13px], text-[11.5px],
  * text-[12.5px]...) e cada tela acabava com a sua. Tela nova ou refeita usa
  * estas seis; o resto migra aos poucos.

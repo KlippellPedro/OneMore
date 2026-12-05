@@ -20,7 +20,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
 
   return (
     <div className="min-h-full max-w-[560px] mx-auto pb-16">
-      <div className="px-4 pt-4 safe-t">
+      <div className="px-4 safe-pt-4">
         <button onClick={onVoltar}
           className="toque text-[13px] font-semibold text-accent py-1.5 -ml-1 px-1">
           {'<'} {rotulo}
