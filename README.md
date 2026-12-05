@@ -199,6 +199,9 @@ não é "mais um macro":
   aplicada e carboidrato da refeição, com histórico, gráfico e quanto ficou na faixa
 - Liga e desliga em **Configurações → Saúde**
 
+Quem tem **diabetes tipo 2** liga só o diário de glicemia (registro, gráfico e quanto
+ficou na faixa); a dieta não muda sozinha. As duas opções não valem juntas.
+
 O app **não** calcula dose de insulina, razão carbo/insulina nem fator de correção, e
 não avalia se um valor está bom ou ruim. Ele anota e mostra. Dose é com o
 endocrinologista — leve o plano de treino e o cardápio pra ele e pro nutricionista
@@ -505,6 +508,14 @@ serviço de push da Apple exige um contato, e sem a variável vai um genérico.
 
 O servidor comprime o site (brotli/gzip) e guarda os arquivos em memória: o JS do app
 chega no celular com ~180 KB em vez de ~730 KB.
+
+**Atualização do app (quem já instalou).** Subir um zip novo basta: o app instalado
+baixa a versão nova em segundo plano e, ao detectar, recarrega sozinho quando é seguro
+(logo ao abrir ou ao voltar pro app). No meio de um treino, de uma edição ou com um
+campo de texto em foco, ele **não** recarrega: mostra "Nova versão pronta" e espera o
+toque em *Atualizar*. A regra está em `src/lib/atualizacaoRegra.ts`. Na primeira abertura
+depois de um deploy, o celular ainda pode mostrar a versão antiga uma vez (é ela que
+baixa a nova); na seguinte já vem a nova.
 
 ---
 
