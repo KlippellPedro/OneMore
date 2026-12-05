@@ -14,11 +14,12 @@ import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
 import { SECOES } from '../lib/secoes'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
+import { temDiarioGlicemia } from '../lib/saude'
 import { BarraTopo } from '../components/BarraTopo'
 import { useTelaLarga } from '../lib/telaLarga'
 import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { AvisosDaHome } from '../components/AvisosDaHome'
-import { n0, n1, pl, peso, dataCurta, duracao, clamp } from '../lib/format'
+import { n0, n1, pl, peso, dataCurta, duracao, clamp, horaDe } from '../lib/format'
 
 interface Missao {
   id: string
@@ -83,9 +84,6 @@ export default function Home() {
     { id: 'prot', icone: 'talheres', nome: `Bater ${perfil.metaProt} g de proteína`, ok: total.prot >= perfil.metaProt * 0.9, xp: XP.PROTEINA_OK, prog: total.prot / perfil.metaProt },
     { id: 'agua', icone: 'gota', nome: `Beber ${n1(perfil.metaAgua / 1000)} L de água`, ok: mlAgua >= perfil.metaAgua, xp: XP.AGUA_OK, prog: mlAgua / perfil.metaAgua },
     { id: 'peso', icone: 'balanca', nome: 'Registrar o peso', ok: !!pesoHoje?.peso, xp: XP.PESO },
-    ...(perfil.diabetesTipo1 === true
-      ? [{ id: 'gli', icone: 'sangue', nome: 'Medir a glicemia (4x)', ok: glicemias.length >= 4, xp: XP.GLICEMIA, prog: glicemias.length / 4 }]
-      : []),
   ]
   const feitas = missoes.filter(m => m.ok).length
 
@@ -210,7 +208,7 @@ export default function Home() {
     </Secao>
   )
 
-  const secGlicemia = perfil.diabetesTipo1 === true && (
+  const secGlicemia = temDiarioGlicemia(perfil) && (
     <Secao titulo="Glicemia de hoje" cor={SECOES.diario.cor} acao={<Link to="/diario" className="toque text-[12.5px] font-semibold text-accent">Ver diário</Link>}>
       <Card className="overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3">
@@ -219,10 +217,10 @@ export default function Home() {
               <>
                 <p className="text-[15px] font-black tabular-nums">
                   {n0(glicemias[0].valor)}
-                  <span className="text-[11px] text-muted font-medium ml-1">mg/dL agora</span>
+                  <span className="text-[11px] text-muted font-medium ml-1">mg/dL · última leitura</span>
                 </p>
                 <p className="text-[11.5px] text-muted">
-                  {glicemias.length} medic{glicemias.length === 1 ? 'ao' : 'oes'} - média{' '}
+                  {horaDe(glicemias[0].ts)} · {glicemias.length} medic{glicemias.length === 1 ? 'ao' : 'oes'} - média{' '}
                   {n0(glicemias.reduce((t, g) => t + g.valor, 0) / glicemias.length)}
                 </p>
               </>

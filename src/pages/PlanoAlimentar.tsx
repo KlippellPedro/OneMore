@@ -356,7 +356,7 @@ export default function PlanoAlimentar() {
         <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1 mt-6 lg:mt-0">
           Dietas prontas
         </h2>
-        {DIETAS_PRONTAS.map(d => {
+        {DIETAS_PRONTAS.filter(d => !d.soDiabetesTipo1 || perfil.diabetesTipo1 === true).map(d => {
           const m = macrosDeRefeicoes(d.refeicoes)
           return (
             <Card key={d.id} className="p-4 mb-3 border-accent/25">
@@ -488,6 +488,10 @@ export default function PlanoAlimentar() {
             <div className="space-y-2 mb-4">
               {dietaPronta.refeicoes.map(r => {
                 const m = macrosDeRefeicoes([r])
+                const conflitosRefeicao = [...new Set(r.itens.flatMap(it => conflitos(it.alimentoId, evitar)))]
+                const alimentosConflitantes = r.itens
+                  .filter(it => temConflito(it.alimentoId, evitar))
+                  .map(it => mapa.get(it.alimentoId)?.nome ?? 'Alimento do catálogo')
                 return (
                   <Card key={r.nome} className="p-3">
                     <div className="flex items-baseline justify-between gap-2 mb-1.5">
@@ -499,6 +503,12 @@ export default function PlanoAlimentar() {
                     <p className="text-[11.5px] text-muted leading-relaxed">
                       {r.itens.map(it => mapa.get(it.alimentoId)?.nome ?? '?').join(', ')}
                     </p>
+                    {conflitosRefeicao.length > 0 && (
+                      <p className="text-[10.5px] text-warn leading-relaxed mt-1.5">
+                        Itens que coincidem com seus filtros ({textoConflito(conflitosRefeicao)}): {alimentosConflitantes.join(', ')}.
+                        Revise esta refeição antes de aplicar.
+                      </p>
+                    )}
                     {r.nota && <p className="text-[11px] text-accent/90 mt-1.5 leading-relaxed">{r.nota}</p>}
                   </Card>
                 )

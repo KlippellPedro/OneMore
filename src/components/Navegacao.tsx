@@ -8,6 +8,7 @@ import { secaoDe } from '../lib/secoes'
 import { cronometro } from '../lib/format'
 import { precarregarRota } from '../lib/telas'
 import { Icone } from './Icone'
+import { temDiarioGlicemia } from '../lib/saude'
 import { Badge } from './Badge'
 import { BotaoConta, Sino } from './AcoesConta'
 
@@ -151,7 +152,7 @@ export function BarraLateral() {
   const agora = useAgora(sessao ? 1000 : null)
   if (!temBarraLateral(loc.pathname)) return null
 
-  const principais = perfil.diabetesTipo1 === true
+  const principais = temDiarioGlicemia(perfil)
     ? [...PRINCIPAIS.slice(0, 3), DIARIO, ...PRINCIPAIS.slice(3)]
     : PRINCIPAIS
 

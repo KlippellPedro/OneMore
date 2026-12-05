@@ -22,6 +22,7 @@ import { EsqueletoPagina } from './components/Esqueleto'
 import { PAGINAS, adiantarPaginas } from './lib/telas'
 import { iniciarDados } from './state/dados'
 import { usePerfilCarregado, useSessaoAtiva } from './state/hooks'
+import { temDiarioGlicemia } from './lib/saude'
 import { useConta } from './state/conta'
 import { TabBar, MiniPlayer, BarraLateral, useEsconderComTeclado } from './components/Navegacao'
 
@@ -88,14 +89,14 @@ function AoTrocarDeRota() {
 }
 
 /**
- * Glicemia so existe pra quem ligou diabetes tipo 1 no perfil. Esconder a aba
+ * Glicemia só existe pra quem habilitou o acompanhamento no perfil. Esconder a aba
  * nao basta: sem isso o /diario continua abrindo por link, por atalho da tela
  * inicial ou por historico do navegador.
  */
 function SoDiabetes({ children }: { children: ReactNode }) {
   const perfil = usePerfilCarregado()
   if (!perfil) return null
-  if (perfil.diabetesTipo1 !== true) return <Navigate to="/" replace />
+  if (!temDiarioGlicemia(perfil)) return <Navigate to="/" replace />
   return <>{children}</>
 }
 

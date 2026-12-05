@@ -2,6 +2,7 @@ import { db, hoje, isoDia, getPerfil, salvarPerfil, escutarEscrita } from '../db
 import { n0, n1, mesmoTexto } from './format'
 import { temPush, temConta, inscricaoAtual, ligarPush, enviarAgenda, type AvisoPush } from './push'
 import type { ConfigLembretes, Lembrete, Perfil, PlanoRefeicao } from '../db/types'
+import { temDiarioGlicemia } from './saude'
 
 /**
  * Lembretes do celular: agua, refeicao, treino e glicemia.
@@ -23,7 +24,7 @@ export const LEMBRETES_PADRAO: ConfigLembretes = {
   agua: { ativo: true, intervaloMin: 120, inicio: '08:00', fim: '22:00' },
   refeicoes: { ativo: true, antecedenciaMin: 10 },
   treino: { ativo: false, horario: '19:00', dias: [1, 3, 5], antecedenciaMin: 30 },
-  glicemia: { ativo: false, horarios: ['07:00', '12:00', '18:00', '22:00'] },
+  glicemia: { ativo: false, horarios: [] },
 }
 
 export const config = (p: Perfil): ConfigLembretes => ({
@@ -180,8 +181,9 @@ export function lembretesDoDia(
     })
   }
 
-  if (c.glicemia.ativo && perfil.diabetesTipo1) {
+  if (c.glicemia.ativo && temDiarioGlicemia(perfil)) {
     for (const h of c.glicemia.horarios) {
+      if (!/^\d{2}:\d{2}$/.test(h)) continue
       lista.push({
         id: `glicemia-${data}-${h}`,
         tipo: 'glicemia',

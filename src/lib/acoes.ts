@@ -745,9 +745,6 @@ export async function importarSemana(arquivo: File): Promise<SemanaSalva> {
 /* GLICEMIA                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Quantas medicoes por dia rendem XP. */
-export const MAX_GLICEMIAS_COM_XP = 4
-
 /**
  * Anota uma medicao de glicemia (e, se houver, a insulina aplicada).
  * O app registra e mostra - nao calcula dose, razao nem correcao.
@@ -759,7 +756,7 @@ export async function registrarGlicemia(dados: {
   insulinaTipo?: 'rapida' | 'basal'
   carboG?: number
   obs?: string
-}): Promise<GanhoXP | null> {
+}): Promise<void> {
   // a tela ja confere; isto e a ultima barreira pra nenhum caminho gravar lixo no historico
   const problema = problemaNaGlicemia(dados.valor,
     dados.insulinaUnidades != null ? String(dados.insulinaUnidades) : '',
@@ -770,16 +767,6 @@ export async function registrarGlicemia(dados: {
   await db.glicemia.put({
     id: uid(), data, ts: agora, atualizadoEm: agora, ...dados,
   })
-
-  /**
-   * XP so nas 4 primeiras do dia: recompensa o habito sem incentivar excesso.
-   * Conta pelo LEDGER, nao pelas medicoes que existem: contando medicao,
-   * registrar, apagar (ou Desfazer) e registrar de novo pagava outra vez a cada
-   * volta - o contador nunca passava de 1.
-   */
-  const pagasHoje = await db.xp.where('data').equals(data).filter(e => e.tipo === 'glicemia').count()
-  if (pagasHoje >= MAX_GLICEMIAS_COM_XP) return null
-  return darXP('glicemia', 'Glicemia registrada', XP.GLICEMIA)
 }
 
 export async function removerGlicemia(id: string): Promise<RegistroGlicemia | undefined> {
@@ -788,27 +775,22 @@ export async function removerGlicemia(id: string): Promise<RegistroGlicemia | un
   return antes
 }
 
-/** Faixa de referencia mais usada pra tempo no alvo. Confirmar com o medico. */
+/** Referência geral exibida no app; não representa a meta individual. */
 export const FAIXA_ALVO = { min: 70, max: 180 }
 
 export function classificarGlicemia(v: number) {
   if (v < 54) return { rotulo: 'Muito baixa', cor: 'var(--color-bad)' }
   if (v < FAIXA_ALVO.min) return { rotulo: 'Baixa', cor: 'var(--color-bad)' }
-  if (v <= FAIXA_ALVO.max) return { rotulo: 'No alvo', cor: 'var(--color-good)' }
+  if (v <= FAIXA_ALVO.max) return { rotulo: 'Na faixa', cor: 'var(--color-good)' }
   if (v <= 250) return { rotulo: 'Alta', cor: 'var(--color-warn)' }
   return { rotulo: 'Muito alta', cor: 'var(--color-bad)' }
 }
 
-/**
- * Faixas no padrao internacional de "tempo no alvo" (consenso AGP/ATTD para
- * diabetes tipo 1: <54 muito baixa, 54-69 baixa, 70-180 alvo, 181-250 alta,
- * >250 muito alta). Aqui e "% das medições" - o app nao tem sensor continuo,
- * entao nao da pra falar em "% do tempo" de verdade, so por leitura.
- */
+/** Faixas usadas apenas para classificar as leituras avulsas registradas. */
 export const BANDAS_GLICEMIA = [
   { id: 'muito-baixa', teste: (v: number) => v < 54, rotulo: 'Muito baixa', legenda: '<54', cor: '#7f1d1d' },
   { id: 'baixa', teste: (v: number) => v >= 54 && v < FAIXA_ALVO.min, rotulo: 'Baixa', legenda: '54-69', cor: 'var(--color-bad)' },
-  { id: 'alvo', teste: (v: number) => v >= FAIXA_ALVO.min && v <= FAIXA_ALVO.max, rotulo: 'No alvo', legenda: `${FAIXA_ALVO.min}-${FAIXA_ALVO.max}`, cor: 'var(--color-good)' },
+  { id: 'alvo', teste: (v: number) => v >= FAIXA_ALVO.min && v <= FAIXA_ALVO.max, rotulo: 'Na faixa', legenda: `${FAIXA_ALVO.min}-${FAIXA_ALVO.max}`, cor: 'var(--color-good)' },
   { id: 'alta', teste: (v: number) => v > FAIXA_ALVO.max && v <= 250, rotulo: 'Alta', legenda: '181-250', cor: 'var(--color-warn)' },
   { id: 'muito-alta', teste: (v: number) => v > 250, rotulo: 'Muito alta', legenda: '>250', cor: '#f97316' },
 ] as const
@@ -817,7 +799,7 @@ export interface EstatisticaGlicemia {
   total: number
   media: number
   desvio: number
-  /** Coeficiente de variacao (%) - abaixo de 36% e considerado estavel. */
+  /** Coeficiente de variação calculado sobre as leituras avulsas. */
   cv: number
   minimo: number
   maximo: number
@@ -826,7 +808,7 @@ export interface EstatisticaGlicemia {
   porMomento: { momento: MomentoGlicemia; media: number; count: number }[]
 }
 
-/** Estatisticas do periodo, no formato que relatorios de glicemia (AGP, apps de CGM) costumam usar. */
+/** Estatísticas descritivas do período selecionado. */
 export function estatisticasGlicemia(registros: { valor: number; momento: MomentoGlicemia }[]): EstatisticaGlicemia {
   const total = registros.length
   if (!total) {

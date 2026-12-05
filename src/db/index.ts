@@ -40,7 +40,7 @@ export class OneMoreDB extends Dexie {
       agua: 'id, data',
     })
 
-    // v2: registro de glicemia e insulina (diabetes tipo 1)
+    // v2: registros de glicemia e insulina
     this.version(2).stores({
       glicemia: 'id, data, ts, momento',
     })

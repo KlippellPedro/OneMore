@@ -16,6 +16,7 @@ import { useUI, vibrar } from '../state/ui'
 import { n1, diaCurto, horaDe } from '../lib/format'
 import type { ConfigLembretes } from '../db/types'
 import { useGestos } from '../lib/ponteiro'
+import { temDiarioGlicemia } from '../lib/saude'
 
 const INTERVALOS = [
   { min: 60, rotulo: '1 em 1 h' },
@@ -44,6 +45,7 @@ export default function Lembretes() {
   const [fechadoOk, setFechadoOk] = useState(false)
   const [push, setPush] = useState<EstadoPush>('verificando')
   const c = config(perfil)
+  const horariosGlicemia = c.glicemia.horarios.filter(h => /^\d{2}:\d{2}$/.test(h))
 
   /**
    * Liga o push (ou confirma que esta ligado) e manda a agenda. Roda ao abrir
@@ -107,7 +109,7 @@ export default function Lembretes() {
   return (
     <div>
       <Cabecalho titulo="Lembretes" voltarPara="/configuracoes"
-        sub={perfil.diabetesTipo1
+        sub={temDiarioGlicemia(perfil)
           ? 'Avisos de água, refeição, treino e glicemia'
           : 'Avisos de água, refeição e treino'} />
 
@@ -316,10 +318,10 @@ export default function Lembretes() {
           </Bloco>
 
           {/* -------- glicemia -------- */}
-          {perfil.diabetesTipo1 && (
+          {temDiarioGlicemia(perfil) && (
             <Bloco icone="sangue" titulo="Glicemia"
               sub={c.glicemia.horarios.length
-                ? c.glicemia.horarios.join(', ')
+                ? horariosGlicemia.join(', ') || 'Escolha um horário'
                 : 'Nenhum horário ainda'}
               ligado={c.glicemia.ativo}
               onLigar={v => mudar({ glicemia: { ...c.glicemia, ativo: v } })}>
@@ -348,13 +350,13 @@ export default function Lembretes() {
               </div>
               <Btn size="sm" className="w-full mt-2"
                 onClick={() => mudar({
-                  glicemia: { ...c.glicemia, horarios: [...c.glicemia.horarios, '20:00'].sort() },
+                  glicemia: { ...c.glicemia, horarios: [...c.glicemia.horarios, ''].sort() },
                 })}>
                 + Adicionar horário
               </Btn>
               <p className="text-[11px] text-muted mt-2.5 leading-relaxed">
-                Se você já mediu perto daquele horário, o aviso não sai. O app só lembra -
-                dose é com o seu médico.
+                Escolha apenas os horários combinados com sua equipe de saúde. O app só lembra;
+                ele não define frequência nem calcula dose.
               </p>
             </Bloco>
           )}

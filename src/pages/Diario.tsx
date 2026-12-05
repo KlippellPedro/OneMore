@@ -5,11 +5,11 @@ import { db, hoje, diaMais, restaurarLinhas } from '../db'
 import { useUI } from '../state/ui'
 import { removerGlicemia, estatisticasGlicemia, classificarGlicemia, FAIXA_ALVO } from '../lib/acoes'
 import { SheetGlicemia, LinhaGlicemia, nomeMomento } from '../components/Glicemia'
-import { Grafico } from '../components/Grafico'
+import { GraficoGlicemia } from '../components/GraficoGlicemia'
 import { Titulo } from '../components/Cabecalho'
 import { SegmentoDieta } from '../components/SegmentoDieta'
 import { Card, Btn, Chip, Vazio, Confirmar } from '../components/ui'
-import { n0, pl, dataCurta, dataNumerica } from '../lib/format'
+import { n0, pl, dataCurta } from '../lib/format'
 import type { RegistroGlicemia } from '../db/types'
 
 const PERIODOS = [
@@ -30,15 +30,11 @@ export default function Diario() {
 
   const registros = useMemo(() => {
     if (!periodo) return todos
-    const limite = diaMais(hoje(), -periodo)
+    const limite = diaMais(hoje(), -(periodo - 1))
     return todos.filter(r => r.data >= limite)
   }, [todos, periodo])
 
   const stats = useMemo(() => estatisticasGlicemia(registros), [registros])
-
-  const pontos = useMemo(() =>
-    [...registros].reverse().map(r => ({ x: dataNumerica(r.data), y: r.valor })),
-  [registros])
 
   const porDia = useMemo(() => {
     const mapa = new Map<string, RegistroGlicemia[]>()
@@ -56,7 +52,7 @@ export default function Diario() {
         <SegmentoDieta />
         <div className="px-4">
           <Vazio icone="sangue" titulo="Nenhuma medição ainda"
-            texto="Registre a glicemia e o diário monta sozinho: gráfico, tempo no alvo e a tabela pra levar no médico."
+            texto="Registre uma medição para ver os pontos no gráfico, a distribuição das leituras e o histórico."
             acao={<Btn variant="primary" onClick={() => setNovaGlicemia(true)}>Registrar glicemia</Btn>} />
         </div>
         <SheetGlicemia aberto={novaGlicemia} fechar={() => setNovaGlicemia(false)} />
@@ -78,9 +74,27 @@ export default function Diario() {
           ))}
         </div>
 
-        {/* -------- tempo no alvo -------- */}
+        <p className="text-[11px] text-muted mb-3 px-1">
+          {periodo ? `Mostrando ${pl(registros.length, 'medição', 'medições')} nos últimos ${periodo} dias.`
+            : `Mostrando ${pl(registros.length, 'medição', 'medições')} de todo o histórico.`}
+        </p>
+
+        {!registros.length ? (
+          <Card className="p-5 text-center mb-4">
+            <p className="text-[14px] font-bold">Nenhuma medição nesse período</p>
+            <p className="text-[12px] text-muted leading-relaxed mt-1.5">
+              Escolha outro intervalo ou registre um valor para montar o diário.
+            </p>
+            <Btn variant="primary" className="mt-4" onClick={() => setNovaGlicemia(true)}>
+              Registrar glicemia
+            </Btn>
+          </Card>
+        ) : (
+          <>
+
+        {/* -------- distribuição das medições -------- */}
         <Card className="p-4 mb-3">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted">Tempo no alvo</h2>
+          <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted">Medições na faixa</h2>
           <p className="text-[30px] font-black leading-tight mt-0.5 tabular-nums" style={{ color: 'var(--color-good)' }}>
             {n0(stats.pctAlvo * 100)}%
           </p>
@@ -94,7 +108,7 @@ export default function Diario() {
             ))}
           </div>
 
-          <div className="grid grid-cols-5 gap-1 mt-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3">
             {stats.bandas.map(b => (
               <div key={b.id} className="text-center">
                 <span className="block w-2 h-2 rounded-full mx-auto mb-1" style={{ background: b.cor }} />
@@ -105,24 +119,26 @@ export default function Diario() {
           </div>
 
           <p className="text-[11px] text-muted/80 leading-relaxed mt-4">
-            % das medições registradas, não % do tempo real (isso exigiria sensor contínuo).
-            Faixa de referência geral - a sua é definida pelo seu endocrinologista.
+            Percentual das medições registradas; não representa o tempo real na faixa. As faixas
+            são referências gerais, e a meta pessoal deve ser definida com sua equipe de saúde.
           </p>
         </Card>
 
         {/* -------- stats rapidos -------- */}
         <div className="grid grid-cols-3 gap-2.5 mb-3">
           <Mini rotulo="Média" valor={n0(stats.media)} sufixo="mg/dL" />
-          <Mini rotulo="Variabilidade" valor={`${n0(stats.cv)}%`} sufixo={stats.cv > 36 ? 'alta' : 'estavel'}
-            destaque={stats.cv > 36} />
+          <Mini rotulo="Variabilidade" valor={`${n0(stats.cv)}%`} sufixo="CV das leituras" />
           <Mini rotulo="Faixa" valor={`${n0(stats.minimo)}-${n0(stats.maximo)}`} sufixo="mg/dL" />
         </div>
 
-        {/* -------- evolucao -------- */}
-        {pontos.length > 1 && (
+        {/* -------- pontos registrados -------- */}
+        {registros.length > 0 && (
           <Card className="p-4 mb-3">
-            <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-3">Evolução</h2>
-            <Grafico pontos={pontos} cor="var(--color-accent)" altura={150} />
+            <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2">Medições no período</h2>
+            <GraficoGlicemia registros={registros} />
+            <p className="text-[10.5px] text-muted leading-relaxed mt-2">
+              Cada ponto é uma leitura registrada. O app não mede os intervalos entre as medições.
+            </p>
           </Card>
         )}
 
@@ -148,8 +164,8 @@ export default function Diario() {
         {/* -------- historico por dia -------- */}
         <div className="flex items-center justify-between mb-2 px-1 mt-5">
           <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted">Histórico por dia</h2>
-          <Link to={`/diario/imprimir?dias=${periodo || 90}`} className="toque text-[12px] font-semibold text-accent">
-            Exportar PDF ›
+          <Link to={`/diario/imprimir?dias=${periodo}`} className="toque text-[12px] font-semibold text-accent">
+            Imprimir / salvar PDF ›
           </Link>
         </div>
 
@@ -170,6 +186,8 @@ export default function Diario() {
             )
           })}
         </div>
+          </>
+        )}
       </div>
 
       <SheetGlicemia aberto={novaGlicemia} fechar={() => setNovaGlicemia(false)} />

@@ -33,7 +33,7 @@ export function SheetGlicemia({ aberto, fechar, momentoInicial, carboSugerido }:
   /** Carbo da refeicao que originou o registro, so pra ja vir preenchido. */
   carboSugerido?: number
 }) {
-  const { celebrar, toast } = useUI()
+  const { toast } = useUI()
   const [valor, setValor] = useState('')
   const [momento, setMomento] = useState<MomentoGlicemia>('antes-refeicao')
   const [unidades, setUnidades] = useState('')
@@ -56,12 +56,12 @@ export function SheetGlicemia({ aberto, fechar, momentoInicial, carboSugerido }:
     /**
      * Glicosimetro mede de ~20 a ~600 mg/dL (fora disso ele mostra LO/HI). Um
      * "5000" digitado por engano entrava no historico e puxava a media, o
-     * tempo no alvo e o grafico - num dado que vai pro endocrinologista.
+     * estatisticas e o grafico - dados que podem ser compartilhados com a equipe.
      */
     const problema = problemaNaGlicemia(num, unidades, carbo)
     if (problema) return toast(problema.titulo, 'erro', problema.texto)
     vibrar()
-    const g = await registrarGlicemia({
+    await registrarGlicemia({
       valor: num,
       momento,
       insulinaUnidades: unidades.trim() ? Number(unidades.replace(',', '.')) : undefined,
@@ -69,8 +69,7 @@ export function SheetGlicemia({ aberto, fechar, momentoInicial, carboSugerido }:
       carboG: carbo.trim() ? Number(carbo.replace(',', '.')) : undefined,
       obs: obs.trim() || undefined,
     })
-    if (g) celebrar(g)
-    else toast('Glicemia registrada', 'ok')
+    toast('Glicemia registrada', 'ok')
     fechar()
   }
 
@@ -87,7 +86,7 @@ export function SheetGlicemia({ aberto, fechar, momentoInicial, carboSugerido }:
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: cls.cor }} />
           <span className="text-[13px] font-bold" style={{ color: cls.cor }}>{cls.rotulo}</span>
           <span className="text-[11.5px] text-muted">
-            faixa de referencia {FAIXA_ALVO.min}-{FAIXA_ALVO.max}
+            referência geral {FAIXA_ALVO.min}-{FAIXA_ALVO.max} mg/dL
           </span>
         </div>
       )}
@@ -129,8 +128,8 @@ export function SheetGlicemia({ aberto, fechar, momentoInicial, carboSugerido }:
 
       <Card className="p-3 mb-4">
         <p className="text-[11.5px] text-muted leading-relaxed">
-          O app só anota e mostra o histórico. Dose de insulina, razão e correção
-          são com você e seu endocrinologista.
+          A classificação usa uma referência geral e não define sua meta pessoal. O app só registra;
+          dose e ajustes devem seguir o plano definido com sua equipe de saúde.
         </p>
       </Card>
 

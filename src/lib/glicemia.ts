@@ -1,8 +1,8 @@
 /**
  * Faixas plausiveis do registro de glicemia. Nao e julgamento clinico - o app
  * nao diz se um valor e bom ou ruim. E so barrar o que nenhum aparelho mede:
- * um zero a mais digitado no celular entrava no historico e puxava a media,
- * o tempo no alvo e o grafico que vai pro endocrinologista.
+ * um zero a mais digitado no celular entrava no historico e alterava as
+ * estatisticas e o grafico do diario.
  */
 
 /** Glicosimetros medem de ~20 a ~600 mg/dL; fora disso mostram LO/HI. */

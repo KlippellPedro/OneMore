@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { usePerfil } from '../state/hooks'
+import { temDiarioGlicemia } from '../lib/saude'
 import { restricoesDoPerfil } from '../lib/restricoes'
 import { resumoTema } from '../lib/tema'
 import { n0 } from '../lib/format'
@@ -28,6 +29,7 @@ export default function Configuracoes() {
 
   const saude = [
     perfil.diabetesTipo1 && 'Diabetes tipo 1',
+    perfil.diabetesTipo2 && 'Diabetes tipo 2',
     perfil.hipertensao && 'Sódio',
     restricoesDoPerfil(perfil).length > 0 && `${restricoesDoPerfil(perfil).length} restrições`,
   ].filter(Boolean) as string[]
@@ -39,7 +41,7 @@ export default function Configuracoes() {
         <Grupo titulo="Preferências">
           <ListaItem icone="faisca" titulo="Aparência" sub={resumoTema(perfil.tema)} onClick={() => setAberta('aparencia')} />
           <ListaItem icone="sino" titulo="Lembretes e notificações"
-            sub={perfil.diabetesTipo1
+            sub={temDiarioGlicemia(perfil)
               ? `Água, refeição, treino e glicemia no ${g.aparelho}`
               : `Água, refeição e treino no ${g.aparelho}`}
             to="/lembretes" />
@@ -50,7 +52,7 @@ export default function Configuracoes() {
             sub={`${n0(perfil.metaKcal)} kcal · P ${n0(perfil.metaProt)} C ${n0(perfil.metaCarb)} G ${n0(perfil.metaGord)}`}
             onClick={() => setAberta('metas')} />
           <ListaItem icone="coracao" titulo="Saúde"
-            sub={saude.length ? saude.join(' · ') : 'Diabetes, pressão e o que você evita'}
+            sub={saude.length ? saude.join(' · ') : 'Diabetes, sódio e filtros alimentares'}
             onClick={() => setAberta('saude')} />
         </Grupo>
 

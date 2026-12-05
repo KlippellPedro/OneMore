@@ -30,6 +30,7 @@ import { LIMITE_SODIO_OMS } from '../lib/nutricao'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 import type { Marcador } from '../db/marcadores'
 import { useGestos } from '../lib/ponteiro'
+import { temDiarioGlicemia } from '../lib/saude'
 
 /**
  * De onde a troca partiu: de um item ja lancado no diario (troca substitui o
@@ -69,6 +70,7 @@ export default function Dieta() {
   const restante = perfil.metaKcal - total.kcal
   const ehHoje = data === hoje()
   const diabetes = perfil.diabetesTipo1 === true
+  const acompanhaGlicemia = temDiarioGlicemia(perfil)
   const evitar = restricoesDoPerfil(perfil)
   const hipertensao = perfil.hipertensao === true
 
@@ -299,7 +301,7 @@ export default function Dieta() {
         </Card>
 
         {/* -------- glicemia -------- */}
-        {diabetes && (
+        {acompanhaGlicemia && (
           <Card className="overflow-hidden mb-4">
             <div className="flex items-center gap-3 px-4 py-3 border-b border-line/40">
               <div className="flex-1 min-w-0">
@@ -355,7 +357,7 @@ export default function Dieta() {
             <RefeicaoCard key={nome}
               nome={nome} plano={plano} itens={itens} mapa={mapa}
               comido={itens.length > 0} destaque={nome === proximaNome}
-              diabetes={diabetes} ehHoje={ehHoje} evitar={evitar}
+              registraGlicemia={acompanhaGlicemia} ehHoje={ehHoje} evitar={evitar}
               onComer={() => plano && comer(plano)}
               onDesfazer={() => setDesfazerAlvo(nome)}
               onAdicionar={() => setRefeicaoAlvo(nome)}
@@ -488,14 +490,14 @@ export default function Dieta() {
  * por exemplo), as duas listas aparecem juntas: o que ja entrou no diario e,
  * apagado, o que do plano ainda falta.
  */
-function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, diabetes, ehHoje, evitar, onComer, onDesfazer, onAdicionar, onAbrirItem, onTrocarItem, onGlicemia }: {
+function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlicemia, ehHoje, evitar, onComer, onDesfazer, onAdicionar, onAbrirItem, onTrocarItem, onGlicemia }: {
   nome: string
   plano?: PlanoRefeicao
   itens: RegistroDieta[]
   mapa: Map<string, Alimento>
   comido: boolean
   destaque: boolean
-  diabetes: boolean
+  registraGlicemia: boolean
   ehHoje: boolean
   /** O que a pessoa marcou pra evitar em Perfil > Saude. */
   evitar: Marcador[]
@@ -565,7 +567,7 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, diabetes, eh
           </p>
         </div>
 
-        {diabetes && ehHoje && comido && (
+        {registraGlicemia && ehHoje && comido && (
           <button onClick={() => onGlicemia(macros.carb)} aria-label="Registrar glicemia dessa refeição"
             className="toque shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted active:text-accent active:bg-surface-2">
             <Icone nome="sangue" tamanho={17} />

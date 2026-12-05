@@ -336,8 +336,10 @@ export interface Perfil {
   metaGord: number
   metaAgua: number        // ml
   metaTreinosSemana: number
-  /** Liga os recursos de glicemia e destaque de carboidrato. */
+  /** Liga o diário de glicemia e recursos de dieta específicos do tipo 1. */
   diabetesTipo1?: boolean
+  /** Liga somente o diário de registro; não altera a dieta automaticamente. */
+  diabetesTipo2?: boolean
   /**
    * O que evitar: intolerancia, alergia ou escolha. Os valores sao os
    * marcadores de db/marcadores.ts. O app avisa e filtra - nao diagnostica.
@@ -345,7 +347,7 @@ export interface Perfil {
   restricoes?: string[]
   /** Liga o acompanhamento de sodio na dieta. */
   hipertensao?: boolean
-  /** Limite diario de sodio em mg. Padrao 2000, que e o teto da OMS. */
+  /** Referência diária de sódio em mg, ajustável no acompanhamento. */
   metaSodio?: number
   lembretes?: ConfigLembretes
   /** Cor e fundo do app. Ausente = roxo padrao - ver lib/tema.ts. */

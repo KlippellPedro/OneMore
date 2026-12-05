@@ -14,10 +14,12 @@ export interface DietaPronta {
   apelido?: string
   /** Uma linha: o que e. */
   resumo: string
-  /** Por que funciona - o criterio pra escolher. */
+  /** Descrição da proposta alimentar. */
   porque: string
-  /** Pra quem NAO serve. */
+  /** Observação sobre limites e uso. */
   cuidado?: string
+  /** Plano especial que só aparece quando o perfil ativou diabetes tipo 1. */
+  soDiabetesTipo1?: boolean
   refeicoes: RefeicaoPronta[]
 }
 
@@ -40,13 +42,9 @@ export const DIETAS_PRONTAS: DietaPronta[] = [
       + 'do plano de 7 refeições no único criterio que decide dieta: o que você consegue '
       + 'repetir por meses. A regra fixa do metodo e encaixar uma fruta em cada refeição.',
     cuidado:
-      'Aplicar isso com diabetes tipo 1 exige conversa com o endocrinologista ANTES. '
-      + 'A janta sozinha tem ~136 g de carboidrato e ~84 g de gordura: e bolus grande e '
-      + 'absorcao lenta pela gordura, ou seja, risco de hipo cedo e de subir tarde, de '
-      + 'madrugada. Se você for testar, quebre a janta em duas (jantar e ceia) e meca '
-      + 'antes de dormir e na madrugada nos primeiros dias. Fora isso: 3 refeições deixam '
-      + 'cerca de 250 kcal a menos que o seu plano atual e cortam boa parte das verduras, '
-      + 'frutas e laticínios - a fruta por refeição não e enfeite, e o que fecha a conta.',
+      'Este cardápio usa porções de referência e não é um plano individual. Se você tem '
+      + 'diabetes tipo 1 ou outra condição de saúde, revise as refeições com sua equipe '
+      + 'antes de aplicar. O app não define horários de medição nem ajusta tratamento.',
     refeicoes: [
       {
         nome: 'Café da manhã', horario: '07:00',
@@ -71,7 +69,7 @@ export const DIETAS_PRONTAS: DietaPronta[] = [
       },
       {
         nome: 'Janta', horario: '20:00',
-        nota: 'Opção 2: repetir o almoço - e a versão mais leve e mais fácil de dosar insulina.',
+        nota: 'Opção 2: repetir o almoço. As porções são estimativas do catálogo.',
         itens: [
           i('al_pao-frances', 4, 'unidade', 200),
           i('al_hamburguer-bovino', 4, 'unidade', 320),
@@ -84,17 +82,16 @@ export const DIETAS_PRONTAS: DietaPronta[] = [
     id: 'dieta-t1d-bulking',
     nome: 'Ganho de massa com diabetes tipo 1',
     apelido: 'T1D + bulking',
-    resumo: '~3.050 kcal com carboidrato espalhado igual e ceia anti-hipo.',
+    resumo: 'Cardápio ilustrativo de 7 refeições, com valores estimados do catálogo.',
+    soDiabetesTipo1: true,
     porque:
-      'Carboidrato distribuido entre 40 e 70 g por refeição, sem pico: dose parecida '
-      + 'todo dia e dose que você acerta. O pre-treino não leva gordura nem fibra, pra '
-      + 'absorcao ser previsivel, e a ceia leva proteína e gordura pra segurar a madrugada '
-      + 'depois de treinar a noite. Proteína alta (cerca de 2,4 g/kg pra 70 kg) porque, alem '
-      + 'do músculo, ela ajuda o tempo no alvo depois do exercício.',
+      'Exemplo de distribuição de alimentos e carboidratos ao longo do dia. As porções '
+      + 'não preveem a resposta glicêmica individual e não devem ser usadas para calcular '
+      + 'dose de insulina ou ajustar tratamento.',
     cuidado:
-      'São 7 refeições. Se você usa caneta, e bolus demais no dia - junte o lanche da '
-      + 'manhã no café e vire 6. E confirme tudo com seu endocrinologista antes: mudar '
-      + 'carboidrato muda insulina.',
+      'Não é prescrição nem plano individual. Antes de usar, revise cada refeição e porção '
+      + 'com endocrinologista e nutricionista. O OneMore não recomenda frequência de medição '
+      + 'nem calcula insulina.',
     refeicoes: [
       {
         nome: 'Café da manhã', horario: '07:00',
@@ -136,7 +133,7 @@ export const DIETAS_PRONTAS: DietaPronta[] = [
       },
       {
         nome: 'Pré-treino', horario: '18:00',
-        nota: 'Sem gordura e sem fibra de proposito - absorve rápido e previsivel.',
+        nota: 'A adequação do horário e da composição deve ser revisada com sua equipe de saúde.',
         itens: [
           i('al_tapioca-goma-hidratada', 1, 'beiju medio', 60),
           i('al_banana-nanica', 1, 'unidade média', 85),
@@ -153,8 +150,8 @@ export const DIETAS_PRONTAS: DietaPronta[] = [
         ],
       },
       {
-        nome: 'Ceia', horario: '22:30',
-        nota: 'Proteína e gordura pra atravessar a madrugada depois do treino da noite.',
+        nome: 'Lanche noturno', horario: '22:30',
+        nota: 'Este exemplo não previne nem trata alterações de glicemia durante a noite.',
         itens: [
           i('al_iogurte-natural-integral', 1, 'copo', 200),
           i('al_aveia-em-flocos', 1, 'colher de sopa', 15),

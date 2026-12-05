@@ -77,7 +77,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
               (se você escolher uma; fica reduzida a um quadradinho de 256 px), sexo, data de
               nascimento ou idade, altura, peso, objetivo e metas, treinos e histórico, dieta e
               alimentos, água, medidas corporais, XP e conquistas. Se você ativar, também{' '}
-              <b>dados de saúde</b>: diabetes tipo 1 e registros de glicemia, hipertensão e
+              <b>dados de saúde</b>: seleção de diabetes tipo 1 ou 2 e registros de glicemia, hipertensão e
               restrições alimentares (alergias e intolerâncias).
             </li>
             <li><b>Sessão.</b> Um cookie essencial (<code>onemore_sessao</code>), inacessível a scripts da página, mantém você conectado por até 90 dias. No servidor guardamos só um hash dele. Durante o &quot;Continuar com o Google&quot;, outro cookie, temporário (<code>onemore_google</code>, 10 minutos), guarda os códigos de segurança da volta e some em seguida.</li>

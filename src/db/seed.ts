@@ -135,8 +135,8 @@ async function montarSetupInicial() {
     objetivo: 'bulking' as const,
     metaTreinosSemana: 5,
     metaAgua: 3500,
-    // desligado de proposito: glicemia so aparece depois que a pessoa marca
-    // diabetes tipo 1 em Perfil > Saude
+    // desligado de propósito: o diário só aparece depois que a pessoa ativa
+    // o acompanhamento de diabetes tipo 1 ou tipo 2 em Configurações > Saúde.
     diabetesTipo1: false,
   }
 
