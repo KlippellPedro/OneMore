@@ -411,21 +411,34 @@ export default function Dieta() {
     if (antes) toast('Dia reaberto', 'ok', undefined, { rotulo: 'Desfazer', fazer: () => { restaurarLinhas('marcasDieta', [antes]) } })
   }
 
+  const linhaDoRegistro = (r: RegistroDieta) => {
+    const a = mapa.get(r.alimentoId)
+    const m = macrosDoRegistro(r, a)
+    return { nome: r.alimentoNome ?? a?.nome ?? 'Alimento', qtd: r.qtd, medida: nomeMedida(a, r.medida, r.qtd), kcal: m.kcal, carb: m.carb }
+  }
+
   /** O dia em texto, pro nutricionista ou pra guardar. */
   async function compartilharDia() {
     const texto = textoDoDia({
       data: dataCurta(data),
-      refeicoes: nomesRefeicao.map(nome => ({
-        nome,
-        itens: registros.filter(r => mesmoTexto(r.refeicao, nome)).map(r => {
-          const a = mapa.get(r.alimentoId)
-          const m = macrosDoRegistro(r, a)
-          return { nome: r.alimentoNome ?? a?.nome ?? 'Alimento', qtd: r.qtd, medida: nomeMedida(a, r.medida, r.qtd), kcal: m.kcal, carb: m.carb }
+      refeicoes: [
+        ...nomesRefeicao.map(nome => {
+          const regs = registros.filter(r => mesmoTexto(r.refeicao, nome))
+          const marca = marcaDaRefeicao(marcas, nome)
+          return {
+            nome,
+            itens: regs.map(linhaDoRegistro),
+            opcao: regs.find(r => r.opcaoNome)?.opcaoNome,
+            estado: marca?.estado === 'pulada' || marca?.estado === 'trocada' ? marca.estado : undefined,
+          }
         }),
-      })),
+        // o que nao caiu em refeicao nenhuma (fora do plano, refeicao renomeada) tambem conta nos totais
+        ...(foraDoPlano.length ? [{ nome: REFEICAO_EXTRA, itens: foraDoPlano.map(linhaDoRegistro), fora: true }] : []),
+      ],
       total,
       metaKcal: perfil.metaKcal,
       aguaMl: agua?.ml,
+      fechado: diaFechado,
     })
     const r = await compartilharTexto(`Dieta - ${dataCurta(data)}`, texto)
     if (r === 'copiado') toast('Dia copiado', 'ok', 'Cole no WhatsApp ou onde quiser')

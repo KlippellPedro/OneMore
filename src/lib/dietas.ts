@@ -69,28 +69,52 @@ export function mesmoCardapio(a: RefeicaoSalva[], b: RefeicaoSalva[]): boolean {
 export interface LinhaDoDia { nome: string; qtd: number; medida: string; kcal: number; carb: number }
 export interface MacrosDia { kcal: number; prot: number; carb: number; gord: number }
 
+/** Uma refeicao no texto do dia. `opcao`: a forma do rodizio que foi comida; `estado`: pulada ou trocada; `fora`: o que passou do plano. */
+export interface RefeicaoDoDia {
+  nome: string
+  itens: LinhaDoDia[]
+  opcao?: string
+  estado?: 'pulada' | 'trocada'
+  fora?: boolean
+}
+
 /**
  * O dia da dieta em texto, pra mandar pro nutricionista ou guardar. Carboidrato
- * vai em cada refeicao porque e o numero que quem conta carbo precisa ver.
+ * vai em cada refeicao porque e o numero que quem conta carbo precisa ver. Marca o
+ * que foi diferente do plano (opcao do rodizio, refeicao pulada ou trocada, o que foi
+ * fora do plano) e se o dia foi fechado: quem le sabe se o que nao esta ali nao foi
+ * comido ou so nao foi anotado.
  */
 export function textoDoDia(d: {
   data: string
-  refeicoes: { nome: string; itens: LinhaDoDia[] }[]
+  refeicoes: RefeicaoDoDia[]
   total: MacrosDia
   metaKcal: number
   aguaMl?: number
+  /** O dia foi fechado: a pessoa disse que anotou tudo. */
+  fechado?: boolean
 }): string {
   const linhas = [
     `Dieta - ${d.data}`,
     `${num(d.total.kcal)} kcal (meta ${num(d.metaKcal)}) - proteína ${num(d.total.prot)} g - carbo ${num(d.total.carb)} g - gordura ${num(d.total.gord)} g`,
   ]
+  if (d.fechado) linhas.push('Dia fechado: tudo o que comi está anotado.')
+  let fora = 0
   for (const r of d.refeicoes) {
-    if (!r.itens.length) continue
+    if (!r.itens.length && !r.estado) continue
     const kcal = r.itens.reduce((t, i) => t + i.kcal, 0)
     const carb = r.itens.reduce((t, i) => t + i.carb, 0)
-    linhas.push('', `${r.nome} - ${num(kcal)} kcal, ${num(carb)} g de carbo`)
+    if (r.fora) fora += kcal
+    const nome = r.opcao ? `${r.nome} (${r.opcao})` : r.nome
+    if (!r.itens.length) {
+      linhas.push('', `${nome} - ${r.estado === 'pulada' ? 'pulada' : 'trocada por outra coisa'}`)
+      continue
+    }
+    const nota = r.estado === 'trocada' ? ', trocada por outra coisa' : ''
+    linhas.push('', `${nome} - ${num(kcal)} kcal, ${num(carb)} g de carbo${nota}`)
     for (const i of r.itens) linhas.push(`- ${qtd(i.qtd)} ${i.medida} de ${i.nome}`)
   }
+  if (fora > 0) linhas.push('', `Fora do plano: ${num(fora)} kcal`)
   if (d.aguaMl) linhas.push('', `Água: ${(d.aguaMl / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`)
   linhas.push('', 'Registrado no OneMore')
   return linhas.join('\n')

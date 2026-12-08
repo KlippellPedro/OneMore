@@ -93,6 +93,32 @@ test('texto do dia lista so refeicao com item e traz o carbo de cada uma', () =>
   assert.match(txt, /Água: 1,5 L/)
 })
 
+test('texto do dia marca opcao do rodizio, pulada, trocada, fora do plano e dia fechado', () => {
+  const l = (nome, kcal) => ({ nome, qtd: 1, medida: 'porção', kcal, carb: 10 })
+  const txt = textoDoDia({
+    data: 'ter, 8 de dez',
+    refeicoes: [
+      { nome: 'Café', itens: [l('Tapioca', 300)], opcao: 'Tapioca com ovo' },
+      { nome: 'Almoço', itens: [], estado: 'pulada' },
+      { nome: 'Lanche', itens: [l('Pizza', 500)], estado: 'trocada' },
+      { nome: 'Jantar', itens: [] },
+      { nome: 'Fora do plano', itens: [l('Açaí', 700)], fora: true },
+    ],
+    total: { kcal: 1500, prot: 50, carb: 40, gord: 30 },
+    metaKcal: 2000,
+    fechado: true,
+  })
+  assert.match(txt, /Dia fechado: tudo o que comi está anotado\./)
+  assert.match(txt, /Café \(Tapioca com ovo\) - 300 kcal/)
+  assert.match(txt, /Almoço - pulada/)
+  assert.match(txt, /Lanche - 500 kcal, 10 g de carbo, trocada por outra coisa/)
+  assert.doesNotMatch(txt, /Jantar/)
+  assert.match(txt, /Fora do plano - 700 kcal/)
+  assert.match(txt, /Fora do plano: 700 kcal/)
+  // dia aberto: nao diz que fechou
+  assert.doesNotMatch(textoDoDia({ data: 'x', refeicoes: [], total: { kcal: 0, prot: 0, carb: 0, gord: 0 }, metaKcal: 1 }), /fechado/)
+})
+
 const sessao = (iso, series) => {
   const [a, m, d] = iso.split('-').map(Number)
   return { id: iso, nome: 'x', inicio: new Date(a, m - 1, d, 10).getTime(), series, concluida: 1, atualizadoEm: 0 }
