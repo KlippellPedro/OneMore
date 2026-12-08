@@ -100,7 +100,7 @@ export function TrocarExercicio({ exercicioId, fechar, onEscolher, verTodos, noT
           </p>
 
           <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2">
-            {alt.familia ? `Mesmo movimento - ${alt.familia.nome}` : 'Mesmo movimento'}
+            {alt.familia ? `Opções semelhantes - ${alt.familia.nome}` : 'Opções semelhantes'}
           </h3>
           {alt.variacoes.length ? (
             <div className="space-y-1.5 mb-5">{alt.variacoes.map(linha)}</div>
@@ -162,7 +162,7 @@ export function CardVariacoes({ ex }: { ex: Exercicio }) {
         Variações{familia ? ` - ${familia.nome}` : ''}
       </h2>
       <p className="text-[12px] text-muted leading-relaxed mb-3">
-        O mesmo movimento em outro aparelho, pra quando o seu estiver ocupado.
+        Alternativas próximas para manter a proposta do treino quando o aparelho estiver ocupado.
       </p>
 
       {variacoes.length > 0 && (

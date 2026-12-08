@@ -1,7 +1,9 @@
 import type { Exercicio } from './types'
 
 /**
- * Familias de variacao: o MESMO movimento feito em aparelhos diferentes.
+ * Familias de alternativa: movimentos com um padrao proximo, agrupados para
+ * facilitar uma troca no treino. Algumas familias variam o equipamento; outras
+ * agrupam posicoes ou implementos que mantem a mesma proposta do movimento.
  *
  * O caso que isso resolve e o da academia cheia - o banco do supino esta
  * ocupado e voce quer treinar agora, nao daqui a 15 minutos. "Outro exercicio
@@ -69,25 +71,27 @@ export const FAMILIAS: Familia[] = [
     'elevacao-frontal-com-halteres', 'elevacao-frontal-com-anilha', 'elevacao-frontal-no-cabo'),
   f('posterior-ombro', 'Posterior de ombro',
     'crucifixo-inverso-com-halteres', 'voador-inverso-na-maquina', 'crucifixo-inverso-no-cabo',
-    'face-pull-no-cabo', 'rotacao-externa-no-cabo'),
+    'face-pull-no-cabo'),
   f('remada-alta', 'Remada alta',
     'remada-alta', 'remada-alta-no-cabo'),
 
   // braco
   f('rosca', 'Rosca de bíceps',
-    'rosca-direta-com-barra', 'rosca-direta-com-barra-w', 'rosca-alternada-com-halteres',
+    'rosca-direta-com-barra', 'rosca-direta-com-barra-w', 'rosca-direta-com-halteres', 'rosca-alternada-com-halteres',
     'rosca-no-cabo', 'rosca-scott', 'rosca-scott-na-maquina', 'rosca-concentrada',
     'rosca-inclinada-com-halteres', 'rosca-21'),
   f('rosca-martelo', 'Rosca martelo e inversa',
-    'rosca-martelo', 'rosca-martelo-na-corda', 'rosca-inversa'),
+    'rosca-martelo', 'rosca-martelo-na-corda', 'rosca-inversa', 'rosca-inversa-com-halteres'),
   f('triceps-extensao', 'Extensão de tríceps',
     'triceps-pulley-com-corda', 'triceps-pulley-com-barra', 'triceps-na-maquina',
     'triceps-testa-com-barra-w', 'triceps-testa-com-halteres', 'triceps-frances-com-halter',
     'triceps-frances-na-polia', 'triceps-coice', 'triceps-coice-na-polia'),
   f('triceps-empurrar', 'Tríceps empurrando',
     'supino-fechado', 'flexao-diamante', 'mergulho-no-banco'),
-  f('antebraco', 'Antebraço e pegada',
-    'rosca-de-punho', 'rosca-de-punho-inversa', 'caminhada-do-fazendeiro'),
+  f('antebraco', 'Flexão de punho',
+    'rosca-de-punho', 'rosca-de-punho-com-halteres', 'rosca-de-punho-na-polia'),
+  f('antebraco-extensao-punho', 'Extensão de punho',
+    'rosca-de-punho-inversa', 'extensao-de-punho-com-halteres', 'extensao-de-punho-na-polia'),
 
   // perna
   f('agachamento', 'Agachamento e leg press',

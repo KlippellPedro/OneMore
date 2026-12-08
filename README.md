@@ -80,10 +80,10 @@ dedo no ícone mostra atalhos: **Beber água (+250 ml)**, **Treinos** e **Dieta 
   Cada um explica **por que funciona** e **pra quem não serve**. Escolher aplica as
   rotinas prontas, com exercícios, séries e descanso já definidos
 - **Minha semana**: cada dia da semana recebe uma rotina (ou descanso), com um toque
-- **172 exercícios** no catálogo, em português, com passo a passo de execução e os
+- **182 exercícios** no catálogo, em português, com passo a passo de execução e os
   erros mais comuns de cada um — barra, halter, máquina, Smith, cabo e peso corporal
-- **Ilustração de execução em 158 deles**: dois quadros (início e fim do movimento)
-  que alternam sozinhos, em SVG — 5,7 KB em média, funciona offline. Aparece grande na
+- **Ilustração de execução em todos eles**: dois quadros (início e fim do movimento)
+  que alternam sozinhos, em SVG — 4,3 KB em média, funciona offline. Aparece grande na
   página do exercício e em miniatura no player, do lado de cada série
 - **Variações**: cada exercício sabe quais outros fazem o mesmo movimento em outro
   aparelho (supino com halter → na máquina, no Smith, com barra, flexão). Aparecem na

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FAMILIAS, familiaDe, alternativasDe } from './variacoes.ts'
-import { EXERCICIOS_SEED } from './seedExercicios.ts'
+import { EXERCICIOS_SEED, GRUPOS } from './seedExercicios.ts'
+import { videoPadraoExercicio } from './videosExercicios.ts'
 
 const IDS = new Set(EXERCICIOS_SEED.map(e => e.id))
 
@@ -9,7 +10,11 @@ const IDS = new Set(EXERCICIOS_SEED.map(e => e.id))
  * Sem familia de proposito: nao existe "o mesmo movimento noutro aparelho"
  * pra eles. A troca no treino ainda oferece o mesmo musculo.
  */
-const SEM_FAMILIA = new Set(['ex_cadeira-extensora', 'ex_mobilidade-e-alongamento'])
+const SEM_FAMILIA = new Set([
+  'ex_cadeira-extensora', 'ex_mobilidade-e-alongamento',
+  'ex_pronacao-e-supinacao-do-antebraco-com-halter',
+  'ex_caminhada-do-fazendeiro', 'ex_rotacao-externa-no-cabo',
+])
 
 test('todo exercicio citado numa familia existe no catalogo', () => {
   // o id e texto solto: errou um acento no nome do seed e a variacao some calada
@@ -32,6 +37,17 @@ test('nenhum exercicio esta em duas familias', () => {
 test('toda familia tem pelo menos duas opcoes e id unico', () => {
   assert.deepEqual(FAMILIAS.filter(f => f.exercicios.length < 2).map(f => f.id), [])
   assert.equal(new Set(FAMILIAS.map(f => f.id)).size, FAMILIAS.length)
+})
+
+test('todos os grupos musculares do catalogo tem mais de uma opcao', () => {
+  const contagem = new Map(EXERCICIOS_SEED.map(e => [e.grupo, 0]))
+  for (const e of EXERCICIOS_SEED) contagem.set(e.grupo, contagem.get(e.grupo) + 1)
+  assert.deepEqual(GRUPOS.filter(g => (contagem.get(g.id) ?? 0) < 2).map(g => g.id), [])
+})
+
+test('todo exercicio do catalogo tem um video de demonstracao vinculado', () => {
+  const semVideo = EXERCICIOS_SEED.filter(e => !/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]+$/.test(videoPadraoExercicio(e.id) ?? ''))
+  assert.deepEqual(semVideo.map(e => e.id), [])
 })
 
 test('exercicio novo no catalogo precisa entrar numa familia (ou na lista de excecoes)', () => {
