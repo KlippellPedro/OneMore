@@ -57,8 +57,14 @@ export function EditorOpcao({ fechar, plano, opcao, rascunho, alvo, travaCarbo, 
 
   function igualar() {
     if (!alvo) return
+    const novos = igualarAoPadrao(itens, alvo, mapa, travaCarbo)
+    // nada mudou (so ha alimentos de porcao fixa, como laticinios): avisa em vez de
+    // oferecer um "Desfazer" que nao desfaz nada
+    if (novos.every((n, i) => Math.round(n.gramas) === Math.round(itens[i]?.gramas ?? -1))) {
+      return toast('Nenhuma porção mudou: só proteína, carbo e gordura se ajustam. Junte um deles.', 'info')
+    }
     setAntesDeIgualar(itens)
-    setItens(igualarAoPadrao(itens, alvo, mapa, travaCarbo))
+    setItens(novos)
   }
 
   async function salvar() {

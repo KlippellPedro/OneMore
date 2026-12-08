@@ -245,6 +245,12 @@ function DetalheDieta({ envio, ocupado, usar, guardar, recusar }: {
                 </li>
               ))}
             </ul>
+            {r.opcoes && r.opcoes.length > 0 && (
+              <p className="text-[11.5px] text-accent mt-2 leading-snug">
+                + {r.opcoes.length === 1 ? '1 opção' : `${r.opcoes.length} opções`}: {r.opcoes.map(o => o.nome).join(', ')}
+                {r.modo === 'alternar' ? ' (o diário alterna entre elas)' : r.modo === 'dias' ? ' (cada uma nos seus dias)' : ''}
+              </p>
+            )}
           </Card>
         ))}
       </div>

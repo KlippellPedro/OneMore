@@ -335,7 +335,8 @@ function Conteudo({ fechar, data, plano, forma, onComer, rascunho }: Props & { p
           {opcoes.map(o => (
             <LinhaForma key={o.id} nome={o.nome} itens={o.itens} mapa={mapa}
               macros={macrosDosItens(o.itens, mapa)} hoje={forma?.opcao?.id === o.id}
-              dias={o.dias} onClick={() => setPrevia({ tipo: 'opcao', id: o.id })} />
+              dias={o.dias} doTreinador={o.origem === 'treinador'}
+              onClick={() => setPrevia({ tipo: 'opcao', id: o.id })} />
           ))}
         </Bloco>
       )}
@@ -405,7 +406,7 @@ function Bloco({ children }: { children: React.ReactNode }) {
   return <div className="rounded-2xl border border-line/70 cartao overflow-hidden mb-3">{children}</div>
 }
 
-function LinhaForma({ nome, itens, mapa, macros, hoje, rotulos, dias, onClick }: {
+function LinhaForma({ nome, itens, mapa, macros, hoje, rotulos, dias, doTreinador, onClick }: {
   nome: string
   itens: ItemRefeicao[]
   mapa: Map<string, Alimento>
@@ -413,6 +414,8 @@ function LinhaForma({ nome, itens, mapa, macros, hoje, rotulos, dias, onClick }:
   hoje?: boolean
   rotulos?: RotuloSugestao[]
   dias?: number[]
+  /** A opcao foi montada pelo treinador (origem 'treinador'): ganha um selo. */
+  doTreinador?: boolean
   onClick: () => void
 }) {
   const resumo = itens.map(i => mapa.get(i.alimentoId)?.nome).filter(Boolean).slice(0, 4).join(' · ')
@@ -423,6 +426,7 @@ function LinhaForma({ nome, itens, mapa, macros, hoje, rotulos, dias, onClick }:
         <div className="flex items-center gap-1.5 flex-wrap">
           <p className="text-[13.5px] font-semibold">{nome}</p>
           {hoje && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-good/15 text-good">HOJE</span>}
+          {doTreinador && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-accent/15 text-accent">DO TREINADOR</span>}
           {rotulos?.map(r => (
             <span key={r} className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${COR_ROTULO[r]}`}>{r}</span>
           ))}
