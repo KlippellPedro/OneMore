@@ -221,7 +221,7 @@ export interface DietaSalva {
    * inteiro (gerar, usar outra dieta, aplicar uma pronta). Ausente = salva
    * pela pessoa. Mesma ideia da SemanaSalva.auto.
    */
-  auto?: 'gerar' | 'carregar' | 'pronta'
+  auto?: 'gerar' | 'carregar' | 'pronta' | 'objetivo'
   criadoEm: number
   atualizadoEm: number
 }
@@ -422,6 +422,18 @@ export interface Perfil {
   hipertensao?: boolean
   /** Referência diária de sódio em mg, ajustável no acompanhamento. */
   metaSodio?: number
+  /** Peso que a pessoa quer chegar (kg). Junto do ritmo, vira a previsão e a meta de calorias. */
+  pesoAlvo?: number
+  /** Ritmo do objetivo em kg por semana, sempre positivo: o sinal vem do `objetivo`. */
+  ritmoKgSemana?: number
+  /** Dia (YYYY-MM-DD) em que o objetivo atual começou: base da previsão e do gráfico. */
+  objetivoDesde?: string
+  /** Peso no dia em que o objetivo começou. */
+  pesoInicial?: number
+  /** Gasto diário medido pelo app que a pessoa aceitou usar no lugar da fórmula. */
+  gastoMedido?: { kcal: number; em: string }
+  /** Diluir o excesso ou a sobra nos dias seguintes da semana. Desligado por padrão. */
+  compensarSemana?: boolean
   lembretes?: ConfigLembretes
   /** Cor e fundo do app. Ausente = roxo padrao - ver lib/tema.ts. */
   tema?: Tema

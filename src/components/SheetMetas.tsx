@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { salvarPerfil } from '../db'
 import { sugerirMetas } from '../lib/nutricao'
 import { Card, Btn, Sheet, Campo, Input } from './ui'
@@ -46,6 +47,15 @@ export function SheetMetas({ aberto, fechar, perfil }: {
           ))}
         </div>
       </Campo>
+
+      <Link to="/dieta/objetivo" onClick={fechar}
+        className="flex items-center gap-3 p-3 mb-4 rounded-xl border border-accent/35 bg-accent/10 active:bg-accent/20">
+        <div className="flex-1 min-w-0">
+          <p className="text-[13px] font-bold">Calcular pelo peso alvo e ritmo</p>
+          <p className="text-[11.5px] text-muted leading-snug">Escolha quanto quer perder ou ganhar por semana e veja a meta e a previsão.</p>
+        </div>
+        <Icone nome="chevron-direita" tamanho={15} className="text-accent shrink-0" />
+      </Link>
 
       <Card className="p-3.5 mb-4">
         <p className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2">Sugestão do app</p>

@@ -38,6 +38,7 @@ const Exercicios = lazy(PAGINAS.Exercicios)
 const DetalheExercicio = lazy(PAGINAS.DetalheExercicio)
 const Dieta = lazy(PAGINAS.Dieta)
 const PlanoAlimentar = lazy(PAGINAS.PlanoAlimentar)
+const ObjetivoDieta = lazy(PAGINAS.ObjetivoDieta)
 const Alimentos = lazy(PAGINAS.Alimentos)
 const Diario = lazy(PAGINAS.Diario)
 const ImprimirDiario = lazy(PAGINAS.ImprimirDiario)
@@ -375,6 +376,7 @@ export default function App() {
           <Route path="/exercicios/:id" element={<DetalheExercicio />} />
           <Route path="/dieta" element={<Dieta />} />
           <Route path="/dieta/plano" element={<PlanoAlimentar />} />
+          <Route path="/dieta/objetivo" element={<ObjetivoDieta />} />
           <Route path="/dieta/imprimir" element={<ImprimirDieta />} />
           <Route path="/dieta/compras/imprimir" element={<ListaCompras />} />
           <Route path="/alimentos" element={<Alimentos />} />

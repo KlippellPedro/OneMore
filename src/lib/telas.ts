@@ -14,6 +14,7 @@ export const PAGINAS = {
   DetalheExercicio: () => import('../pages/DetalheExercicio'),
   Dieta: () => import('../pages/Dieta'),
   PlanoAlimentar: () => import('../pages/PlanoAlimentar'),
+  ObjetivoDieta: () => import('../pages/ObjetivoDieta'),
   Alimentos: () => import('../pages/Alimentos'),
   Diario: () => import('../pages/Diario'),
   ImprimirDiario: () => import('../pages/ImprimirDiario'),

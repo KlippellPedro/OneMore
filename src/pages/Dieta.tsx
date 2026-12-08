@@ -37,6 +37,7 @@ import type {
 import type { Substituto } from '../lib/substituicoes'
 import { LIMITE_SODIO_OMS } from '../lib/nutricao'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
+import { previsao } from '../lib/objetivo'
 import type { Marcador } from '../db/marcadores'
 import { useGestos } from '../lib/ponteiro'
 import { temDiarioGlicemia } from '../lib/saude'
@@ -110,6 +111,17 @@ export default function Dieta() {
   const acompanhaGlicemia = temDiarioGlicemia(perfil)
   const evitar = restricoesDoPerfil(perfil)
   const hipertensao = perfil.hipertensao === true
+
+  /** O objetivo da pessoa em uma linha: pra onde vai, em que ritmo e quando chega (estimativa). */
+  const resumoObjetivo = (() => {
+    if (perfil.objetivo === 'manutencao' || !perfil.pesoAlvo || !perfil.ritmoKgSemana) return null
+    const p = previsao({ pesoKg: perfil.pesoKg, pesoAlvo: perfil.pesoAlvo, ritmoKgSemana: perfil.ritmoKgSemana })
+    const ritmo = String(perfil.ritmoKgSemana).replace('.', ',')
+    return {
+      titulo: `${perfil.objetivo === 'cutting' ? 'Perder' : 'Ganhar'} até ${String(perfil.pesoAlvo).replace('.', ',')} kg`,
+      sub: p ? `${ritmo} kg por semana · ${p.texto}` : 'Você chegou no peso alvo',
+    }
+  })()
 
   const nomesRefeicao = planos.length
     ? planos.map(p => p.nome)
@@ -430,6 +442,18 @@ export default function Dieta() {
           </button>
 
           {hipertensao && <LinhaSodio atual={total.sodio} meta={perfil.metaSodio ?? LIMITE_SODIO_OMS} itensSemDado={itensSemSodio} />}
+
+          {/* o objetivo: onde a pessoa esta indo e em quanto tempo, ou o convite pra definir */}
+          <Link to="/dieta/objetivo"
+            className="mt-3 pt-3 border-t border-line/50 flex items-center gap-2 text-[12px] active:text-accent">
+            <Icone nome="alvo" tamanho={15} className="text-accent shrink-0" />
+            <span className="flex-1 min-w-0 leading-snug">
+              {resumoObjetivo
+                ? <><b className="text-txt">{resumoObjetivo.titulo}</b><span className="block text-muted">{resumoObjetivo.sub}</span></>
+                : <><b className="text-txt">Objetivo e ritmo</b><span className="block text-muted">Calcule sua meta pelo peso alvo</span></>}
+            </span>
+            <Icone nome="chevron-direita" tamanho={14} className="text-muted shrink-0" />
+          </Link>
           <button onClick={() => setEditarMetas(true)}
             className="w-full mt-3 pt-3 border-t border-line/50 flex items-center justify-center gap-1.5 text-[11.5px] font-semibold text-muted active:text-accent">
             <Icone nome="lapis" tamanho={13} />

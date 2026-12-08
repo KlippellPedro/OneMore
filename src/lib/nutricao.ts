@@ -216,11 +216,23 @@ export function pct(atual: number, meta: number) {
   return Math.max(0, atual / meta)
 }
 
-/** Dia "batido": calorias dentro de +-10% e proteina >= 90% da meta. */
-export function diaBatido(t: Macros, p: Pick<Perfil, 'metaKcal' | 'metaProt'>) {
+/**
+ * Faixa de calorias que conta como "na regua" pra cada objetivo (percentual da meta):
+ * perder aceita ficar um pouco abaixo e pouco acima; ganhar aceita passar mais do que
+ * faltar; manter fica em +-10%.
+ */
+export const FAIXA_KCAL: Record<Perfil['objetivo'], readonly [number, number]> = {
+  cutting: [0.85, 1.05],
+  manutencao: [0.9, 1.1],
+  bulking: [0.95, 1.15],
+}
+
+/** Dia "batido": calorias na faixa do objetivo e proteina >= 90% da meta. */
+export function diaBatido(t: Macros, p: Pick<Perfil, 'metaKcal' | 'metaProt'> & { objetivo?: Perfil['objetivo'] }) {
   const k = pct(t.kcal, p.metaKcal)
   const pr = pct(t.prot, p.metaProt)
-  return { kcalOk: k >= 0.9 && k <= 1.1, protOk: pr >= 0.9 }
+  const [min, max] = FAIXA_KCAL[p.objetivo ?? 'manutencao'] ?? FAIXA_KCAL.manutencao
+  return { kcalOk: k >= min && k <= max, protOk: pr >= 0.9 }
 }
 
 /**
