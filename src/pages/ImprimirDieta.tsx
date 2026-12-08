@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { usePerfil, useMapaAlimentos, usePlanos } from '../state/hooks'
 import { totalDoPlano, macrosDe, nomeMedida } from '../lib/nutricao'
-import { n0, nq } from '../lib/format'
+import { n0, nq, diaCurto } from '../lib/format'
 
 export default function ImprimirDieta() {
   const perfil = usePerfil()
@@ -86,6 +86,30 @@ export default function ImprimirDieta() {
                         </tr>
                       </tfoot>
                     </table>
+                  )}
+                  {!!p.opcoes?.length && (
+                    <div className="mt-2.5 pl-3 border-l-2 border-gray-200 space-y-1.5" style={{ breakInside: 'avoid' }}>
+                      <p className="text-[10.5px] uppercase tracking-wide text-gray-400 font-semibold">
+                        Outras opções{p.modo === 'alternar' ? ' (o app alterna entre elas)' : p.modo === 'dias' ? ' (cada uma em dias da semana)' : ''}
+                      </p>
+                      {p.opcoes.map(o => {
+                        const om = totalDoPlano(o.itens, mapa)
+                        return (
+                          <div key={o.id} className="text-[12.5px] leading-snug">
+                            <p>
+                              <span className="font-semibold">{o.nome}</span>
+                              {p.modo === 'dias' && !!o.dias?.length && (
+                                <span className="text-gray-500"> · {o.dias.map(diaCurto).join(', ')}</span>
+                              )}
+                              <span className="text-gray-500"> · {n0(om.kcal)} kcal · {n0(om.carb)} g carbo · {n0(om.prot)} g prot · {n0(om.gord)} g gord</span>
+                            </p>
+                            <p className="text-gray-600">
+                              {o.itens.map(it => `${nq(it.qtd)} ${nomeMedida(mapa.get(it.alimentoId), it.medida, it.qtd)} de ${mapa.get(it.alimentoId)?.nome ?? 'alimento removido'}`).join(' · ')}
+                            </p>
+                          </div>
+                        )
+                      })}
+                    </div>
                   )}
                 </section>
               )

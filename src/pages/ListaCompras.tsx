@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { hoje } from '../db'
 import { usePerfil, useMapaAlimentos, usePlanos, useAlimentos } from '../state/hooks'
 import { totalDoPlano } from '../lib/nutricao'
 import { listaDeCompras, pesoCompra } from '../lib/compras'
@@ -17,10 +18,14 @@ export default function ListaCompras() {
 
   const [dias, setDias] = useState(7)
   const [jaTenho, setJaTenho] = useState<Set<string>>(new Set())
+  // refeicao com rodizio (alternar ou por dia da semana): da pra comprar a semana que o app vai mostrar
+  const temRodizio = planos.some(p => !!p.opcoes?.length && !!p.modo && p.modo !== 'padrao')
+  const [seguirRodizio, setSeguirRodizio] = useState(true)
+  const rodizioDesde = temRodizio && seguirRodizio ? hoje() : undefined
 
   const grupos = useMemo(
-    () => listaDeCompras(planos, mapa, todos, dias, { priorizarCarbo: perfil.diabetesTipo1 === true }),
-    [planos, mapa, todos, dias, perfil.diabetesTipo1],
+    () => listaDeCompras(planos, mapa, todos, dias, { priorizarCarbo: perfil.diabetesTipo1 === true, rodizioDesde }),
+    [planos, mapa, todos, dias, perfil.diabetesTipo1, rodizioDesde],
   )
 
   const totalDia = totalDoPlano(planos.flatMap(p => p.itens), mapa)
@@ -50,7 +55,7 @@ export default function ListaCompras() {
         <header className="mb-6 border-b-2 border-gray-900 pb-4">
           <h1 className="text-2xl font-black">Lista de compras</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {perfil.nome} · cardápio de {pl(dias, 'dia')} · gerado em {geradoEm}
+            {perfil.nome} · cardápio de {pl(dias, 'dia')}{rodizioDesde ? ' com o rodízio das opções' : ''} · gerado em {geradoEm}
           </p>
         </header>
 
@@ -71,6 +76,12 @@ export default function ListaCompras() {
               </button>
             ))}
           </div>
+          {temRodizio && (
+            <label className="flex items-center gap-2 mt-3 text-[13px] text-gray-700">
+              <input type="checkbox" checked={seguirRodizio} onChange={e => setSeguirRodizio(e.target.checked)} />
+              Seguir o rodízio das opções (a partir de hoje)
+            </label>
+          )}
           {quantos > 0 && (
             <p className="text-[12px] text-gray-500 mt-3 leading-relaxed">
               {g.Toque} num item pra marcar o que você <strong>já tem em casa</strong> - ele sai riscado

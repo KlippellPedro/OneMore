@@ -1,6 +1,8 @@
 import type { Alimento, PlanoRefeicao } from '../db/types'
-import { equivalentes, type Substituto } from './substituicoes'
-import { n0, n1 } from './format'
+import { equivalentes, type Substituto } from './substituicoes.ts'
+import { opcaoDoDia } from './opcoes.ts'
+import { maisDias } from './cartao.ts'
+import { n0, n1 } from './format.ts'
 
 /**
  * Transforma o cardapio do plano numa lista de mercado: junta o mesmo alimento
@@ -52,24 +54,32 @@ export function listaDeCompras(
   mapa: Map<string, Alimento>,
   pool: Alimento[],
   dias: number,
-  opts: { priorizarCarbo?: boolean; trocasPorItem?: number } = {},
+  opts: { priorizarCarbo?: boolean; trocasPorItem?: number; rodizioDesde?: string } = {},
 ): GrupoCompra[] {
+  // gramas do periodo inteiro por alimento. Sem rodizio, o padrao de cada refeicao se repete todo dia;
+  // com `rodizioDesde`, cada dia usa a opcao que vale nele (alternar, por dia da semana ou o padrao)
   const porAlimento = new Map<string, { gramas: number; refeicoes: string[] }>()
-
-  for (const p of planos) {
-    for (const it of p.itens) {
+  const somar = (p: PlanoRefeicao, itens: PlanoRefeicao['itens'], vezes: number) => {
+    for (const it of itens) {
       const atual = porAlimento.get(it.alimentoId) ?? { gramas: 0, refeicoes: [] }
-      atual.gramas += it.gramas
+      atual.gramas += it.gramas * vezes
       if (!atual.refeicoes.includes(p.nome)) atual.refeicoes.push(p.nome)
       porAlimento.set(it.alimentoId, atual)
     }
   }
+  for (const p of planos) {
+    if (opts.rodizioDesde) {
+      for (let d = 0; d < dias; d++) somar(p, opcaoDoDia(p, maisDias(opts.rodizioDesde, d)).itens, 1)
+    } else {
+      somar(p, p.itens, dias)
+    }
+  }
 
   const itens: ItemCompra[] = []
-  for (const [id, { gramas, refeicoes }] of porAlimento) {
+  for (const [id, { gramas: gramasTotal, refeicoes }] of porAlimento) {
     const a = mapa.get(id)
     if (!a) continue
-    const gramasTotal = gramas * dias
+    const gramas = dias > 0 ? gramasTotal / dias : 0
 
     // as trocas saem de uma porcao de referencia e depois escalam pro periodo:
     // porcao gigante estoura o limite do calculo e nao acharia equivalente nenhum
