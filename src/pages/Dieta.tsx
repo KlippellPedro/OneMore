@@ -7,7 +7,7 @@ import {
   usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia, useRegistrosDoDia, useMarcasDoDia,
 } from '../state/hooks'
 import {
-  totalDoDia, macrosDe, macrosDoRegistro, somaMacros, ZERO, type Macros, nomeMedida } from '../lib/nutricao'
+  totalDoDia, macrosDe, macrosDoRegistro, somaMacros, ZERO, type Macros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
 import {
   registrarAlimento, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
   marcarRefeicao, desmarcarRefeicao, desfazerLancamento,
@@ -15,10 +15,11 @@ import {
 } from '../lib/acoes'
 import {
   marcaDaRefeicao, pendentesDaRefeicao, foraDasRefeicoes, agruparLancamentos, idDaMarca, ALIMENTO_RAPIDO,
-  REFEICAO_EXTRA, type GrupoDeLancamentos,
+  REFEICAO_EXTRA, formaDaRefeicao, OPCAO_PADRAO, type GrupoDeLancamentos, type FormaDaRefeicao,
 } from '../lib/opcoes'
 import { SheetComiOutraCoisa, type TotalLancado } from '../components/SheetComiOutraCoisa'
 import { CartaoImpacto, type DadosImpacto } from '../components/CartaoImpacto'
+import { SheetOpcoes } from '../components/SheetOpcoes'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
 import { SheetSubstituir, type AlvoTroca } from '../components/Substituicoes'
 import { SheetMetas } from '../components/SheetMetas'
@@ -31,7 +32,7 @@ import { Card, Btn, Anel, Barra, Sheet, Confirmar } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
 import { n0, n1, nq, dataCurta, clamp, mesmoTexto, medidaPlural } from '../lib/format'
 import type {
-  Alimento, RegistroDieta, PlanoRefeicao, ItemRefeicao, MomentoGlicemia, MarcaDieta,
+  Alimento, RegistroDieta, PlanoRefeicao, ItemRefeicao, MomentoGlicemia, MarcaDieta, OpcaoRefeicao,
 } from '../db/types'
 import type { Substituto } from '../lib/substituicoes'
 import { LIMITE_SODIO_OMS } from '../lib/nutricao'
@@ -65,6 +66,8 @@ export default function Dieta() {
   /** Menu "mais" de uma refeicao (pulei, comi outra coisa no lugar, voltar ao plano). */
   const [menuRefeicao, setMenuRefeicao] = useState<string | null>(null)
   const [grupoAberto, setGrupoAberto] = useState<GrupoDeLancamentos | null>(null)
+  /** Refeicao cuja sheet de opcoes (padrao, minhas opcoes, sugestoes) esta aberta. */
+  const [opcoesDe, setOpcoesDe] = useState<string | null>(null)
   /** O ultimo "comi outra coisa": mostra o impacto no dia e na semana e deixa desfazer. */
   const [impacto, setImpacto] = useState<{
     r: ResultadoLancamento; destino: DestinoLancamento; dados: DadosImpacto
@@ -119,9 +122,12 @@ export default function Dieta() {
   /** Refeicao do plano ainda pendente mais proxima do horario atual - só pra destacar na lista. */
   const proximaNome = (() => {
     if (!ehHoje || !planos.length) return null
-    const pendentes = planos.filter(p => p.itens.length > 0
-      && pendentesDaRefeicao(p.itens, registros.filter(r => mesmoTexto(r.refeicao, p.nome)),
-        marcaDaRefeicao(marcas, p.nome)).length > 0)
+    const pendentes = planos.filter(p => {
+      const regs = registros.filter(r => mesmoTexto(r.refeicao, p.nome))
+      // a forma de hoje (rodizio ou o que ja foi lancado), nao so o padrao
+      const f = formaDaRefeicao(p, regs, data)
+      return f.itens.length > 0 && pendentesDaRefeicao(f.itens, regs, marcaDaRefeicao(marcas, p.nome)).length > 0
+    })
     if (!pendentes.length) return null
     const agora = new Date()
     const minAgora = agora.getHours() * 60 + agora.getMinutes()
@@ -161,18 +167,49 @@ export default function Dieta() {
       // Le do banco, nao da tela: a lista da tela pode estar um toque atrasada
       const doDia = await db.dieta.where('data').equals(data).toArray()
       const marca = await db.marcasDieta.get(idDaMarca(data, plano.nome))
-      const faltam = pendentesDaRefeicao(
-        plano.itens, doDia.filter(r => mesmoTexto(r.refeicao, plano.nome)), marca)
+      const regsDaRefeicao = doDia.filter(r => mesmoTexto(r.refeicao, plano.nome))
+      // a forma de hoje: a que ela ja lancou, ou a que o rodizio indica
+      const forma = formaDaRefeicao(plano, regsDaRefeicao, data)
+      const faltam = pendentesDaRefeicao(forma.itens, regsDaRefeicao, marca)
       if (!faltam.length) return
       vibrar([20, 40, 20])
+      // numa refeicao com opcoes, o lancamento leva o id da forma: o padrao tambem
+      const opcao = plano.opcoes?.length ? { id: forma.opcao?.id ?? OPCAO_PADRAO, nome: forma.opcao?.nome } : undefined
       for (const item of faltam) {
         const a = mapa.get(item.alimentoId)
         // as gramas do plano, nao as da medida aproximada - ver registrarAlimento
-        if (a) await registrarAlimento(data, plano.nome, a, item.qtd, item.medida, undefined, item.gramas)
+        if (a) await registrarAlimento(data, plano.nome, a, item.qtd, item.medida, undefined, item.gramas, opcao)
       }
       const ganhos = await checarMetasDoDia(data)
       if (ganhos.length) ganhos.forEach(celebrar)
       else toast(`${plano.nome} marcada como comida`, 'ok')
+    } finally {
+      lancando.current = false
+    }
+  }
+
+  /**
+   * "Comi essa hoje" da sheet de opcoes: lanca uma forma da refeicao (o padrao, uma
+   * opcao guardada ou uma sugestao). Vale o que a pessoa escolheu, nao o rodizio: o
+   * lancamento leva o id da opcao e o cartao passa a mostrar ela.
+   */
+  async function comerForma(plano: PlanoRefeicao, itens: ItemRefeicao[], opcao: OpcaoRefeicao | null) {
+    if (lancando.current) return
+    lancando.current = true
+    try {
+      await tirarPulada(plano.nome)
+      const doDia = await db.dieta.where('data').equals(data).toArray()
+      const faltam = pendentesDoPlano(itens, doDia.filter(r => mesmoTexto(r.refeicao, plano.nome)))
+      if (!faltam.length) return toast('Essa já está toda lançada', 'ok')
+      vibrar([20, 40, 20])
+      const marcaOpcao = { id: opcao?.id ?? OPCAO_PADRAO, nome: opcao?.nome }
+      for (const item of faltam) {
+        const a = mapa.get(item.alimentoId)
+        if (a) await registrarAlimento(data, plano.nome, a, item.qtd, item.medida, undefined, item.gramas, marcaOpcao)
+      }
+      const ganhos = await checarMetasDoDia(data)
+      if (ganhos.length) ganhos.forEach(celebrar)
+      else toast(`${plano.nome}: ${opcao?.nome ?? 'o padrão'} anotado`, 'ok')
     } finally {
       lancando.current = false
     }
@@ -471,6 +508,8 @@ export default function Dieta() {
           return (
             <RefeicaoCard key={nome}
               nome={nome} plano={plano} itens={itens} mapa={mapa}
+              forma={plano ? formaDaRefeicao(plano, itens, data) : null}
+              onOpcoes={() => setOpcoesDe(nome)}
               marca={marcaDaRefeicao(marcas, nome)}
               comido={itens.length > 0} destaque={nome === proximaNome}
               registraGlicemia={acompanhaGlicemia} ehHoje={ehHoje} evitar={evitar}
@@ -616,6 +655,16 @@ export default function Dieta() {
         )}
       </Sheet>
 
+      {(() => {
+        const p = opcoesDe ? planos.find(x => mesmoTexto(x.nome, opcoesDe)) ?? null : null
+        const regs = p ? registros.filter(r => mesmoTexto(r.refeicao, p.nome)) : []
+        return (
+          <SheetOpcoes aberto={!!p} fechar={() => setOpcoesDe(null)} data={data} plano={p}
+            forma={p ? formaDaRefeicao(p, regs, data) : null}
+            onComer={(itens, opcao) => { if (p) { setOpcoesDe(null); void comerForma(p, itens, opcao) } }} />
+        )
+      })()}
+
       <SheetComiOutraCoisa aberto={!!outra} fechar={() => setOutra(null)} data={data}
         refeicoes={planos.filter(p => p.itens.length > 0).map(p => p.nome)}
         noLugarInicial={outra?.noLugar} onLancado={(r, destino, total, nome) => aoLancar(r, destino, total, nome)} />
@@ -714,11 +763,15 @@ export default function Dieta() {
  * por exemplo), as duas listas aparecem juntas: o que ja entrou no diario e,
  * apagado, o que do plano ainda falta.
  */
-function RefeicaoCard({ nome, plano, itens, mapa, marca, comido, destaque, registraGlicemia, ehHoje, evitar, onComer, onDesfazer, onAdicionar, onAbrirItem, onTrocarItem, onGlicemia, onMenu, onVoltarAoPlano }: {
+function RefeicaoCard({ nome, plano, itens, mapa, forma, onOpcoes, marca, comido, destaque, registraGlicemia, ehHoje, evitar, onComer, onDesfazer, onAdicionar, onAbrirItem, onTrocarItem, onGlicemia, onMenu, onVoltarAoPlano }: {
   nome: string
   plano?: PlanoRefeicao
   itens: RegistroDieta[]
   mapa: Map<string, Alimento>
+  /** A forma que vale hoje: o padrao, uma opcao do rodizio ou a que ela ja lancou. */
+  forma: FormaDaRefeicao | null
+  /** Abre as opcoes e sugestoes de troca da refeicao inteira. */
+  onOpcoes: () => void
   /** O que a pessoa disse dessa refeicao hoje: pulada ou trocada por outra coisa. */
   marca?: MarcaDieta
   comido: boolean
@@ -738,7 +791,14 @@ function RefeicaoCard({ nome, plano, itens, mapa, marca, comido, destaque, regis
 }) {
   const temPlano = !!plano?.itens.length
   // pulada ou trocada: o plano dela ja foi resolvido, nada fica pendente
-  const pendentes = pendentesDaRefeicao(plano?.itens ?? [], itens, marca)
+  const pendentes = pendentesDaRefeicao(forma ? forma.itens : plano?.itens ?? [], itens, marca)
+  // o nome da forma de hoje: a opcao do rodizio, ou a que ela lancou (mesmo sem guardar)
+  const nomeDaForma = (() => {
+    if (!plano?.opcoes?.length) return null
+    if (forma?.opcao) return forma.opcao.nome
+    const ultimo = itens.reduce<RegistroDieta | null>((m, r) => (r.opcaoNome && (!m || r.ts >= m.ts) ? r : m), null)
+    return ultimo?.opcaoNome ?? null
+  })()
   const pulada = marca?.estado === 'pulada'
   const trocada = marca?.estado === 'trocada'
 
@@ -791,7 +851,9 @@ function RefeicaoCard({ nome, plano, itens, mapa, marca, comido, destaque, regis
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-[13.5px] font-bold truncate">{nome}</h2>
+            <h2 className="text-[13.5px] font-bold truncate">
+              {nome}{nomeDaForma && <span className="font-medium text-muted"> · {nomeDaForma}</span>}
+            </h2>
             {destaque && faltaComer && (
               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 bg-accent/15 text-accent">
                 AGORA
@@ -814,6 +876,13 @@ function RefeicaoCard({ nome, plano, itens, mapa, marca, comido, destaque, regis
           <button onClick={() => onGlicemia(macros.carb)} aria-label="Registrar glicemia dessa refeição"
             className="toque shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted active:text-accent active:bg-surface-2">
             <Icone nome="sangue" tamanho={17} />
+          </button>
+        )}
+
+        {temPlano && (
+          <button onClick={onOpcoes} aria-label={`Trocar a refeição inteira: opções e sugestões de ${nome}`}
+            className="toque shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-accent bg-accent/10 active:bg-accent/20">
+            <Icone nome="trocar" tamanho={17} />
           </button>
         )}
       </div>

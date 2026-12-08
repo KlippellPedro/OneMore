@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   REFEICAO_EXTRA, ALVO_DIA, idDaMarca, marcaDaRefeicao, pendentesDaRefeicao, refeicaoResolvida,
   foraDasRefeicoes, agruparLancamentos, horaValida, deSempre,
-  diasDesde2020, diaDaSemana, opcaoDoDia, comDiaDaOpcao, novaOpcao,
+  diasDesde2020, diaDaSemana, opcaoDoDia, comDiaDaOpcao, novaOpcao, formaDaRefeicao, OPCAO_PADRAO,
 } from './opcoes.ts'
 
 const item = (alimentoId, gramas = 100) => ({ alimentoId, qtd: 1, medida: 'g', gramas })
@@ -220,4 +220,39 @@ test('novaOpcao: copia os itens, apara o nome e nao fica sem nome', () => {
   assert.equal(itens[0].gramas, 100)
   assert.equal(novaOpcao('   ', itens, 'minha', 'o2', 1).nome, 'Opção')
   assert.equal(novaOpcao('x'.repeat(100), itens, 'minha', 'o3', 1).nome.length, 60)
+})
+
+test('formaDaRefeicao: o que ja foi lancado hoje manda sobre o rodizio', () => {
+  const r = { itens: [item('padrao')], opcoes: [opc('a'), opc('b')], modo: 'alternar' }
+  const dia = '2026-12-08'
+  const doRodizio = opcaoDoDia(r, dia).opcao?.id ?? 'padrao'
+  // sem lancamento: vale o rodizio
+  const sem = formaDaRefeicao(r, [], dia)
+  assert.equal(sem.escolhida, false)
+  assert.equal(sem.opcao?.id ?? 'padrao', doRodizio)
+  // lancou a opcao b: vale b, seja qual for o rodizio
+  const comB = formaDaRefeicao(r, [{ opcaoId: 'b', ts: 5 }], dia)
+  assert.equal(comB.opcao.id, 'b')
+  assert.equal(comB.escolhida, true)
+  assert.deepEqual(comB.itens, r.opcoes[1].itens)
+  // lancou o padrao (refeicao com opcoes): vale o padrao, mesmo que o rodizio dissesse outra coisa
+  const comPadrao = formaDaRefeicao(r, [{ opcaoId: OPCAO_PADRAO, ts: 5 }], dia)
+  assert.equal(comPadrao.opcao, null)
+  assert.equal(comPadrao.escolhida, true)
+  assert.deepEqual(comPadrao.itens, r.itens)
+})
+
+test('formaDaRefeicao: o ultimo lancamento manda, e lancamento avulso (sem opcaoId) nao decide nada', () => {
+  const r = { itens: [item('padrao')], opcoes: [opc('a'), opc('b')], modo: 'padrao' }
+  const regs = [{ opcaoId: 'a', ts: 1 }, { ts: 2 }, { opcaoId: 'b', ts: 3 }, { ts: 4 }]
+  assert.equal(formaDaRefeicao(r, regs, '2026-12-08').opcao.id, 'b')
+  assert.equal(formaDaRefeicao(r, [{ ts: 9 }], '2026-12-08').escolhida, false)
+})
+
+test('formaDaRefeicao: opcao que nao esta mais no plano nao deixa nada pendente; refeicao sem opcoes ignora o opcaoId', () => {
+  const r = { itens: [item('padrao')], opcoes: [opc('a')], modo: 'padrao' }
+  const sumida = formaDaRefeicao(r, [{ opcaoId: 'apagada', ts: 1 }], '2026-12-08')
+  assert.deepEqual(sumida, { opcao: null, itens: [], escolhida: true })
+  const semOpcoes = formaDaRefeicao({ itens: r.itens }, [{ opcaoId: 'a', ts: 1 }], '2026-12-08')
+  assert.deepEqual(semOpcoes, { opcao: null, itens: r.itens, escolhida: false })
 })

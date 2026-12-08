@@ -2,7 +2,7 @@ import { db, uid, hoje, getPerfil, salvarPerfil, apagarLinha, apagarLinhas, rest
 import { calcularMelhores, dobrarSessao, porExercicio, type SerieAnterior } from '../db/melhores'
 import type {
   Rotina, Sessao, SerieLog, Alimento, MomentoGlicemia, EventoXP, SemanaSalva, RegistroDieta, RegistroGlicemia,
-  DietaSalva, RefeicaoSalva, MarcaDieta,
+  DietaSalva, RefeicaoSalva, MarcaDieta, OpcaoRefeicao, ModoOpcoes,
 } from '../db/types'
 import type { Programa } from '../db/programas'
 import {
@@ -12,6 +12,7 @@ import {
 import { baixarJSON } from './arquivo'
 import { repsIniciais } from './treino'
 import { retratoDoPlano, mesmoCardapio, extrasDaRefeicao } from './dietas'
+import { MAX_OPCOES } from './pacotes'
 import { darXP, reconstruirGamificacao, XP, type GanhoXP } from './xp'
 import { macrosDe, totalDoDia, diaBatido, paraGramas } from './nutricao'
 import { problemaNaGlicemia } from './glicemia'
@@ -381,6 +382,8 @@ export async function registrarAlimento(
    * medida lancava outra quantidade e o diario nao batia com o plano.
    */
   gramasExatas?: number,
+  /** Opcao da refeicao que gerou o lancamento (id OPCAO_PADRAO = o padrao, numa refeicao com opcoes). */
+  opcao?: { id: string; nome?: string },
 ) {
   const gramas = gramasExatas != null && Number.isFinite(gramasExatas) && gramasExatas >= 0
     ? gramasExatas
@@ -390,6 +393,7 @@ export async function registrarAlimento(
   await db.dieta.put({
     id: uid(), data, refeicao, alimentoId: alimento.id,
     qtd, medida, gramas, noLugarDe,
+    ...(opcao ? { opcaoId: opcao.id, ...(opcao.nome ? { opcaoNome: opcao.nome } : {}) } : {}),
     alimentoNome: alimento.nome,
     alimentoMarca: alimento.marca,
     nutrientes,
@@ -564,6 +568,34 @@ export async function trocarPlano(
     ...extrasDaRefeicao(r),   // as opcoes viajam junto: sem isso o Desfazer perdia o que a pessoa montou
   })))
   return copia
+}
+
+/** As opcoes de uma refeicao do plano e o modo do rodizio, do jeito que o Desfazer precisa devolver. */
+export interface OpcoesDaRefeicao { opcoes?: OpcaoRefeicao[]; modo?: ModoOpcoes }
+
+/**
+ * Grava as opcoes e o modo de uma refeicao do plano (campo ausente = apaga o
+ * campo) e devolve o que havia antes: quem chama oferece o Desfazer com isso.
+ * Le e grava na mesma transacao, pra uma sincronizacao no meio nao se perder.
+ */
+export async function gravarOpcoes(planoId: string, novo: OpcoesDaRefeicao): Promise<OpcoesDaRefeicao | null> {
+  return db.transaction('rw', db.planos, async () => {
+    const plano = await db.planos.get(planoId)
+    if (!plano) return null
+    const antes: OpcoesDaRefeicao = {}
+    if (plano.opcoes) antes.opcoes = plano.opcoes
+    if (plano.modo) antes.modo = plano.modo
+    const { opcoes: _o, modo: _m, ...resto } = plano
+    const opcoes = novo.opcoes?.length ? novo.opcoes.slice(0, MAX_OPCOES) : undefined
+    await db.planos.put({
+      ...resto,
+      ...(opcoes ? { opcoes } : {}),
+      // modo sem opcao nao significa nada, e 'padrao' e o mesmo que nao ter
+      ...(opcoes && novo.modo && novo.modo !== 'padrao' ? { modo: novo.modo } : {}),
+      atualizadoEm: Date.now(),
+    })
+    return antes
+  })
 }
 
 /**

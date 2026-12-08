@@ -271,8 +271,10 @@ export interface RegistroDieta {
    * indice [data+refeicao] e nao calar o lembrete de refeicao nenhuma.
    */
   extra?: boolean
-  /** Opcao da refeicao que gerou esse lancamento. Ausente = o padrao ou um lancamento avulso. */
+  /** Opcao da refeicao que gerou esse lancamento. Ausente = lancamento avulso (ou refeicao sem opcoes). */
   opcaoId?: string
+  /** O nome da opcao na hora: o cartao continua dizendo "Almoco - Macarrao" mesmo se a opcao for apagada depois. */
+  opcaoNome?: string
   /** Lancamentos que entraram juntos (acai + granola + leite condensado) dividem o mesmo grupo. */
   grupo?: string
   /** Nome do grupo na tela: "Açaí na tigela + 3". */

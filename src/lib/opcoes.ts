@@ -225,6 +225,43 @@ export function opcaoDoDia(
 }
 
 /**
+ * `opcaoId` gravado no lancamento de quem comeu o padrao de uma refeicao que
+ * tem opcoes. Sem isso nao daria pra diferenciar "comi o padrao" de "ainda nao
+ * escolhi", e o rodizio mostraria outra forma como pendente.
+ */
+export const OPCAO_PADRAO = 'padrao'
+
+export interface FormaDaRefeicao extends OpcaoDoDia {
+  /** true = a forma vem do que a pessoa ja lancou hoje; false = do rodizio (ou do padrao). */
+  escolhida: boolean
+}
+
+/**
+ * Qual forma da refeicao vale HOJE, pra mostrar o que falta comer. Se a pessoa ja
+ * lancou a refeicao como uma opcao (ou como o padrao, numa refeicao com opcoes),
+ * vale essa - o ultimo lancamento manda. Se a opcao que ela comeu nao existe mais
+ * no plano, nao sobra nada pendente. Sem lancamento, o que o rodizio indica.
+ */
+export function formaDaRefeicao(
+  refeicao: { itens: ItemRefeicao[]; opcoes?: OpcaoRefeicao[]; modo?: ModoOpcoes },
+  registros: { opcaoId?: string; ts: number }[],
+  data: string,
+): FormaDaRefeicao {
+  const opcoes = refeicao.opcoes ?? []
+  if (opcoes.length) {
+    const ultimo = registros.reduce<{ opcaoId?: string; ts: number } | null>(
+      (m, r) => (r.opcaoId && (!m || r.ts >= m.ts) ? r : m), null)
+    if (ultimo?.opcaoId === OPCAO_PADRAO) return { opcao: null, itens: refeicao.itens, escolhida: true }
+    const o = opcoes.find(x => x.id === ultimo?.opcaoId)
+    if (o) return { opcao: o, itens: o.itens, escolhida: true }
+    // comeu uma forma que nao esta no plano (sugestao que nao foi guardada, opcao apagada depois):
+    // o que foi lancado e o que ela comeu, e nada fica pendente
+    if (ultimo) return { opcao: null, itens: [], escolhida: true }
+  }
+  return { ...opcaoDoDia(refeicao, data), escolhida: false }
+}
+
+/**
  * Liga ou desliga um dia da semana numa opcao. O mesmo dia nao fica em duas
  * opcoes: ao ligar, ele sai das outras (a que ganha o dia e a escolhida agora).
  */
