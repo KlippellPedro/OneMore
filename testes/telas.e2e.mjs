@@ -339,6 +339,42 @@ for (const rota of ROTAS) {
   })
 }
 
+// ---- 2b. series por musculo: so principal x com secundarios
+
+await etapa('series por musculo: o alternador soma os secundarios e volta ao que era', async () => {
+  await ev(`localStorage.removeItem('onemore:volume-semanal')`)
+  await ev(`location.hash = '#/treinos'`)
+  // textContent: o titulo e CAIXA ALTA por CSS e o innerText devolveria assim
+  await esperarAte(`document.body.textContent.includes('Séries por músculo')`, 'o cartao de series por musculo')
+  // a barra de cada musculo diz o numero no aria-label: "Bíceps: 9 séries" ou "Bíceps: 13,5 séries, sendo ..."
+  const series = async grupo => {
+    const rotulo = await ev(`[...document.querySelectorAll('[role="img"]')].map(e => e.getAttribute('aria-label') ?? '').find(r => r.startsWith(${JSON.stringify(grupo + ':')})) ?? null`)
+    if (!rotulo) throw new Error(`nao achei a barra de ${grupo}`)
+    return Number(rotulo.match(/: ([\d,]+) séries/)[1].replace(',', '.'))
+  }
+  const costasAntes = await series('Costas')
+  const bicepsAntes = await series('Bíceps')
+  if (await ev(`document.body.innerText.includes('Parte escura')`)) throw new Error('abriu no modo com secundarios sem ninguem pedir')
+
+  await tocar('[role="tab"]', 'Com secundários', 'a aba "Com secundários"')
+  await esperarAte(`document.body.innerText.includes('Parte escura')`, 'a legenda do modo com secundarios')
+  if ((await ev(`localStorage.getItem('onemore:volume-semanal')`)) !== 'secundarios') throw new Error('a escolha nao ficou guardada no aparelho')
+  const bicepsDepois = await series('Bíceps')
+  if (!(bicepsDepois > bicepsAntes)) throw new Error(`Bíceps devia subir com as remadas e puxadas do programa: era ${bicepsAntes}, ficou ${bicepsDepois}`)
+  // somar secundarios so acrescenta: nenhum musculo pode perder serie
+  const costasDepois = await series('Costas')
+  if (costasDepois < costasAntes) throw new Error(`Costas nao pode cair ao somar secundarios: ${costasAntes} -> ${costasDepois}`)
+  if (!(await ev(`[...document.querySelectorAll('[role="img"]')].some(e => /como principal e .* como secundário/.test(e.getAttribute('aria-label') ?? ''))`))) {
+    throw new Error('nenhuma barra explica a parte que vem dos secundarios')
+  }
+
+  await tocar('[role="tab"]', 'Só principal', 'a aba "Só principal"')
+  await esperarAte(`!document.body.innerText.includes('Parte escura')`, 'a legenda sumir')
+  const bicepsVolta = await series('Bíceps')
+  if (bicepsVolta !== bicepsAntes) throw new Error(`ao voltar pra "Só principal" o Bíceps devia ser ${bicepsAntes}, mas é ${bicepsVolta}`)
+  await ev(`localStorage.removeItem('onemore:volume-semanal')`)
+})
+
 // ---- 3. editor de treino no PC: autosave
 
 await etapa('editor no PC: o ajuste grava sozinho e trocar de exercicio nao perde nada', async () => {

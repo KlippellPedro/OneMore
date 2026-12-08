@@ -171,7 +171,13 @@ perfil, o treino e a dieta de uma pessoa só, e agora cada um começa pelo que �
 - **Séries por músculo na semana**: em Treino > Semana, quantas séries cada músculo
   recebe na semana montada, com a faixa de referência de 10 a 20 — mostra o músculo
   esquecido e o afogado. Cada rotina mostra a duração estimada e, no editor, as
-  séries por músculo daquele treino
+  séries por músculo daquele treino. O cartão tem dois jeitos de contar (a escolha
+  fica no aparelho): **Só principal** (padrão: cada série vale pro músculo principal
+  do exercício) e **Com secundários** (série inteira pro principal e **meia série**
+  pra cada músculo secundário: 5 de rosca + 5 de remada = 7,5 de bíceps). A parte
+  que vem dos secundários aparece mais clara na barra
+- **Também trabalha**: os músculos secundários de cada exercício (tela do exercício
+  e cartão acima). No exercício que você cria, o campo "Também trabalha" é opcional
 - **Apagar não perde nada**: apagar um treino manda ele pros Arquivados (apagar de
   vez é de lá), e tirar um treino ou um exercício da rotina mostra **Desfazer**
 - Detecta **recorde pessoal** na hora e avisa
@@ -717,3 +723,17 @@ falha se ficar de fora (ou se o id não bater com o nome) — e, se houver desen
 mesmo movimento, no mapa de `imagensExercicios.ts`.
 O seed preserva o que você personalizou (vídeo, favorito) e nunca toca no que você criou.
 Pra itens pontuais, dá pra criar direto pelo app.
+
+**Músculos secundários** (6ª coluna de cada linha do `seedExercicios.ts`, separados por
+vírgula). Cada um vale **meia série** no cartão "Séries por músculo" (`PESO_SECUNDARIO` em
+`lib/treino.ts`). O peso vem do melhor ajuste na meta-regressão de Pelland et al. (*Sports
+Medicine*, 2026: série direta + 0,5 × série indireta), que os próprios autores tratam como
+heurística. Regra do catálogo: só entra o músculo que **trabalha de verdade** no movimento
+(o remador usa o bíceps, o supino usa o tríceps e o deltoide anterior), nunca o que só
+estabiliza ou segura a barra (lombar na remada, abdômen na flexão, antebraço na rosca
+reta). Sem respaldo, o músculo fica de fora: subestimar é mais seguro que inflar. Cardio e
+corpo inteiro não são músculo. O `db/musculos.test.mjs` trava essas regras e alguns casos
+conhecidos (agachamento sem posterior de coxa, por exemplo, que não cresce com ele).
+O levantamento terra tem **Posterior** como principal (e não Costas): quem o usava como
+exercício de costas vê Costas cair e Posterior subir no cartão. O grupo Ombro junta as três
+cabeças, então o supino conta pro Ombro mesmo trabalhando só a da frente (a tela avisa).

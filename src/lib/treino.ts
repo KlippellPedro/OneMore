@@ -1,6 +1,7 @@
 import type { Equipamento, GrupoMuscular, ItemRotina, SerieLog } from '../db/types'
 import type { SerieAnterior } from '../db/melhores'
 import { blocosDe } from './superset.ts'
+import { NAO_E_MUSCULO } from '../db/catalogoExercicios.ts'
 
 /**
  * Contas do treino que nao dependem do banco: faixa de repeticoes, sugestao
@@ -124,30 +125,76 @@ export const GRUPOS_PRINCIPAIS: GrupoMuscular[] = [
   'peito', 'costas', 'ombro', 'biceps', 'triceps', 'quadriceps', 'posterior', 'gluteo', 'panturrilha',
 ]
 
-export interface SeriesDoGrupo { grupo: GrupoMuscular; series: number; principal: boolean }
+/**
+ * Quanto vale uma serie em que o musculo e SECUNDARIO (o remador trabalha o
+ * biceps, o supino trabalha o triceps). Meia serie.
+ *
+ * Vem da contagem "fracionada" de Pelland et al., Sports Medicine 2026 (67
+ * estudos, 2.058 pessoas): serie direta = 1, indireta = 0,5. Foi o jeito que
+ * melhor previu o ganho de massa - mais que contar tudo cheio ou so as diretas.
+ * Os proprios autores dizem que 0,5 e uma heuristica, nao uma lei: o ideal muda
+ * com o exercicio e com a pessoa. Por isso e uma constante unica, e a tela diz
+ * "meia serie" em vez de esconder a conta.
+ */
+export const PESO_SECUNDARIO = 0.5
+
+/** O que um exercicio trabalha: o grupo principal e os que ajudam de verdade no movimento. */
+export interface MusculosDoExercicio {
+  principal: GrupoMuscular
+  secundarios?: readonly GrupoMuscular[]
+}
+
+/**
+ * `direto` sao as series cheias do musculo como principal; `indireto` ja vem
+ * ponderado (meia serie por serie secundaria) e fica em 0 no modo "so principal".
+ * `series` e a soma - o numero que a tela mostra.
+ */
+export interface SeriesDoGrupo {
+  grupo: GrupoMuscular
+  series: number
+  direto: number
+  indireto: number
+  principal: boolean
+}
 
 /**
  * Series de trabalho por musculo na semana montada: cada rotina conta uma vez
  * por dia em que esta marcada. Rotina sem dia nao entra - ela nao acontece na
  * semana. Cardio fica de fora (serie de cardio nao e volume de musculo).
+ *
+ * Com `secundarios`, cada serie tambem rende `PESO_SECUNDARIO` pra cada musculo
+ * secundario do exercicio. Secundario igual ao principal, repetido, cardio e
+ * corpo inteiro nao contam.
  */
 export function seriesPorGrupo(
   rotinas: { itens: ItemRotina[]; dias?: number[] }[],
-  grupoDe: (exercicioId: string) => GrupoMuscular | undefined,
+  musculosDe: (exercicioId: string) => MusculosDoExercicio | undefined,
+  { secundarios = false }: { secundarios?: boolean } = {},
 ): SeriesDoGrupo[] {
-  const soma = new Map<GrupoMuscular, number>()
+  const direto = new Map<GrupoMuscular, number>()
+  const indireto = new Map<GrupoMuscular, number>()
   for (const r of rotinas) {
     const vezes = new Set(r.dias ?? []).size
     if (!vezes) continue
     for (const it of r.itens) {
-      const g = grupoDe(it.exercicioId)
-      if (!g || g === 'cardio') continue
-      soma.set(g, (soma.get(g) ?? 0) + it.series * vezes)
+      const m = musculosDe(it.exercicioId)
+      if (!m || m.principal === 'cardio') continue
+      const series = it.series * vezes
+      direto.set(m.principal, (direto.get(m.principal) ?? 0) + series)
+      if (!secundarios) continue
+      for (const g of new Set(m.secundarios ?? [])) {
+        if (g === m.principal || NAO_E_MUSCULO.includes(g)) continue
+        indireto.set(g, (indireto.get(g) ?? 0) + series * PESO_SECUNDARIO)
+      }
     }
   }
-  for (const g of GRUPOS_PRINCIPAIS) if (!soma.has(g)) soma.set(g, 0)
-  return [...soma.entries()]
-    .map(([grupo, series]) => ({ grupo, series, principal: GRUPOS_PRINCIPAIS.includes(grupo) }))
+  const grupos = new Set<GrupoMuscular>([...GRUPOS_PRINCIPAIS, ...direto.keys(), ...indireto.keys()])
+  return [...grupos]
+    .map(grupo => {
+      const d = direto.get(grupo) ?? 0
+      const i = indireto.get(grupo) ?? 0
+      return { grupo, series: d + i, direto: d, indireto: i, principal: GRUPOS_PRINCIPAIS.includes(grupo) }
+    })
     .sort((a, b) => b.series - a.series || Number(b.principal) - Number(a.principal))
 }
 

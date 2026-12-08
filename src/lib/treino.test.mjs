@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   faixaDeReps, repsIniciais, sugerirCarga, anilhasPorLado, seriesPorGrupo, duracaoEstimada,
-  umRM, melhorUmRM, arredondarCarga, textoDoTreino,
+  umRM, melhorUmRM, arredondarCarga, textoDoTreino, PESO_SECUNDARIO,
 } from './treino.ts'
 
 test('faixa de reps entende intervalo, numero solto e recusa tempo', () => {
@@ -60,7 +60,7 @@ test('series por musculo contam a rotina uma vez por dia e ignoram rotina sem di
     { itens: [it('supino', 4), it('esteira', 1)], dias: [1, 4] },
     { itens: [it('remada', 3)], dias: [2] },
     { itens: [it('rosca', 10)], dias: [] },
-  ], id => grupos[id])
+  ], id => (grupos[id] ? { principal: grupos[id] } : undefined))
   const de = g => r.find(x => x.grupo === g)
   assert.equal(de('peito').series, 8)
   assert.equal(de('costas').series, 3)
@@ -68,6 +68,58 @@ test('series por musculo contam a rotina uma vez por dia e ignoram rotina sem di
   assert.equal(de('cardio'), undefined)
   assert.equal(r[0].grupo, 'peito')
   assert.ok(de('posterior'), 'musculo grande aparece mesmo zerado')
+})
+
+const musculos = {
+  supino: { principal: 'peito', secundarios: ['triceps', 'ombro'] },
+  remada: { principal: 'costas', secundarios: ['biceps'] },
+  rosca: { principal: 'biceps', secundarios: ['antebraco'] },
+  esteira: { principal: 'cardio', secundarios: ['gluteo'] },
+  burpee: { principal: 'quadriceps', secundarios: ['corpo-inteiro', 'cardio', 'quadriceps', 'gluteo', 'gluteo'] },
+}
+const item = (exercicioId, series) => ({ exercicioId, series, repsAlvo: '8-12', descansoSeg: 60 })
+const musculosDe = id => musculos[id]
+
+test('so principal: secundarios nao contam nada (igual ao comportamento de antes)', () => {
+  const r = seriesPorGrupo([{ itens: [item('supino', 4), item('remada', 4)], dias: [1] }], musculosDe)
+  const de = g => r.find(x => x.grupo === g)
+  assert.equal(de('peito').series, 4)
+  assert.equal(de('triceps').series, 0)
+  assert.equal(de('biceps').series, 0)
+  assert.ok(r.every(x => x.indireto === 0))
+})
+
+test('com secundarios: serie secundaria vale meia, a principal continua inteira', () => {
+  // o exemplo do artigo de Pelland: 5 de rosca + 5 de remada = 7,5 series de biceps
+  const r = seriesPorGrupo([{ itens: [item('rosca', 5), item('remada', 5)], dias: [1] }], musculosDe, { secundarios: true })
+  const de = g => r.find(x => x.grupo === g)
+  assert.equal(PESO_SECUNDARIO, 0.5)
+  assert.equal(de('biceps').direto, 5)
+  assert.equal(de('biceps').indireto, 2.5)
+  assert.equal(de('biceps').series, 7.5)
+  assert.equal(de('costas').series, 5, 'o principal nao perde nada')
+  assert.equal(de('antebraco').series, 2.5, 'musculo so secundario aparece mesmo fora dos grandes')
+})
+
+test('com secundarios: rotina em 2 dias dobra tambem a parte indireta, e sem dia nao entra', () => {
+  const r = seriesPorGrupo([
+    { itens: [item('supino', 3)], dias: [1, 4] },
+    { itens: [item('remada', 10)], dias: [] },
+  ], musculosDe, { secundarios: true })
+  const de = g => r.find(x => x.grupo === g)
+  assert.equal(de('peito').series, 6)
+  assert.equal(de('triceps').series, 3)
+  assert.equal(de('ombro').series, 3)
+  assert.equal(de('biceps').series, 0)
+})
+
+test('com secundarios: cardio, corpo inteiro, o proprio principal e repeticao nao contam', () => {
+  const r = seriesPorGrupo([{ itens: [item('burpee', 4), item('esteira', 3)], dias: [1] }], musculosDe, { secundarios: true })
+  const de = g => r.find(x => x.grupo === g)
+  assert.equal(de('quadriceps').series, 4, 'nao conta o proprio principal como secundario')
+  assert.equal(de('gluteo').series, 2, 'gluteo repetido na lista conta uma vez so: 4 x 0,5')
+  assert.equal(de('corpo-inteiro'), undefined)
+  assert.equal(de('cardio'), undefined, 'esteira (cardio) fica de fora, e os secundarios dela tambem')
 })
 
 test('duracao estimada soma series, descanso e troca, de 5 em 5 min', () => {

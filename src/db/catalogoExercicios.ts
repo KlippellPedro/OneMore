@@ -26,6 +26,12 @@ export const GRUPOS: { id: GrupoMuscular; nome: string; cor: string }[] = [
   { id: 'corpo-inteiro', nome: 'Corpo inteiro', cor: '#a86eaf' },
 ]
 
+/** Cardio e corpo inteiro nao sao musculos: nao recebem serie secundaria nem entram em "Tambem trabalha". */
+export const NAO_E_MUSCULO: readonly GrupoMuscular[] = ['cardio', 'corpo-inteiro']
+
+/** Os grupos que podem ser musculo secundario de um exercicio. */
+export const GRUPOS_MUSCULARES = GRUPOS.filter(g => !NAO_E_MUSCULO.includes(g.id))
+
 export const EQUIPAMENTOS: { id: Equipamento; nome: string }[] = [
   { id: 'barra', nome: 'Barra' },
   { id: 'halter', nome: 'Halter' },

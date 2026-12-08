@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { db, uid } from '../db'
 import { useRedefinirQuando } from '../lib/useRedefinirQuando'
-import { GRUPOS, EQUIPAMENTOS } from '../db/catalogoExercicios'
-import { Btn, Sheet, Campo, Input, Select, Textarea } from './ui'
+import { GRUPOS, GRUPOS_MUSCULARES, EQUIPAMENTOS } from '../db/catalogoExercicios'
+import { Btn, Sheet, Campo, Chip, Input, Select, Textarea } from './ui'
 import { SelectFamilia } from './Variacoes'
 import { useUI } from '../state/ui'
 import { linkSeguro } from '../lib/format'
@@ -29,6 +29,7 @@ export function FormExercicio({ aberto, fechar, exercicio, nomeInicial, grupoIni
   const { toast } = useUI()
   const [nome, setNome] = useState('')
   const [grupo, setGrupo] = useState<GrupoMuscular>('peito')
+  const [secundarios, setSecundarios] = useState<GrupoMuscular[]>([])
   const [equip, setEquip] = useState<Equipamento>('barra')
   const [familia, setFamilia] = useState<string | undefined>()
   const [exec, setExec] = useState('')
@@ -39,6 +40,7 @@ export function FormExercicio({ aberto, fechar, exercicio, nomeInicial, grupoIni
     if (!aberto) return
     setNome(exercicio?.nome ?? nomeInicial ?? '')
     setGrupo(exercicio?.grupo ?? grupoInicial ?? 'peito')
+    setSecundarios(exercicio?.gruposSecundarios ?? [])
     setEquip(exercicio?.equipamento ?? 'barra')
     setFamilia(exercicio?.familia)
     setExec(exercicio?.execucao.join('\n') ?? '')
@@ -53,6 +55,8 @@ export function FormExercicio({ aberto, fechar, exercicio, nomeInicial, grupoIni
     }
     const campos = {
       nome: nome.trim(), grupo, equipamento: equip, familia,
+      // o principal nao pode ser secundario de si mesmo (trocar o principal depois de marcar deixaria os dois)
+      gruposSecundarios: secundarios.filter(g => g !== grupo),
       execucao: linhas(exec), erros: linhas(erros),
       videoUrl: linkSeguro(video),
       atualizadoEm: Date.now(),
@@ -84,6 +88,16 @@ export function FormExercicio({ aberto, fechar, exercicio, nomeInicial, grupoIni
           </Select>
         </Campo>
       </div>
+      <Campo label="Também trabalha" hint="Opcional. Só o que ajuda de verdade no movimento (o remador usa o bíceps; o supino, o tríceps). Cada um conta meia série no volume semanal.">
+        <div className="flex flex-wrap gap-1.5">
+          {GRUPOS_MUSCULARES.filter(g => g.id !== grupo).map(g => (
+            <Chip key={g.id} ativo={secundarios.includes(g.id)}
+              onClick={() => setSecundarios(s => s.includes(g.id) ? s.filter(x => x !== g.id) : [...s, g.id])}>
+              {g.nome}
+            </Chip>
+          ))}
+        </div>
+      </Campo>
       <Campo label="Movimento" hint="Opcional. Faz ele aparecer como variação dos outros do mesmo movimento, e vice-versa.">
         <SelectFamilia valor={familia} onChange={setFamilia} />
       </Campo>
