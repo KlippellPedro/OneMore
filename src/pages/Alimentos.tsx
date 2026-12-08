@@ -4,6 +4,7 @@ import { db, uid, apagarLinha, restaurarLinhas } from '../db'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 import { useAlimentos, usePerfil } from '../state/hooks'
 import { CATEGORIAS_ALIMENTO } from '../db/seedAlimentos'
+import { casaBusca } from '../db/apelidos'
 import { normalizar } from '../components/SeletorExercicio'
 import { Cabecalho } from '../components/Cabecalho'
 import { Btn, Input, Chip, Sheet, Campo, Select, Confirmar, Card } from '../components/ui'
@@ -35,7 +36,7 @@ export default function Alimentos() {
         if (cat !== 'todos' && cat !== 'favoritos' && cat !== 'meus'
           && !mesmoTexto(a.categoria, cat)) return false
         if (!q) return true
-        return normalizar(a.nome).includes(q) || normalizar(a.marca ?? '').includes(q)
+        return casaBusca(a, q)
       })
       .sort((a, b) => compararTexto(a.nome, b.nome))
   }, [todos, busca, cat])

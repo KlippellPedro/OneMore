@@ -62,7 +62,7 @@ export const MARCADORES: Record<Marcador, InfoMarcador> = {
   crustaceos: { nome: 'Crustáceos', rotulo: 'Alergia ou restrição a crustáceos', descricao: 'Crustáceos do catálogo, como camarão. Moluscos não estão cadastrados como categoria separada.' },
   ovo: { nome: 'Ovo', rotulo: 'Alergia ou restrição a ovo', descricao: 'Ovo e o que leva ovo, como maionese e albumina.' },
   amendoim: { nome: 'Amendoim', rotulo: 'Alergia a amendoim', descricao: 'Amendoim e derivados.' },
-  castanhas: { nome: 'Castanhas e nozes', rotulo: 'Alergia ou restrição a castanhas', descricao: 'Itens do catálogo: castanha-do-pará, castanha-de-caju, amêndoas e nozes. Outras espécies não estão cadastradas.' },
+  castanhas: { nome: 'Castanhas e nozes', rotulo: 'Alergia ou restrição a castanhas', descricao: 'Itens do catálogo: castanha-do-pará, castanha-de-caju, amêndoas, nozes e creme de avelã. Outras espécies não estão cadastradas.' },
   gergelim: { nome: 'Gergelim', rotulo: 'Alergia ou restrição a gergelim', descricao: 'Gergelim do catálogo; produtos industrializados podem conter derivados ou traços não descritos aqui.' },
   soja: { nome: 'Soja', rotulo: 'Alergia ou restrição a soja', descricao: 'Soja e derivados, incluindo shoyu.' },
 }
@@ -77,6 +77,18 @@ const POR_MARCADOR: Record<Marcador, string[]> = {
     'Kefir de leite', 'Whey protein concentrado', 'Whey protein isolado',
     'Caseína', 'Barra de proteína', 'Hipercalórico', 'Chocolate ao leite',
     'Sorvete de creme', 'Pizza de mussarela',
+    // fora do plano
+    'Leite condensado', 'Leite em pó integral', 'Creme de avelã', 'Farinha láctea',
+    'Misto quente', 'Pizza calabresa', 'Pizza portuguesa', 'Pizza de frango com catupiry',
+    'Pizza de pepperoni', 'X-burguer', 'X-salada', 'X-tudo', 'Hambúrguer artesanal (sanduíche)',
+    'Pastel frito (carne ou queijo)', 'Tapioca recheada (queijo e presunto)',
+    'Folhado de presunto e queijo', 'Lasanha à bolonhesa', 'Strogonoff de frango',
+    'Escondidinho de carne seca', 'Frango à parmegiana', 'Hot roll', 'Pão de alho',
+    'Brigadeiro', 'Bolo simples', 'Bolo de chocolate com cobertura',
+    'Bolo de cenoura com cobertura', 'Pudim de leite', 'Milk-shake', 'Donut com cobertura',
+    'Churros de doce de leite', 'Cookie com gotas de chocolate', 'Bombom', 'Picolé cremoso',
+    'Brownie', 'Doce de leite', 'Cappuccino', 'Café com leite e açúcar',
+    'Vitamina de fruta com leite',
   ],
   // tudo que tem lactose entra aqui tambem (somado abaixo), mais o que veio de
   // leite mas teve a lactose quebrada
@@ -86,11 +98,32 @@ const POR_MARCADOR: Record<Marcador, string[]> = {
     'Aveia em flocos', 'Granola', 'Macarrão instantâneo', 'Panqueca de aveia',
     'Torrada integral', 'Biscoito recheado', 'Bolacha água e sal',
     'Pizza de mussarela', 'Coxinha', 'Shoyu', 'Barra de proteína', 'Cerveja',
+    // fora do plano (sushi nao entra: o gluten ali vem do shoyu, que ja e marcado)
+    'Farinha láctea', 'Misto quente', 'Pizza calabresa', 'Pizza portuguesa',
+    'Pizza de frango com catupiry', 'Pizza de pepperoni', 'X-burguer', 'X-salada', 'X-tudo',
+    'Hambúrguer artesanal (sanduíche)', 'Cachorro-quente completo',
+    'Pastel frito (carne ou queijo)', 'Esfiha de carne', 'Kibe frito', 'Empada de frango',
+    'Nuggets de frango', 'Enroladinho de salsicha', 'Folhado de presunto e queijo',
+    'Sanduíche natural de frango', 'Lasanha à bolonhesa', 'Yakisoba', 'Frango à parmegiana',
+    'Hot roll', 'Macarrão à bolonhesa', 'Pão de alho', 'Bolo simples',
+    'Bolo de chocolate com cobertura', 'Bolo de cenoura com cobertura', 'Donut com cobertura',
+    'Churros de doce de leite', 'Cookie com gotas de chocolate', 'Brownie', 'Barra de cereal',
+    'Cerveja long neck e garrafa',
   ],
   trigo: [
     'Macarrão cozido', 'Pão francês', 'Pão de forma integral', 'Pão de forma branco',
     'Macarrão instantâneo', 'Torrada integral', 'Biscoito recheado',
     'Bolacha água e sal', 'Pizza de mussarela', 'Coxinha', 'Shoyu',
+    // fora do plano
+    'Farinha láctea', 'Misto quente', 'Pizza calabresa', 'Pizza portuguesa',
+    'Pizza de frango com catupiry', 'Pizza de pepperoni', 'X-burguer', 'X-salada', 'X-tudo',
+    'Hambúrguer artesanal (sanduíche)', 'Cachorro-quente completo',
+    'Pastel frito (carne ou queijo)', 'Esfiha de carne', 'Kibe frito', 'Empada de frango',
+    'Nuggets de frango', 'Enroladinho de salsicha', 'Folhado de presunto e queijo',
+    'Sanduíche natural de frango', 'Lasanha à bolonhesa', 'Yakisoba', 'Frango à parmegiana',
+    'Hot roll', 'Macarrão à bolonhesa', 'Pão de alho', 'Bolo simples',
+    'Bolo de chocolate com cobertura', 'Bolo de cenoura com cobertura', 'Donut com cobertura',
+    'Churros de doce de leite', 'Cookie com gotas de chocolate', 'Brownie',
   ],
   carne: [
     'Peito de frango desfiado', 'Coração de frango grelhado',
@@ -101,24 +134,43 @@ const POR_MARCADOR: Record<Marcador, string[]> = {
     'Coxão mole cozido', 'Contrafilé grelhado', 'Carne moida (acém) refogada',
     'Lombo suíno assado', 'Bisteca suina grelhada', 'Peito de peru defumado',
     'Presunto magro', 'Linguiça calabresa', 'Bacon frito', 'Hambúrguer bovino',
+    // fora do plano (pastel e recheios mistos entram: na duvida, avisa)
+    'Cachorro-quente completo', 'X-burguer', 'X-salada', 'X-tudo',
+    'Hambúrguer artesanal (sanduíche)', 'Pastel frito (carne ou queijo)', 'Esfiha de carne',
+    'Kibe frito', 'Empada de frango', 'Misto quente', 'Pizza calabresa', 'Pizza portuguesa',
+    'Pizza de frango com catupiry', 'Pizza de pepperoni', 'Nuggets de frango',
+    'Tapioca recheada (queijo e presunto)', 'Enroladinho de salsicha',
+    'Folhado de presunto e queijo', 'Sanduíche natural de frango', 'Lasanha à bolonhesa',
+    'Strogonoff de frango', 'Feijoada (com carnes)', 'Escondidinho de carne seca', 'Yakisoba',
+    'Frango à parmegiana', 'Prato feito (arroz, feijão, bife e salada)',
+    'Macarrão à bolonhesa', 'Picanha grelhada', 'Linguiça toscana grelhada',
+    'Espetinho de carne', 'Costela bovina assada',
     'Coxinha',
   ],
   peixe: [
     'File de merluza grelhado', 'Tilápia grelhada', 'Salmão grelhado', 'Sardinha em lata (drenada)',
-    'Atum em lata na água',
+    'Atum em lata na água', 'Sushi (combinado)', 'Temaki de salmão', 'Hot roll',
   ],
   crustaceos: ['Camarão cozido'],
   ovo: [
     'Ovo de codorna cozido', 'Ovo de galinha cozido', 'Ovo mexido (com oleo)', 'Clara de ovo',
     'Albumina', 'Maionese', 'Panqueca de aveia',
+    'X-tudo', 'Pizza portuguesa', 'Lasanha à bolonhesa', 'Frango à parmegiana',
+    'Sanduíche natural de frango', 'Bolo simples', 'Bolo de chocolate com cobertura',
+    'Bolo de cenoura com cobertura', 'Pudim de leite', 'Donut com cobertura',
+    'Cookie com gotas de chocolate', 'Brownie',
   ],
-  amendoim: ['Amendoim', 'Pasta de amendoim integral'],
+  amendoim: ['Amendoim', 'Pasta de amendoim integral', 'Paçoca'],
   castanhas: [
     'Castanha do Para', 'Castanha de caju', 'Amêndoas', 'Nozes',
-    'Leite de amendoas sem açúcar', 'Pasta de castanha de caju',
+    'Leite de amendoas sem açúcar', 'Pasta de castanha de caju', 'Creme de avelã',
   ],
   gergelim: ['Gergelim'],
-  soja: ['Soja cozida', 'Tofu', 'Oleo de soja', 'Shoyu', 'Proteína de soja texturizada (hidratada)'],
+  soja: [
+    'Soja cozida', 'Tofu', 'Oleo de soja', 'Shoyu', 'Proteína de soja texturizada (hidratada)',
+    // fora do plano: vai shoyu no prato
+    'Yakisoba', 'Sushi (combinado)', 'Temaki de salmão', 'Hot roll',
+  ],
 }
 
 const idDe = (nome: string) =>

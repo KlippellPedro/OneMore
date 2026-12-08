@@ -11,7 +11,8 @@ import { n0, n1 } from './format'
 /** Ordem de corredor, nao ordem de macro: hortifruti, acougue, mercearia. */
 const ORDEM_CATEGORIAS = [
   'Frutas', 'Verduras e legumes', 'Proteínas', 'Laticínios', 'Carboidratos',
-  'Leguminosas', 'Gorduras', 'Molhos', 'Bebidas', 'Doces e lanches', 'Suplementos',
+  'Leguminosas', 'Gorduras', 'Molhos', 'Bebidas', 'Doces e lanches',
+  'Fast food e salgados', 'Pratos prontos', 'Suplementos',
 ]
 
 export interface ItemCompra {

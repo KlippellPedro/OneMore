@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { useAlimentos, usePerfil } from '../state/hooks'
 import { CATEGORIAS_ALIMENTO } from '../db/seedAlimentos'
+import { casaBusca } from '../db/apelidos'
 import { macrosDe, paraGramas } from '../lib/nutricao'
 import { Sheet, Input, Chip, Btn, Campo, Stepper, useAutoFoco } from './ui'
 import { BotaoFavorito, Icone } from './Icone'
@@ -45,7 +46,7 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
         if (cat === 'recentes' && !posRecentes.has(a.id)) return false
         if (cat !== 'todos' && cat !== 'favoritos' && cat !== 'recentes' && a.categoria !== cat) return false
         if (!q) return true
-        return normalizar(a.nome).includes(q) || normalizar(a.marca ?? '').includes(q)
+        return casaBusca(a, q)
       })
       .sort((a, b) => cat === 'recentes'
         ? (posRecentes.get(a.id) ?? Infinity) - (posRecentes.get(b.id) ?? Infinity)
@@ -88,7 +89,8 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px] font-semibold truncate">{a.nome}</p>
                   <p className="text-[10px] text-muted truncate">
-                    {a.marca ? `${a.marca} · ` : ''}{a.categoria}{a.fonte?.startsWith('TACO') ? ' · TACO' : ''}
+                    {a.marca ? `${a.marca} · ` : ''}{a.categoria}
+                    {a.fonte?.startsWith('TACO') ? ' · TACO' : a.fonte?.startsWith('Média') ? ' · valor médio' : ''}
                   </p>
                   <p className="text-[11px] text-muted truncate">
                     {n0(a.kcal)} kcal - P {n1(a.prot)} - C {n1(a.carb)} - G {n1(a.gord)} / 100 {a.unidadeBase}
@@ -107,7 +109,7 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
 
 function iconeCategoria(categoria: string) {
   if (categoria === 'Proteínas' || categoria === 'Molhos') return 'talheres'
-  if (categoria === 'Carboidratos') return 'prato'
+  if (categoria === 'Carboidratos' || categoria === 'Pratos prontos' || categoria === 'Fast food e salgados') return 'prato'
   if (categoria === 'Suplementos') return 'faisca'
   if (categoria === 'Laticínios' || categoria === 'Bebidas' || categoria === 'Gorduras') return 'gota'
   if (categoria === 'Verduras e legumes' || categoria === 'Frutas' || categoria === 'Leguminosas') return 'folha'

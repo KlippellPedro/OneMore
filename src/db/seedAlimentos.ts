@@ -14,6 +14,8 @@ import type { Alimento } from './types'
 type Linha = [string, string, number, number, number, number, number | null, number | null, string, ('g' | 'ml')?, string?]
 
 const FONTE_TACO = 'TACO 4ª ed. (NEPA/UNICAMP, 2011)'
+/** Itens de lanchonete, restaurante e festa: media de referencia, varia com receita e marca. */
+export const FONTE_MEDIA = 'Média de referência (varia com a receita, a marca e a porção)'
 
 const L: Linha[] = [
   /* ------------------------- CARBOIDRATOS ------------------------- */
@@ -219,6 +221,96 @@ const L: Linha[] = [
   ['Shoyu', 'Molhos', 53, 8.0, 5.0, 0.0, 0.8, 5500, 'colher de sopa:15', 'ml'],
   ['Sal de cozinha', 'Molhos', 0, 0, 0, 0, 0, 38758, 'pitada:0.4|colher de cha rasa:5|colher de sopa:15'],
   ['Vinagre', 'Molhos', 18, 0.0, 0.6, 0.0, 0, 2, 'colher de sopa:15', 'ml'],
+
+  /* ------------------------- FORA DO PLANO -------------------------
+   * O que as pessoas realmente comem fora de casa. Valores MEDIOS de referencia:
+   * lanchonete, restaurante e receita de casa variam muito, entao a conta e uma
+   * estimativa honesta, nao um laudo. Quem sabe o numero exato usa "so sei as
+   * calorias" ou cria o proprio alimento. */
+
+  /* acai e complementos */
+  ['Açaí na tigela (com xarope)', 'Doces e lanches', 125, 1.2, 20.0, 4.5, 2.0, 12, 'tigela 300 ml:300|tigela 500 ml:500|tigela 700 ml:700', undefined, FONTE_MEDIA],
+  ['Leite condensado', 'Doces e lanches', 321, 7.9, 54.4, 8.0, 0, 130, 'colher de sopa:20|fio (bisnaga):30', undefined, FONTE_MEDIA],
+  ['Leite em pó integral', 'Doces e lanches', 500, 25.4, 39.2, 26.9, 0, 370, 'colher de sopa:15', undefined, FONTE_MEDIA],
+  ['Paçoca', 'Doces e lanches', 500, 16.0, 52.0, 26.0, 4.0, 90, 'unidade:20', undefined, FONTE_MEDIA],
+  ['Creme de avelã', 'Doces e lanches', 535, 6.3, 57.5, 30.9, 3.4, 40, 'colher de sopa:20|colher de cha:7', undefined, FONTE_MEDIA],
+  ['Farinha láctea', 'Doces e lanches', 380, 6.0, 82.0, 3.0, 1.0, 60, 'colher de sopa:15', undefined, FONTE_MEDIA],
+  ['Granulado de chocolate', 'Doces e lanches', 445, 3.0, 72.0, 16.0, 2.0, 20, 'colher de sopa:15', undefined, FONTE_MEDIA],
+  ['Calda de chocolate', 'Doces e lanches', 270, 1.5, 62.0, 1.5, 1.0, 80, 'colher de sopa:20', undefined, FONTE_MEDIA],
+
+  /* lanchonete, pastelaria e pizzaria */
+  ['X-burguer', 'Fast food e salgados', 256, 13.0, 24.0, 12.0, 1.2, 520, 'unidade:180', undefined, FONTE_MEDIA],
+  ['X-salada', 'Fast food e salgados', 227, 11.0, 21.0, 11.0, 1.5, 450, 'unidade:230', undefined, FONTE_MEDIA],
+  ['X-tudo', 'Fast food e salgados', 251, 12.5, 21.0, 13.0, 1.4, 600, 'unidade:350', undefined, FONTE_MEDIA],
+  ['Hambúrguer artesanal (sanduíche)', 'Fast food e salgados', 266, 15.0, 20.0, 14.0, 1.3, 480, 'unidade:250', undefined, FONTE_MEDIA],
+  ['Cachorro-quente completo', 'Fast food e salgados', 228, 9.0, 22.0, 11.5, 1.5, 620, 'unidade:180|simples:130', undefined, FONTE_MEDIA],
+  ['Pastel frito (carne ou queijo)', 'Fast food e salgados', 309, 9.0, 30.0, 17.0, 1.5, 420, 'unidade:100|grande:150', undefined, FONTE_MEDIA],
+  ['Esfiha de carne', 'Fast food e salgados', 258, 11.0, 30.0, 10.5, 1.8, 480, 'unidade:90', undefined, FONTE_MEDIA],
+  ['Kibe frito', 'Fast food e salgados', 288, 15.0, 21.0, 16.0, 2.0, 520, 'unidade:80', undefined, FONTE_MEDIA],
+  ['Empada de frango', 'Fast food e salgados', 350, 7.5, 35.0, 20.0, 1.5, 560, 'unidade:60', undefined, FONTE_MEDIA],
+  ['Misto quente', 'Fast food e salgados', 276, 13.0, 28.0, 12.5, 1.4, 700, 'unidade:130', undefined, FONTE_MEDIA],
+  ['Pizza calabresa', 'Fast food e salgados', 282, 11.5, 31.0, 12.5, 1.8, 640, 'fatia:120', undefined, FONTE_MEDIA],
+  ['Pizza portuguesa', 'Fast food e salgados', 259, 11.0, 29.0, 11.0, 1.8, 620, 'fatia:120', undefined, FONTE_MEDIA],
+  ['Pizza de frango com catupiry', 'Fast food e salgados', 270, 11.5, 29.0, 12.0, 1.6, 600, 'fatia:120', undefined, FONTE_MEDIA],
+  ['Pizza de pepperoni', 'Fast food e salgados', 299, 12.0, 29.0, 15.0, 1.7, 680, 'fatia:110', undefined, FONTE_MEDIA],
+  ['Nuggets de frango', 'Fast food e salgados', 277, 14.0, 17.0, 17.0, 1.0, 600, 'unidade:20|porção (6):120|porção (10):200', undefined, FONTE_MEDIA],
+  ['Tapioca recheada (queijo e presunto)', 'Fast food e salgados', 203, 8.5, 30.0, 5.5, 0.5, 480, 'unidade:120|grande:180', undefined, FONTE_MEDIA],
+  ['Batata frita de lanchonete', 'Fast food e salgados', 301, 3.8, 40.0, 14.0, 3.5, 380, 'pequena:75|média:115|grande:150', undefined, FONTE_MEDIA],
+  ['Enroladinho de salsicha', 'Fast food e salgados', 303, 9.0, 33.0, 15.0, 1.4, 600, 'unidade:70', undefined, FONTE_MEDIA],
+  ['Folhado de presunto e queijo', 'Fast food e salgados', 329, 11.0, 33.0, 17.0, 1.2, 640, 'unidade:110', undefined, FONTE_MEDIA],
+  ['Sanduíche natural de frango', 'Fast food e salgados', 182, 10.0, 22.0, 6.0, 1.8, 400, 'unidade:160', undefined, FONTE_MEDIA],
+
+  /* restaurante, churrasco e japones */
+  ['Lasanha à bolonhesa', 'Pratos prontos', 168, 9.0, 16.0, 7.5, 1.2, 380, 'porção:300|fatia:250', undefined, FONTE_MEDIA],
+  ['Strogonoff de frango', 'Pratos prontos', 158, 12.0, 5.0, 10.0, 0.5, 330, 'concha:100|porção:200', undefined, FONTE_MEDIA],
+  ['Feijoada (com carnes)', 'Pratos prontos', 156, 10.0, 11.0, 8.0, 4.0, 520, 'concha:120|prato:300', undefined, FONTE_MEDIA],
+  ['Escondidinho de carne seca', 'Pratos prontos', 152, 8.5, 16.0, 6.0, 1.5, 450, 'porção:250', undefined, FONTE_MEDIA],
+  ['Yakisoba', 'Pratos prontos', 131, 5.5, 17.0, 4.5, 1.5, 480, 'porção:300|prato:400', undefined, FONTE_MEDIA],
+  ['Frango à parmegiana', 'Pratos prontos', 220, 17.0, 11.0, 12.0, 0.8, 480, 'filé:150|porção:200', undefined, FONTE_MEDIA],
+  ['Prato feito (arroz, feijão, bife e salada)', 'Pratos prontos', 168, 8.5, 20.0, 6.0, 3.0, 350, 'prato médio:450|prato grande:600', undefined, FONTE_MEDIA],
+  ['Sushi (combinado)', 'Pratos prontos', 149, 6.0, 28.0, 1.5, 0.8, 420, 'peça:30|combinado (10 peças):300', undefined, FONTE_MEDIA],
+  ['Temaki de salmão', 'Pratos prontos', 177, 8.0, 25.0, 5.0, 0.8, 380, 'unidade:140', undefined, FONTE_MEDIA],
+  ['Hot roll', 'Pratos prontos', 230, 7.0, 28.0, 10.0, 0.8, 480, 'peça:35|8 peças:280', undefined, FONTE_MEDIA],
+  ['Macarrão à bolonhesa', 'Pratos prontos', 157, 7.0, 22.0, 4.5, 1.8, 330, 'prato:300|pegador:100', undefined, FONTE_MEDIA],
+  ['Picanha grelhada', 'Pratos prontos', 288, 27.0, 0.0, 20.0, 0, 60, 'fatia:100|porção:150', undefined, FONTE_MEDIA],
+  ['Linguiça toscana grelhada', 'Pratos prontos', 275, 16.0, 1.0, 23.0, 0, 900, 'unidade:90', undefined, FONTE_MEDIA],
+  ['Pão de alho', 'Pratos prontos', 323, 7.0, 40.0, 15.0, 1.8, 600, 'unidade:60', undefined, FONTE_MEDIA],
+  ['Espetinho de carne', 'Pratos prontos', 216, 22.0, 0.5, 14.0, 0, 450, 'espeto:100', undefined, FONTE_MEDIA],
+  ['Costela bovina assada', 'Pratos prontos', 330, 24.0, 0.0, 26.0, 0, 80, 'porção:150', undefined, FONTE_MEDIA],
+
+  /* doces e petiscos */
+  ['Brigadeiro', 'Doces e lanches', 408, 4.0, 62.0, 16.0, 1.0, 70, 'unidade:18|colher de sopa:30', undefined, FONTE_MEDIA],
+  ['Bolo simples', 'Doces e lanches', 363, 5.5, 56.0, 13.0, 1.0, 300, 'fatia:80', undefined, FONTE_MEDIA],
+  ['Bolo de chocolate com cobertura', 'Doces e lanches', 387, 5.0, 58.0, 15.0, 1.8, 280, 'fatia:100', undefined, FONTE_MEDIA],
+  ['Bolo de cenoura com cobertura', 'Doces e lanches', 370, 5.0, 56.0, 14.0, 1.2, 250, 'fatia:100', undefined, FONTE_MEDIA],
+  ['Pudim de leite', 'Doces e lanches', 179, 4.5, 30.0, 4.5, 0, 90, 'fatia:120', undefined, FONTE_MEDIA],
+  ['Donut com cobertura', 'Doces e lanches', 400, 5.0, 50.0, 20.0, 1.5, 300, 'unidade:70', undefined, FONTE_MEDIA],
+  ['Churros de doce de leite', 'Doces e lanches', 347, 5.0, 48.0, 15.0, 1.2, 220, 'unidade:70|grande:100', undefined, FONTE_MEDIA],
+  ['Cookie com gotas de chocolate', 'Doces e lanches', 478, 5.0, 65.0, 22.0, 2.0, 350, 'unidade:40|grande:80', undefined, FONTE_MEDIA],
+  ['Bombom', 'Doces e lanches', 508, 6.0, 58.0, 28.0, 1.5, 60, 'unidade:20', undefined, FONTE_MEDIA],
+  ['Picolé de fruta', 'Doces e lanches', 83, 0.2, 20.0, 0.2, 0, 8, 'unidade:60', undefined, FONTE_MEDIA],
+  ['Picolé cremoso', 'Doces e lanches', 182, 2.5, 25.0, 8.0, 0.3, 50, 'unidade:70', undefined, FONTE_MEDIA],
+  ['Brownie', 'Doces e lanches', 456, 5.0, 55.0, 24.0, 2.0, 280, 'unidade:60', undefined, FONTE_MEDIA],
+  ['Doce de leite', 'Doces e lanches', 305, 5.5, 55.0, 7.0, 0, 100, 'colher de sopa:20', undefined, FONTE_MEDIA],
+  ['Goiabada', 'Doces e lanches', 295, 0.4, 74.0, 0.2, 2.0, 10, 'fatia:30', undefined, FONTE_MEDIA],
+  ['Barra de cereal', 'Doces e lanches', 390, 5.0, 70.0, 10.0, 4.0, 150, 'unidade:22', undefined, FONTE_MEDIA],
+  ['Salgadinho de pacote', 'Doces e lanches', 508, 6.0, 58.0, 28.0, 2.0, 700, 'pacote pequeno:50|pacote grande:100', undefined, FONTE_MEDIA],
+  ['Pipoca de micro-ondas', 'Doces e lanches', 468, 8.0, 55.0, 24.0, 8.0, 800, 'saquinho (micro-ondas):100|balde de cinema médio:70', undefined, FONTE_MEDIA],
+
+  /* bebidas fora de casa - as de teor alcoolico levam o alcool nas kcal (7 kcal/g) */
+  ['Milk-shake', 'Bebidas', 121, 3.5, 20.0, 3.0, 0, 70, 'copo 300 ml:300|copo 400 ml:400|copo 500 ml:500', 'ml', FONTE_MEDIA],
+  ['Vinho tinto', 'Bebidas', 81, 0.1, 2.6, 0.0, 0, 4, 'taça (150 ml):150|copo (200 ml):200', 'ml', FONTE_MEDIA],
+  ['Caipirinha', 'Bebidas', 96, 0.1, 10.0, 0.0, 0, 3, 'copo (250 ml):250|copo (300 ml):300', 'ml', FONTE_MEDIA],
+  ['Cerveja long neck e garrafa', 'Bebidas', 43, 0.5, 3.6, 0.0, 0, 4, 'long neck (355 ml):355|garrafa (600 ml):600|chope (300 ml):300', 'ml', FONTE_MEDIA],
+  ['Destilado (whisky, vodka, cachaça)', 'Bebidas', 231, 0.0, 0.0, 0.0, 0, 1, 'dose (50 ml):50|dose (30 ml):30', 'ml', FONTE_MEDIA],
+  ['Refrigerante guaraná', 'Bebidas', 39, 0.0, 9.8, 0.0, 0, 8, 'lata (350 ml):350|copo:200|garrafa (600 ml):600', 'ml', FONTE_MEDIA],
+  ['Suco de caixinha', 'Bebidas', 51, 0.2, 12.5, 0.0, 0, 15, 'caixinha (200 ml):200|copo:200', 'ml', FONTE_MEDIA],
+  ['Chá gelado industrializado', 'Bebidas', 32, 0.0, 8.0, 0.0, 0, 10, 'copo:200|lata (300 ml):300|garrafa (450 ml):450', 'ml', FONTE_MEDIA],
+  ['Cappuccino', 'Bebidas', 58, 2.0, 8.0, 2.0, 0, 60, 'xícara (150 ml):150|copo (200 ml):200', 'ml', FONTE_MEDIA],
+  ['Café com leite e açúcar', 'Bebidas', 55, 1.7, 7.5, 2.0, 0, 30, 'xícara (150 ml):150|copo (200 ml):200', 'ml', FONTE_MEDIA],
+  ['Vitamina de fruta com leite', 'Bebidas', 80, 2.5, 13.0, 2.0, 0.5, 30, 'copo (300 ml):300', 'ml', FONTE_MEDIA],
+  ['Isotônico', 'Bebidas', 24, 0.0, 6.0, 0.0, 0, 45, 'garrafa (500 ml):500|copo:200', 'ml', FONTE_MEDIA],
+  ['Caldo de cana', 'Bebidas', 72, 0.2, 18.0, 0.0, 0, 5, 'copo (300 ml):300|copo (500 ml):500', 'ml', FONTE_MEDIA],
 ]
 
 export const ALIMENTOS_SEED: Alimento[] = L.map(
@@ -245,7 +337,7 @@ export const ALIMENTOS_SEED: Alimento[] = L.map(
 export const CATEGORIAS_ALIMENTO = [
   'Proteínas', 'Carboidratos', 'Leguminosas', 'Laticínios', 'Frutas',
   'Verduras e legumes', 'Gorduras', 'Suplementos', 'Bebidas',
-  'Doces e lanches', 'Molhos',
+  'Doces e lanches', 'Fast food e salgados', 'Pratos prontos', 'Molhos',
 ]
 
 export const REFEICOES_PADRAO = [

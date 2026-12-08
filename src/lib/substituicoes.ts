@@ -40,6 +40,9 @@ const PARENTES: Record<string, string[]> = {
   'Suplementos': ['Proteínas', 'Laticínios'],
   'Bebidas': ['Laticínios'],
   'Doces e lanches': ['Carboidratos'],
+  // comida de fora troca entre si (pizza por lanche, nao por salada)
+  'Fast food e salgados': ['Pratos prontos', 'Carboidratos'],
+  'Pratos prontos': ['Fast food e salgados', 'Proteínas'],
   'Molhos': [],
 }
 
