@@ -78,6 +78,20 @@ export function somaMacros(...ms: Macros[]): Macros {
   }), { ...ZERO })
 }
 
+/** Soma dos macros de uma lista de itens do plano (alimento que saiu do catalogo conta zero). */
+export function macrosDosItens(itens: ItemRefeicao[], mapa: Map<string, Alimento>): Macros {
+  return somaMacros(...itens.map(i => {
+    const a = mapa.get(i.alimentoId)
+    return a ? macrosDe(a, i.gramas) : ZERO
+  }))
+}
+
+/** "+20" / "−35" / "igual": a diferenca pra um valor de referencia, ja arredondada. */
+export function diferenca(v: number, base: number): string {
+  const d = Math.round(v - base)
+  return d === 0 ? 'igual' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`
+}
+
 export function totalDoDia(
   registros: RegistroDieta[],
   mapa: Map<string, Alimento>,

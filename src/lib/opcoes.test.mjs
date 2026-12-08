@@ -5,6 +5,7 @@ import {
   foraDasRefeicoes, agruparLancamentos, horaValida, deSempre,
   diasDesde2020, diaDaSemana, opcaoDoDia, comDiaDaOpcao, novaOpcao, formaDaRefeicao, OPCAO_PADRAO,
 } from './opcoes.ts'
+import { macrosDosItens, diferenca } from './nutricao.ts'
 
 const item = (alimentoId, gramas = 100) => ({ alimentoId, qtd: 1, medida: 'g', gramas })
 const reg = (id, refeicao, alimentoId, extra = {}) => ({
@@ -255,4 +256,20 @@ test('formaDaRefeicao: opcao que nao esta mais no plano nao deixa nada pendente;
   assert.deepEqual(sumida, { opcao: null, itens: [], escolhida: true })
   const semOpcoes = formaDaRefeicao({ itens: r.itens }, [{ opcaoId: 'a', ts: 1 }], '2026-12-08')
   assert.deepEqual(semOpcoes, { opcao: null, itens: r.itens, escolhida: false })
+})
+
+test('macrosDosItens soma por grama e conta zero o alimento que saiu do catalogo', () => {
+  const mapa = new Map([['a', { id: 'a', kcal: 200, prot: 10, carb: 20, gord: 5, fibra: 2 }]])
+  const m = macrosDosItens([item('a', 50), item('a', 150), item('sumiu', 80)], mapa)
+  assert.equal(m.kcal, 400)
+  assert.equal(m.prot, 20)
+  assert.equal(m.carb, 40)
+  assert.equal(macrosDosItens([], mapa).kcal, 0)
+})
+
+test('diferenca: sinal e arredondamento, e "igual" quando nao muda', () => {
+  assert.equal(diferenca(520, 500), '+20')
+  assert.equal(diferenca(465, 500), '−35')
+  assert.equal(diferenca(500.4, 500), 'igual')
+  assert.equal(diferenca(499.6, 500), 'igual')
 })

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { db, uid, salvarPerfil, apagarLinha, restaurarLinhas } from '../db'
+import { db, uid, salvarPerfil, apagarLinha, restaurarLinhas, hoje } from '../db'
 import { trocarPlano } from '../lib/acoes'
 import { restricoesDoPerfil, temConflito, conflitos, textoConflito } from '../lib/restricoes'
 import type { Marcador } from '../db/marcadores'
@@ -10,6 +10,7 @@ import { DIETAS_PRONTAS, type DietaPronta } from '../db/dietasProntas'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
 import { SheetSubstituir, type AlvoTroca } from '../components/Substituicoes'
 import { SheetMetas } from '../components/SheetMetas'
+import { SheetOpcoes } from '../components/SheetOpcoes'
 import { Cabecalho } from '../components/Cabecalho'
 import { Card, Btn, Sheet, Campo, Input, Confirmar, Barra, Vazio } from '../components/ui'
 import { useUI } from '../state/ui'
@@ -41,6 +42,8 @@ export default function PlanoAlimentar() {
   const [gerar, setGerar] = useState(false)
   const [alinhar, setAlinhar] = useState(false)
   const [editarMetas, setEditarMetas] = useState(false)
+  /** Refeicao (id) cuja sheet de opcoes esta aberta. */
+  const [opcoesDe, setOpcoesDe] = useState<string | null>(null)
   const [dietaPronta, setDietaPronta] = useState<DietaPronta | null>(null)
   const [trocar, setTrocar] = useState<{ plano: PlanoRefeicao; idx: number; alvo: AlvoTroca } | null>(null)
 
@@ -341,10 +344,19 @@ export default function PlanoAlimentar() {
                     </button>
                   )
                 })}
-                <button onClick={() => setRefAlvo(p)}
-                  className="w-full h-11 text-[13px] font-semibold text-accent active:bg-surface-2">
-                  + Adicionar alimento
-                </button>
+                <div className="flex">
+                  <button onClick={() => setRefAlvo(p)}
+                    className="flex-1 h-11 text-[13px] font-semibold text-accent active:bg-surface-2">
+                    + Adicionar alimento
+                  </button>
+                  {p.itens.length > 0 && (
+                    <button onClick={() => setOpcoesDe(p.id)}
+                      aria-label={`Opções de ${p.nome}: outras formas de fazer essa refeição`}
+                      className="flex-1 h-11 text-[13px] font-semibold text-muted border-l border-line/40 active:bg-surface-2">
+                      Opções{p.opcoes?.length ? ` (${p.opcoes.length})` : ''}
+                    </button>
+                  )}
+                </div>
               </Card>
             </div>
           )
@@ -473,6 +485,10 @@ export default function PlanoAlimentar() {
         }} />
 
       <SheetMetas aberto={editarMetas} fechar={() => setEditarMetas(false)} perfil={perfil} />
+
+      {/* aqui so se monta e se arruma: comer a opcao e coisa do diario */}
+      <SheetOpcoes aberto={!!opcoesDe} fechar={() => setOpcoesDe(null)} data={hoje()}
+        plano={planos.find(p => p.id === opcoesDe) ?? null} forma={null} />
 
       <Sheet aberto={!!dietaPronta} fechar={() => setDietaPronta(null)} titulo={dietaPronta?.nome} alto>
         {dietaPronta && (

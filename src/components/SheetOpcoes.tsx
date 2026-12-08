@@ -6,11 +6,12 @@ import { gravarOpcoes, type OpcoesDaRefeicao } from '../lib/acoes'
 import { comDiaDaOpcao, novaOpcao, type FormaDaRefeicao } from '../lib/opcoes'
 import { alvoDaRefeicao, sugerirOpcoes, type RotuloSugestao, type Sugestao } from '../lib/sugestoes'
 import { MAX_OPCOES } from '../lib/pacotes'
-import { macrosDe, somaMacros, ZERO, nomeMedida, type Macros } from '../lib/nutricao'
+import { macrosDe, macrosDosItens, diferenca, ZERO, nomeMedida, type Macros } from '../lib/nutricao'
 import { restricoesDoPerfil, temConflito } from '../lib/restricoes'
 import { n0, nq } from '../lib/format'
 import { Sheet, Btn, Chip } from './ui'
 import { Icone } from './Icone'
+import { EditorOpcao } from './EditorOpcao'
 import { useUI, vibrar } from '../state/ui'
 import type { Alimento, ItemRefeicao, ModoOpcoes, OpcaoRefeicao, PlanoRefeicao } from '../db/types'
 
@@ -30,8 +31,13 @@ interface Props {
   plano: PlanoRefeicao | null
   /** A forma que vale hoje (do rodizio, ou do que ja foi lancado). */
   forma: FormaDaRefeicao | null
-  /** Lanca os itens: `opcao` e null quando e o padrao. */
-  onComer: (itens: ItemRefeicao[], opcao: OpcaoRefeicao | null) => void | Promise<void>
+  /**
+   * Lanca os itens: `opcao` e null quando e o padrao. Sem ele (o Plano alimentar so
+   * edita) os botoes de comer somem.
+   */
+  onComer?: (itens: ItemRefeicao[], opcao: OpcaoRefeicao | null) => void | Promise<void>
+  /** Abre ja montando uma opcao nova com esses itens ("Salvar o que comi como opcao"). */
+  rascunho?: ItemRefeicao[]
 }
 
 export function SheetOpcoes(props: Props) {
@@ -62,20 +68,7 @@ const COR_ROTULO: Record<RotuloSugestao, string> = {
   'RÁPIDA': 'bg-warn/15 text-warn',
 }
 
-function macrosDosItens(itens: ItemRefeicao[], mapa: Map<string, Alimento>): Macros {
-  return somaMacros(...itens.map(i => {
-    const a = mapa.get(i.alimentoId)
-    return a ? macrosDe(a, i.gramas) : ZERO
-  }))
-}
-
-/** "+20" / "−35" / "igual": a diferenca pro padrao, ja arredondada. */
-function dif(v: number, base: number): string {
-  const d = Math.round(v - base)
-  return d === 0 ? 'igual' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`
-}
-
-function Conteudo({ fechar, data, plano, forma, onComer }: Props & { plano: PlanoRefeicao }) {
+function Conteudo({ fechar, data, plano, forma, onComer, rascunho }: Props & { plano: PlanoRefeicao }) {
   const { toast } = useUI()
   const mapa = useMapaAlimentos()
   const perfil = usePerfil()
@@ -83,6 +76,9 @@ function Conteudo({ fechar, data, plano, forma, onComer }: Props & { plano: Plan
   const [previa, setPrevia] = useState<Previa | null>(null)
   const [pagina, setPagina] = useState(0)
   const [ocupado, setOcupado] = useState(false)
+  /** O editor de opcao: montar uma nova (opcao null) ou mexer numa guardada. */
+  const [editor, setEditor] = useState<{ opcao: OpcaoRefeicao | null; rascunho?: ItemRefeicao[] } | null>(
+    rascunho?.length ? { opcao: null, rascunho } : null)
 
   const opcoes = plano.opcoes ?? []
   const modo: ModoOpcoes = plano.modo ?? 'padrao'
@@ -124,9 +120,32 @@ function Conteudo({ fechar, data, plano, forma, onComer }: Props & { plano: Plan
     if (ocupado) return
     setOcupado(true)
     try {
-      await onComer(itens, opcao)
+      await onComer?.(itens, opcao)
       fechar()
     } finally { setOcupado(false) }
+  }
+
+  function montarNova() {
+    if (opcoes.length >= MAX_OPCOES) return toast(`O máximo é ${MAX_OPCOES} opções por refeição`, 'erro')
+    setEditor({ opcao: null })
+  }
+
+  /** Salva o que veio do editor: opcao nova (origem "minha") ou as alteracoes numa guardada. */
+  async function salvarDoEditor(nome: string, itens: ItemRefeicao[]) {
+    if (!editor) return
+    const antes = editor.opcao
+    if (antes) {
+      const editada: OpcaoRefeicao = { ...novaOpcao(nome, itens, antes.origem, antes.id, antes.criadoEm), ...(antes.dias ? { dias: antes.dias } : {}) }
+      await gravar({ opcoes: opcoes.map(o => o.id === antes.id ? editada : o), modo: plano.modo }, 'Opção atualizada')
+      setPrevia({ tipo: 'opcao', id: antes.id })
+    } else {
+      if (opcoes.length >= MAX_OPCOES) return toast(`O máximo é ${MAX_OPCOES} opções por refeição`, 'erro')
+      const nova = novaOpcao(nome, itens, 'minha', uid(), Date.now())
+      await gravar({ opcoes: [...opcoes, nova], modo: plano.modo }, 'Opção guardada')
+      setPrevia({ tipo: 'opcao', id: nova.id })
+    }
+    vibrar()
+    setEditor(null)
   }
 
   async function guardar(s: Sugestao) {
@@ -158,6 +177,14 @@ function Conteudo({ fechar, data, plano, forma, onComer }: Props & { plano: Plan
   }
 
   const opcaoAberta = previa?.tipo === 'opcao' ? opcoes.find(o => o.id === previa.id) ?? null : null
+
+  /* ---------- editor: montar ou mexer numa opcao ---------- */
+  if (editor) {
+    return (
+      <EditorOpcao fechar={() => setEditor(null)} plano={plano} opcao={editor.opcao}
+        rascunho={editor.rascunho} alvo={alvo} travaCarbo={travaCarbo} aoSalvar={salvarDoEditor} />
+    )
+  }
 
   /* ---------- previa ---------- */
   if (previa && (previa.tipo !== 'opcao' || opcaoAberta)) {
@@ -211,20 +238,28 @@ function Conteudo({ fechar, data, plano, forma, onComer }: Props & { plano: Plan
               <div key={rotulo} className="rounded-xl bg-surface border border-line/60 py-2">
                 <p className="text-[15px] font-bold tabular-nums">{n0(v)}<span className="text-[10px] text-muted font-medium"> {un}</span></p>
                 <p className="text-[10px] text-muted uppercase tracking-wide">{rotulo}</p>
-                {!ehPadrao && <p className="text-[10px] text-muted tabular-nums">{dif(v, base)} vs padrão</p>}
+                {!ehPadrao && <p className="text-[10px] text-muted tabular-nums">{diferenca(v, base)} vs padrão</p>}
               </div>
             ))}
         </div>
 
         <div className="space-y-2">
-          <Btn variant="primary" className="w-full" disabled={ocupado}
-            onClick={() => comer(itens, opcaoDeHoje)}>
-            {ehPadrao ? 'Comi o padrão hoje' : 'Comi essa hoje'}
-          </Btn>
+          {onComer && (
+            <Btn variant="primary" className="w-full" disabled={ocupado}
+              onClick={() => comer(itens, opcaoDeHoje)}>
+              {ehPadrao ? 'Comi o padrão hoje' : 'Comi essa hoje'}
+            </Btn>
+          )}
 
           {previa.tipo === 'sugestao' && (
-            <Btn className="w-full" onClick={() => guardar(previa.sugestao)}>
+            <Btn variant={onComer ? undefined : 'primary'} className="w-full" onClick={() => guardar(previa.sugestao)}>
               Guardar nas minhas opções
+            </Btn>
+          )}
+
+          {opcaoDaPrevia && (
+            <Btn className="w-full" onClick={() => setEditor({ opcao: opcaoDaPrevia })}>
+              Editar alimentos e porções
             </Btn>
           )}
         </div>
@@ -267,24 +302,33 @@ function Conteudo({ fechar, data, plano, forma, onComer }: Props & { plano: Plan
   return (
     <Sheet aberto fechar={fechar} titulo={plano.nome} alto>
       <p className="text-[12.5px] text-muted mb-4 leading-relaxed">
-        Hoje: <b className="text-txt font-semibold">{hojeNome}</b>
-        {forma && !forma.escolhida && forma.opcao ? ' (do rodízio)' : ''}
-        {' · '}{n0(macrosPadrao.kcal)} kcal · {n0(macrosPadrao.carb)} g de carbo no padrão
+        {forma && <>Hoje: <b className="text-txt font-semibold">{hojeNome}</b>
+          {!forma.escolhida && forma.opcao ? ' (do rodízio)' : ''}
+          {' · '}</>}
+        {n0(macrosPadrao.kcal)} kcal · {n0(macrosPadrao.carb)} g de carbo no padrão
       </p>
 
       {/* o padrao */}
       <Titulo>Padrão</Titulo>
       <Bloco>
         <LinhaForma nome="Padrão da dieta" itens={plano.itens} mapa={mapa} macros={macrosPadrao}
-          hoje={!forma?.opcao} onClick={() => setPrevia({ tipo: 'padrao' })} />
+          hoje={!!forma && !forma.opcao} onClick={() => setPrevia({ tipo: 'padrao' })} />
       </Bloco>
 
       {/* minhas opcoes */}
-      <Titulo>Minhas opções{opcoes.length > 0 ? ` (${opcoes.length})` : ''}</Titulo>
+      <div className="flex items-center justify-between mb-2 px-1">
+        <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted">
+          Minhas opções{opcoes.length > 0 ? ` (${opcoes.length})` : ''}
+        </h3>
+        <button onClick={montarNova}
+          className="toque h-8 px-2 text-[12px] font-semibold text-accent active:opacity-70">
+          + Montar a minha
+        </button>
+      </div>
       {opcoes.length === 0 ? (
         <p className="text-[12px] text-muted leading-relaxed mb-4 px-1">
-          Você ainda não guardou nenhuma. Toque numa sugestão abaixo e guarde as que gostar:
-          elas ficam aqui pra qualquer dia.
+          Você ainda não guardou nenhuma. Monte a sua, ou toque numa sugestão abaixo e guarde
+          as que gostar: elas ficam aqui pra qualquer dia.
         </p>
       ) : (
         <Bloco>

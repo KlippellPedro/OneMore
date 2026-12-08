@@ -67,7 +67,7 @@ export default function Dieta() {
   const [menuRefeicao, setMenuRefeicao] = useState<string | null>(null)
   const [grupoAberto, setGrupoAberto] = useState<GrupoDeLancamentos | null>(null)
   /** Refeicao cuja sheet de opcoes (padrao, minhas opcoes, sugestoes) esta aberta. */
-  const [opcoesDe, setOpcoesDe] = useState<string | null>(null)
+  const [opcoesDe, setOpcoesDe] = useState<{ nome: string; rascunho?: ItemRefeicao[] } | null>(null)
   /** O ultimo "comi outra coisa": mostra o impacto no dia e na semana e deixa desfazer. */
   const [impacto, setImpacto] = useState<{
     r: ResultadoLancamento; destino: DestinoLancamento; dados: DadosImpacto
@@ -509,7 +509,7 @@ export default function Dieta() {
             <RefeicaoCard key={nome}
               nome={nome} plano={plano} itens={itens} mapa={mapa}
               forma={plano ? formaDaRefeicao(plano, itens, data) : null}
-              onOpcoes={() => setOpcoesDe(nome)}
+              onOpcoes={() => setOpcoesDe({ nome })}
               marca={marcaDaRefeicao(marcas, nome)}
               comido={itens.length > 0} destaque={nome === proximaNome}
               registraGlicemia={acompanhaGlicemia} ehHoje={ehHoje} evitar={evitar}
@@ -656,10 +656,11 @@ export default function Dieta() {
       </Sheet>
 
       {(() => {
-        const p = opcoesDe ? planos.find(x => mesmoTexto(x.nome, opcoesDe)) ?? null : null
+        const p = opcoesDe ? planos.find(x => mesmoTexto(x.nome, opcoesDe.nome)) ?? null : null
         const regs = p ? registros.filter(r => mesmoTexto(r.refeicao, p.nome)) : []
         return (
           <SheetOpcoes aberto={!!p} fechar={() => setOpcoesDe(null)} data={data} plano={p}
+            rascunho={opcoesDe?.rascunho}
             forma={p ? formaDaRefeicao(p, regs, data) : null}
             onComer={(itens, opcao) => { if (p) { setOpcoesDe(null); void comerForma(p, itens, opcao) } }} />
         )
@@ -688,6 +689,19 @@ export default function Dieta() {
               <Btn className="w-full" onClick={() => { setOutra({ noLugar: menuRefeicao }); setMenuRefeicao(null) }}>
                 Comi outra coisa no lugar
               </Btn>
+              {(() => {
+                // o que ela comeu de verdade vira opcao da refeicao: um toque e nao precisa montar de novo
+                const plano = planos.find(p => mesmoTexto(p.nome, menuRefeicao))
+                const comidos = registros
+                  .filter(r => mesmoTexto(r.refeicao, menuRefeicao) && !r.extra && r.alimentoId !== ALIMENTO_RAPIDO && mapa.has(r.alimentoId))
+                  .map((r): ItemRefeicao => ({ alimentoId: r.alimentoId, qtd: r.qtd, medida: r.medida, gramas: r.gramas }))
+                if (!plano || !comidos.length) return null
+                return (
+                  <Btn className="w-full" onClick={() => { setOpcoesDe({ nome: menuRefeicao, rascunho: comidos }); setMenuRefeicao(null) }}>
+                    Salvar o que comi como opção
+                  </Btn>
+                )
+              })()}
               <p className="text-[11.5px] text-muted leading-relaxed px-1 pt-1">
                 {marca?.estado === 'pulada'
                   ? 'Pulada: o que estava planejado não aparece mais como falta, e o lembrete desta refeição se cala hoje.'
