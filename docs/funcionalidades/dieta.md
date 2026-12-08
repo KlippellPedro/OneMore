@@ -56,11 +56,12 @@ opção do dia, e um ✓ pra lançar.
 ## Alimentos
 
 - **249 alimentos** com macros por 100 g e **medidas caseiras** (colher de sopa, concha,
-  fatia, unidade, scoop…), então dá pra registrar sem balança. Parte do catálogo declara a
-  **fonte**: 12 itens trazem valores da TACO (4ª ed., NEPA/UNICAMP) e 74 são **valor médio**
-  (varia com receita, marca e porção). A lista de alimentos mostra "· TACO" ou "· valor médio"
-  do lado, e a ficha mostra a fonte. Nos outros 163 a ficha avisa que a fonte específica
-  não está registrada (e, em produto embalado, que vale conferir o rótulo da marca).
+  fatia, unidade, scoop…), então dá pra registrar sem balança. Todo item do catálogo declara
+  a **fonte**: 112 trazem valores da TACO (4ª ed., NEPA/UNICAMP) e 137 são **valor médio**
+  (sem equivalente na TACO; varia com receita, marca e porção). A lista de alimentos mostra
+  "· TACO" ou "· valor médio" do lado, e a ficha mostra a fonte. Alimento criado pela própria
+  pessoa não tem fonte: a ficha avisa que ela não está registrada (e, em produto embalado,
+  que vale conferir o rótulo da marca).
 - **Comida de fora**: açaí e complementos, lanchonete e fast food, pratos prontos, doces,
   bebidas (inclusive alcoólicas, com o álcool contado a 7 kcal/g). Itens como batata frita
   e pipoca têm tamanhos P/M/G.

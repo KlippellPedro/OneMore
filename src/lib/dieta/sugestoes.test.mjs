@@ -105,8 +105,15 @@ test('ordem: da mais parecida pra menos, com a primeira rotulada e rotulos sem r
   for (const rotulo of ['MAIS PARECIDA', 'MAIS PROTEÍNA', 'MAIS LEVE']) {
     assert.ok(lista.filter(s => s.rotulos.includes(rotulo)).length <= 1, rotulo)
   }
-  const rapidas = lista.filter(s => s.rotulos.includes('RÁPIDA')).map(s => s.nome)
-  assert.ok(rapidas.includes('Macarrão com atum'))
+  // RÁPIDA vem da receita (rapida: true), nao do placar: quem leva o rotulo tem que ser uma receita rapida.
+  // No almoco o "Macarrão com atum" empata de perto com a variacao do padrao ("Almoço com atum em lata")
+  // e a regra de uma por alimento principal fica com a de menor score, que muda a cada ajuste de macro
+  // do catalogo - por isso a presenca do rotulo se confere no cafe, onde nao ha esse empate.
+  const rapida = nome => MODELOS_REFEICAO.find(m => m.nome === nome)?.rapida === true
+  for (const s of lista.filter(x => x.rotulos.includes('RÁPIDA'))) assert.ok(rapida(s.nome), s.nome)
+  const cafe = pedir('Café da manhã', CAFE).sugestoes.filter(s => s.rotulos.includes('RÁPIDA'))
+  assert.ok(cafe.length > 0, 'o cafe tem receita rapida entre as opcoes')
+  for (const s of cafe) assert.ok(rapida(s.nome), s.nome)
 })
 
 test('uma sugestao por alimento principal: tres receitas de frango nao sao tres opcoes', () => {

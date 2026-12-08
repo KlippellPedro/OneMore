@@ -27,7 +27,7 @@ StrictMode do React montando duas vezes) e cuida só dos **catálogos**:
   edição). Consequência prática: corrigir um exercício no código **chega a quem já usa o
   app sem precisar subir nenhuma versão**.
 - **Alimentos**: com a mesma versão de catálogo, preserva as edições locais. Uma versão
-  nova (`VERSAO_ALIMENTOS`, hoje **1**) aplica a revisão **uma vez**; depois disso o editor
+  nova (`VERSAO_ALIMENTOS`, hoje **2**) aplica a revisão **uma vez**; depois disso o editor
   volta a ser persistente.
 - **Nada do que a pessoa criou** (exercício ou alimento próprio) é tocado.
 - `VERSAO_SEED` (hoje **3**) **não** versiona o catálogo: só marca a primeira execução e
@@ -126,9 +126,15 @@ casa com cardio e core.
 
 - **249 alimentos** brasileiros, com macros por 100 g e **medidas caseiras** (colher de
   sopa, concha, fatia, unidade, scoop…).
-- **Fonte de cada número**: 12 itens trazem a **TACO** (4ª ed., NEPA/UNICAMP, 2011) como
-  fonte e 74 são marcados como **média de referência** (varia com receita, marca e
-  porção); os demais não declaram fonte. O app mostra "≈" nos valores aproximados.
+- **Fonte de cada número**: os 249 declaram a fonte. 112 trazem a **TACO** (4ª ed.,
+  NEPA/UNICAMP, 2011): kcal, proteína, carboidrato, gordura, fibra e sódio conferidos item a
+  item (traço, "Tr", vira 0; onde a TACO não tem o dado, ficou o valor anterior). 137 são
+  marcados como **média de referência** (varia com receita, marca e porção) porque a TACO não
+  tem o equivalente: comida de fora, produto de marca, suplemento, ou um preparo que ela só
+  traz cru (inhame, vagem e quiabo cozidos) ou em outra forma. A TACO publica o alimento como
+  foi analisado: o cuscuz de milho dela vem **com sal** (248 mg de sódio), diferente da regra
+  do catálogo de lançar o sal à parte, e a castanha de caju e a amêndoa vêm torradas e
+  salgadas. O app mostra "≈" nos valores aproximados.
 - **Apelidos** (`apelidos.ts`): a busca acha o alimento pelo nome como a pessoa o chama
   ("ninho" acha *Leite em pó integral*, "esfirra" acha *Esfiha de carne*, "nutella" acha
   *Creme de avelã*). Ficam no código, e não no banco, pra chegarem também a quem já tem o

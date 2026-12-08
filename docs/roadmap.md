@@ -47,9 +47,6 @@ Escolhas deliberadas da versão atual, que podem ser revistas:
 - **Ciclo de carbo**: meta diferente em dia de treino e de descanso.
 - **Janela alimentar** (jejum intermitente).
 - **Micronutrientes.**
-- **Fonte dos alimentos.** Só 86 dos 249 declaram fonte (12 da TACO e 74 "valor médio"); nos
-  outros 163 a ficha diz que a fonte não está registrada. Conferir cada um contra a TACO e
-  registrar a fonte. Ver [Catálogos](catalogos.md#alimentos).
 
 ## Social e treinador
 

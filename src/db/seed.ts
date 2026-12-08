@@ -3,7 +3,7 @@ import { CHAVE_QUESTIONARIO, type MarcaQuestionario } from '../lib/onboarding/qu
 import { migrarDeForja } from './migrar'
 
 const VERSAO_SEED = 3
-const VERSAO_ALIMENTOS = 1
+const VERSAO_ALIMENTOS = 2
 
 /**
  * Instante em que o questionario montou treino e dieta neste aparelho, ANTES de

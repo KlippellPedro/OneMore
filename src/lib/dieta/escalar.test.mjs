@@ -13,6 +13,10 @@ const alvoDe = m => ({ kcal: m.kcal, prot: m.prot, carb: m.carb, gord: m.gord })
  * escalarModelo. Tirado do codigo antigo, com o catalogo de agora. Se um numero
  * aqui mudar, o cardapio que o app gera pra todo mundo mudou - e tem que ser de
  * proposito (e a lista abaixo atualizada junto).
+ *
+ * Atualizado com a conferencia dos alimentos contra a TACO (VERSAO_ALIMENTOS 2): os
+ * macros de frango, ovo, iogurte, mamao e outros mudaram um pouco e as porcoes
+ * escaladas acompanharam (algumas gramas a mais ou a menos em 11 refeicoes).
  */
 const ANTES = {
   padrao: {
@@ -20,8 +24,8 @@ const ANTES = {
     refeicoes: [
       ["Café da manhã", [["al_aveia-em-flocos", 2, "colher de sopa", 30], ["al_banana-prata", 60, "g", 60], ["al_ovo-de-galinha-cozido", 3.5, "unidade", 170], ["al_leite-integral", 1, "copo (200 ml)", 200], ["al_pasta-de-amendoim-integral", 5, "g", 5]]],
       ["Lanche da manhã", [["al_pao-de-forma-integral", 1.5, "fatia", 40], ["al_maca", 90, "g", 90], ["al_queijo-minas-frescal", 3, "fatia", 90]]],
-      ["Almoço", [["al_arroz-branco-cozido", 4, "colher de sopa", 100], ["al_feijao-carioca-cozido", 3, "colher de sopa", 70], ["al_peito-de-frango-grelhado", 1, "file medio", 120], ["al_brocolis-cozido", 4, "colher de sopa", 80], ["al_cenoura-crua", 3, "colher de sopa", 60], ["al_azeite-de-oliva", 0.5, "fio", 2.5]]],
-      ["Lanche da tarde", [["al_granola", 1, "colher de sopa", 15], ["al_mamao-papaia", 2, "fatia", 200], ["al_iogurte-natural-integral", 1, "pote", 170], ["al_whey-protein-concentrado", 1, "scoop (30 g)", 30], ["al_castanha-de-caju", 2.5, "g", 2.5]]],
+      ["Almoço", [["al_arroz-branco-cozido", 4, "colher de sopa", 100], ["al_feijao-carioca-cozido", 3, "colher de sopa", 70], ["al_peito-de-frango-grelhado", 110, "g", 110], ["al_brocolis-cozido", 4, "colher de sopa", 80], ["al_cenoura-crua", 3, "colher de sopa", 60], ["al_azeite-de-oliva", 1, "fio", 5]]],
+      ["Lanche da tarde", [["al_granola", 1, "colher de sopa", 15], ["al_mamao-papaia", 2, "fatia", 200], ["al_iogurte-natural-integral", 1, "pote", 170], ["al_whey-protein-concentrado", 1, "scoop (30 g)", 30], ["al_castanha-de-caju", 2.5, "unidade", 5]]],
       ["Pré-treino", [["al_batata-doce-cozida", 1, "unidade média", 150], ["al_pao-frances", 15, "g", 15]]],
       ["Jantar", [["al_arroz-integral-cozido", 4, "colher de sopa", 100], ["al_feijao-preto-cozido", 3, "colher de sopa", 70], ["al_patinho-grelhado", 110, "g", 110], ["al_alface", 4, "folha", 40], ["al_tomate", 1, "unidade média", 90], ["al_azeite-de-oliva", 0.5, "fio", 2.5]]],
     ],
@@ -29,23 +33,23 @@ const ANTES = {
   cutting: {
     perfil: { "metaKcal": 1800, "metaProt": 160, "metaCarb": 170, "metaGord": 55 },
     refeicoes: [
-      ["Café da manhã", [["al_aveia-em-flocos", 10, "g", 10], ["al_banana-prata", 20, "g", 20], ["al_ovo-de-galinha-cozido", 4, "unidade", 190], ["al_leite-integral", 1, "copo (200 ml)", 200], ["al_pasta-de-amendoim-integral", 2.5, "g", 2.5]]],
-      ["Lanche da manhã", [["al_pao-de-forma-integral", 15, "g", 15], ["al_maca", 30, "g", 30], ["al_queijo-minas-frescal", 3.5, "fatia", 100]]],
-      ["Almoço", [["al_arroz-branco-cozido", 30, "g", 30], ["al_feijao-carioca-cozido", 1, "colher de sopa", 25], ["al_peito-de-frango-grelhado", 1, "file medio", 130], ["al_brocolis-cozido", 4, "colher de sopa", 80], ["al_cenoura-crua", 3, "colher de sopa", 60], ["al_azeite-de-oliva", 0.5, "fio", 2.5]]],
-      ["Lanche da tarde", [["al_granola", 5, "g", 5], ["al_mamao-papaia", 70, "g", 70], ["al_iogurte-natural-integral", 1, "pote", 170], ["al_whey-protein-concentrado", 1, "scoop (30 g)", 30], ["al_castanha-de-caju", 2.5, "g", 2.5]]],
-      ["Pré-treino", [["al_batata-doce-cozida", 50, "g", 50], ["al_pao-frances", 5, "g", 5]]],
-      ["Jantar", [["al_arroz-integral-cozido", 30, "g", 30], ["al_feijao-preto-cozido", 1, "colher de sopa", 25], ["al_patinho-grelhado", 110, "g", 110], ["al_alface", 4, "folha", 40], ["al_tomate", 1, "unidade média", 90], ["al_azeite-de-oliva", 0.5, "fio", 2.5]]],
+      ["Café da manhã", [["al_aveia-em-flocos", 10, "g", 10], ["al_banana-prata", 20, "g", 20], ["al_ovo-de-galinha-cozido", 3.5, "unidade", 180], ["al_leite-integral", 1, "copo (200 ml)", 200], ["al_pasta-de-amendoim-integral", 2.5, "g", 2.5]]],
+      ["Lanche da manhã", [["al_pao-de-forma-integral", 15, "g", 15], ["al_maca", 35, "g", 35], ["al_queijo-minas-frescal", 3.5, "fatia", 100]]],
+      ["Almoço", [["al_arroz-branco-cozido", 1.5, "colher de sopa", 40], ["al_feijao-carioca-cozido", 1, "colher de sopa", 25], ["al_peito-de-frango-grelhado", 1, "file medio", 120], ["al_brocolis-cozido", 4, "colher de sopa", 80], ["al_cenoura-crua", 3, "colher de sopa", 60], ["al_azeite-de-oliva", 0.5, "fio", 2.5]]],
+      ["Lanche da tarde", [["al_granola", 5, "g", 5], ["al_mamao-papaia", 0.5, "metade", 80], ["al_iogurte-natural-integral", 1, "pote", 170], ["al_whey-protein-concentrado", 1, "scoop (30 g)", 30], ["al_castanha-de-caju", 2.5, "g", 2.5]]],
+      ["Pré-treino", [["al_batata-doce-cozida", 1.5, "fatia", 60], ["al_pao-frances", 5, "g", 5]]],
+      ["Jantar", [["al_arroz-integral-cozido", 1.5, "colher de sopa", 40], ["al_feijao-preto-cozido", 30, "g", 30], ["al_patinho-grelhado", 110, "g", 110], ["al_alface", 4, "folha", 40], ["al_tomate", 1, "unidade média", 90], ["al_azeite-de-oliva", 0.5, "fio", 2.5]]],
     ],
   },
   bulking: {
     perfil: { "metaKcal": 3200, "metaProt": 180, "metaCarb": 400, "metaGord": 90 },
     refeicoes: [
-      ["Café da manhã", [["al_aveia-em-flocos", 2.5, "colher de sopa", 40], ["al_banana-prata", 90, "g", 90], ["al_ovo-de-galinha-cozido", 4, "unidade", 210], ["al_leite-integral", 1, "copo (200 ml)", 200], ["al_pasta-de-amendoim-integral", 5, "g", 5]]],
+      ["Café da manhã", [["al_aveia-em-flocos", 2.5, "colher de sopa", 40], ["al_banana-prata", 90, "g", 90], ["al_ovo-de-galinha-cozido", 4, "unidade", 210], ["al_leite-integral", 1, "copo (200 ml)", 200], ["al_pasta-de-amendoim-integral", 0.5, "colher de sopa", 7.5]]],
       ["Lanche da manhã", [["al_pao-de-forma-integral", 3, "fatia", 70], ["al_maca", 1, "unidade média", 140], ["al_queijo-minas-frescal", 3.5, "fatia", 110]]],
-      ["Almoço", [["al_arroz-branco-cozido", 6, "colher de sopa", 150], ["al_feijao-carioca-cozido", 4.5, "colher de sopa", 110], ["al_peito-de-frango-grelhado", 150, "g", 150], ["al_brocolis-cozido", 4, "colher de sopa", 80], ["al_cenoura-crua", 3, "colher de sopa", 60], ["al_azeite-de-oliva", 1, "fio", 5]]],
+      ["Almoço", [["al_arroz-branco-cozido", 6, "colher de sopa", 150], ["al_feijao-carioca-cozido", 4.5, "colher de sopa", 110], ["al_peito-de-frango-grelhado", 140, "g", 140], ["al_brocolis-cozido", 4, "colher de sopa", 80], ["al_cenoura-crua", 3, "colher de sopa", 60], ["al_azeite-de-oliva", 1, "fio", 5]]],
       ["Lanche da tarde", [["al_granola", 20, "g", 20], ["al_mamao-papaia", 2, "metade", 320], ["al_iogurte-natural-integral", 1, "pote", 170], ["al_whey-protein-concentrado", 35, "g", 35], ["al_castanha-de-caju", 2.5, "unidade", 5]]],
       ["Pré-treino", [["al_batata-doce-cozida", 1.5, "unidade média", 230], ["al_pao-frances", 0.5, "unidade", 25]]],
-      ["Jantar", [["al_arroz-integral-cozido", 6, "colher de sopa", 150], ["al_feijao-preto-cozido", 4.5, "colher de sopa", 110], ["al_patinho-grelhado", 120, "g", 120], ["al_alface", 4, "folha", 40], ["al_tomate", 1, "unidade média", 90], ["al_azeite-de-oliva", 0.5, "fio", 2.5]]],
+      ["Jantar", [["al_arroz-integral-cozido", 6, "colher de sopa", 150], ["al_feijao-preto-cozido", 4.5, "colher de sopa", 110], ["al_patinho-grelhado", 120, "g", 120], ["al_alface", 4, "folha", 40], ["al_tomate", 1, "unidade média", 90], ["al_azeite-de-oliva", 1, "fio", 5]]],
     ],
   },
 }
