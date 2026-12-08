@@ -87,6 +87,13 @@ jobs:
 
       - run: npm ci
 
+      # site/ e saida do build e esta no .gitignore: sem isto o checkout nao tem
+      # site/index.html e o servidor responde 500 em toda pagina (o teste "caminho
+      # de pagina continua abrindo o app" falha). So `vite build`: os tipos ja sao
+      # conferidos no trabalho `site`, aqui basta o site existir.
+      - name: Gera o site que o servidor serve
+        run: npx vite build
+
       - name: Sobe o servidor contra o banco descartavel
         run: |
           mkdir -p "$CAIXA"
