@@ -18,7 +18,7 @@ export const ALVO_DIA = '_dia'
  * Id da marca: o dia e a refeicao SEM acento e em minusculo. "Almoço" e "Almoco"
  * sao a mesma refeicao (mesma regra do mesmoTexto), entao tem que dar o mesmo id.
  */
-export const idDaMarca = (data: string, alvo: string) =>
+export const idDaMarca = (data: string, alvo: string): string =>
   `${data}|${alvo === ALVO_DIA ? ALVO_DIA : semAcento(alvo)}`
 
 /** A marca de uma refeicao do dia, se a pessoa disse algo sobre ela. */

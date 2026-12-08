@@ -1,16 +1,22 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { db, hoje, diaMais, restaurarLinhas } from '../db'
+import { db, hoje, diaMais, restaurarLinhas, apagarLinhas } from '../db'
 import { textoDoDia } from '../lib/dietas'
 import { compartilharTexto } from '../lib/arquivo'
 import {
-  usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia, useRegistrosDoDia,
+  usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia, useRegistrosDoDia, useMarcasDoDia,
 } from '../state/hooks'
 import {
-  totalDoDia, macrosDe, macrosDoRegistro, somaMacros, pendentesDoPlano, ZERO, type Macros, nomeMedida } from '../lib/nutricao'
+  totalDoDia, macrosDe, macrosDoRegistro, somaMacros, ZERO, type Macros, nomeMedida } from '../lib/nutricao'
 import {
   registrarAlimento, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
+  marcarRefeicao, desmarcarRefeicao, desfazerLancamento,
 } from '../lib/acoes'
+import {
+  marcaDaRefeicao, pendentesDaRefeicao, foraDasRefeicoes, agruparLancamentos, idDaMarca, ALIMENTO_RAPIDO,
+  REFEICAO_EXTRA, type GrupoDeLancamentos,
+} from '../lib/opcoes'
+import { SheetComiOutraCoisa } from '../components/SheetComiOutraCoisa'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
 import { SheetSubstituir, type AlvoTroca } from '../components/Substituicoes'
 import { SheetMetas } from '../components/SheetMetas'
@@ -23,7 +29,7 @@ import { Card, Btn, Anel, Barra, Sheet, Confirmar } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
 import { n0, n1, nq, dataCurta, clamp, mesmoTexto, medidaPlural } from '../lib/format'
 import type {
-  Alimento, RegistroDieta, PlanoRefeicao, ItemRefeicao, MomentoGlicemia,
+  Alimento, RegistroDieta, PlanoRefeicao, ItemRefeicao, MomentoGlicemia, MarcaDieta,
 } from '../db/types'
 import type { Substituto } from '../lib/substituicoes'
 import { LIMITE_SODIO_OMS } from '../lib/nutricao'
@@ -50,7 +56,13 @@ export default function Dieta() {
   const registros = useRegistrosDoDia(data)
   const agua = useAguaDoDia(data)
   const glicemias = useGlicemiaDoDia(data)
+  const marcas = useMarcasDoDia(data)
 
+  /** "Comi outra coisa" aberto; `noLugar` quando veio do menu de uma refeicao. */
+  const [outra, setOutra] = useState<{ noLugar: string | null } | null>(null)
+  /** Menu "mais" de uma refeicao (pulei, comi outra coisa no lugar, voltar ao plano). */
+  const [menuRefeicao, setMenuRefeicao] = useState<string | null>(null)
+  const [grupoAberto, setGrupoAberto] = useState<GrupoDeLancamentos | null>(null)
   const [refeicaoAlvo, setRefeicaoAlvo] = useState<string | null>(null)
   /** Trava do "comi a refeicao": um toque, um lancamento. */
   const lancando = useRef(false)
@@ -78,11 +90,16 @@ export default function Dieta() {
     ? planos.map(p => p.nome)
     : ['Café da manhã', 'Almoço', 'Jantar', 'Lanches']
 
+  /** O que nao cai em cartao de refeicao nenhum: o fora do plano e o registro orfao (refeicao renomeada). */
+  const foraDoPlano = foraDasRefeicoes(registros, nomesRefeicao)
+  const gruposFora = agruparLancamentos(foraDoPlano)
+
   /** Refeicao do plano ainda pendente mais proxima do horario atual - só pra destacar na lista. */
   const proximaNome = (() => {
     if (!ehHoje || !planos.length) return null
     const pendentes = planos.filter(p => p.itens.length > 0
-      && pendentesDoPlano(p.itens, registros.filter(r => mesmoTexto(r.refeicao, p.nome))).length > 0)
+      && pendentesDaRefeicao(p.itens, registros.filter(r => mesmoTexto(r.refeicao, p.nome)),
+        marcaDaRefeicao(marcas, p.nome)).length > 0)
     if (!pendentes.length) return null
     const agora = new Date()
     const minAgora = agora.getHours() * 60 + agora.getMinutes()
@@ -96,9 +113,16 @@ export default function Dieta() {
     return lista[0].p.nome
   })()
 
+  /** Comer algo numa refeicao marcada como pulada desfaz a marca: ela deixou de ser pulada. */
+  async function tirarPulada(refeicao: string) {
+    const marca = await db.marcasDieta.get(idDaMarca(data, refeicao))
+    if (marca?.estado === 'pulada') await desmarcarRefeicao(data, refeicao)
+  }
+
   async function adicionar(a: Alimento, qtd: number, medida: string) {
     if (!refeicaoAlvo) return
     vibrar()
+    await tirarPulada(refeicaoAlvo)
     await registrarAlimento(data, refeicaoAlvo, a, qtd, medida)
     const ganhos = await checarMetasDoDia(data)
     if (ganhos.length) ganhos.forEach(celebrar)
@@ -114,7 +138,9 @@ export default function Dieta() {
       // o que ja foi lancado (a troca de um item, por exemplo) nao entra de novo.
       // Le do banco, nao da tela: a lista da tela pode estar um toque atrasada
       const doDia = await db.dieta.where('data').equals(data).toArray()
-      const faltam = pendentesDoPlano(plano.itens, doDia.filter(r => mesmoTexto(r.refeicao, plano.nome)))
+      const marca = await db.marcasDieta.get(idDaMarca(data, plano.nome))
+      const faltam = pendentesDaRefeicao(
+        plano.itens, doDia.filter(r => mesmoTexto(r.refeicao, plano.nome)), marca)
       if (!faltam.length) return
       vibrar([20, 40, 20])
       for (const item of faltam) {
@@ -167,10 +193,51 @@ export default function Dieta() {
 
   async function desfazer(nome: string) {
     const tirados = await removerRefeicaoDoDia(data, nome)
+    // refeicao desfeita volta a ser plano puro: a marca (pulada, trocada) sai junto
+    const marcaAntes = await desmarcarRefeicao(data, nome)
     setDesfazerAlvo(null)
-    toast(`${nome} desfeita`, 'ok', undefined, tirados.length ? {
-      rotulo: 'Desfazer', fazer: () => { restaurarLinhas('dieta', tirados) },
+    toast(`${nome} desfeita`, 'ok', undefined, tirados.length || marcaAntes ? {
+      rotulo: 'Desfazer', fazer: () => {
+        if (tirados.length) restaurarLinhas('dieta', tirados)
+        if (marcaAntes) restaurarLinhas('marcasDieta', [marcaAntes])
+      },
     } : undefined)
+  }
+
+  /** "Pulei essa refeicao": o plano dela some dos pendentes e o lembrete se cala. */
+  async function pular(nome: string) {
+    const antes = await marcarRefeicao(data, nome, 'pulada')
+    setMenuRefeicao(null)
+    toast(`Anotado: você pulou ${nome}`, 'ok', 'Não conta no que falta comer hoje', {
+      rotulo: 'Desfazer', fazer: () => {
+        if (antes) restaurarLinhas('marcasDieta', [antes])
+        else desmarcarRefeicao(data, nome)
+      },
+    })
+  }
+
+  /** Volta a refeicao ao plano: tira a marca de pulada ou trocada. O que foi lancado fica. */
+  async function voltarAoPlano(nome: string) {
+    const antes = await desmarcarRefeicao(data, nome)
+    setMenuRefeicao(null)
+    if (!antes) return
+    toast(`${nome} voltou pro plano`, 'ok', undefined, {
+      rotulo: 'Desfazer', fazer: () => { restaurarLinhas('marcasDieta', [antes]) },
+    })
+  }
+
+  /** Depois de lancar o que comeu fora do plano: avisa e deixa desfazer tudo de uma vez. */
+  async function aoLancar(
+    r: Parameters<typeof desfazerLancamento>[0], destino: { tipo: 'extra' } | { tipo: 'lugar'; refeicao: string },
+    soma: { kcal: number }, nome: string,
+  ) {
+    const ganhos = await checarMetasDoDia(data)
+    ganhos.forEach(celebrar)
+    toast(`${nome} lançado`, 'ok', `${n0(soma.kcal)} kcal ${destino.tipo === 'lugar' ? `no lugar de ${destino.refeicao}` : 'fora do plano'}`, {
+      rotulo: 'Desfazer', fazer: () => {
+        desfazerLancamento(r, data, destino.tipo === 'lugar' ? destino.refeicao : undefined)
+      },
+    })
   }
 
   /** O dia em texto, pro nutricionista ou pra guardar. */
@@ -204,7 +271,8 @@ export default function Dieta() {
 
   async function copiarOntem() {
     const ontem = diaMais(data, -1)
-    const doDia = await db.dieta.where('data').equals(ontem).toArray()
+    // o que foi comido fora do plano ontem nao se repete sozinho: pra isso tem o "de sempre"
+    const doDia = (await db.dieta.where('data').equals(ontem).toArray()).filter(r => !r.extra)
     if (!doDia.length) return toast('Não há nada registrado ontem', 'erro')
     for (const r of doDia) {
       const a = mapa.get(r.alimentoId)
@@ -350,12 +418,28 @@ export default function Dieta() {
         <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1">
           Refeições do dia
         </h2>
+
+        {/* o botao que faltava: comer fora do plano e de verdade a maior parte dos dias */}
+        <button onClick={() => setOutra({ noLugar: null })}
+          className="w-full flex items-center gap-3 p-3.5 mb-3 rounded-2xl border border-accent/35 bg-accent/10 text-left active:bg-accent/20 transition-colors">
+          <span className="w-10 h-10 shrink-0 rounded-xl bg-accent/20 text-accent flex items-center justify-center">
+            <Icone nome="mais" tamanho={20} />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[14px] font-bold">Comi outra coisa</span>
+            <span className="block text-[11.5px] text-muted leading-snug">
+              Açaí, lanche, pizza, festa... o app soma e mostra quanto passou, sem cobrança.
+            </span>
+          </span>
+        </button>
+
         {nomesRefeicao.map(nome => {
           const itens = registros.filter(r => mesmoTexto(r.refeicao, nome))
           const plano = planos.find(p => mesmoTexto(p.nome, nome))
           return (
             <RefeicaoCard key={nome}
               nome={nome} plano={plano} itens={itens} mapa={mapa}
+              marca={marcaDaRefeicao(marcas, nome)}
               comido={itens.length > 0} destaque={nome === proximaNome}
               registraGlicemia={acompanhaGlicemia} ehHoje={ehHoje} evitar={evitar}
               onComer={() => plano && comer(plano)}
@@ -364,9 +448,40 @@ export default function Dieta() {
               onAbrirItem={setDetalhe}
               onTrocarItem={item => trocarDoPlano(nome, item)}
               onGlicemia={carbo => setGlicemia({ momento: 'antes-refeicao', carbo })}
+              onMenu={() => setMenuRefeicao(nome)}
+              onVoltarAoPlano={() => voltarAoPlano(nome)}
             />
           )
         })}
+
+        {foraDoPlano.length > 0 && (
+          <Card className="overflow-hidden mb-3 border-warn/30">
+            <div className="px-3.5 py-3 border-b border-line/40">
+              <h2 className="text-[13.5px] font-bold">Fora do plano</h2>
+              <p className="text-[11px] text-muted">
+                {n0(somaMacros(...foraDoPlano.map(r => macrosDoRegistro(r, mapa.get(r.alimentoId)))).kcal)} kcal
+                · conta no total do dia
+              </p>
+            </div>
+            {gruposFora.map(gr => {
+              const kcal = somaMacros(...gr.registros.map(r => macrosDoRegistro(r, mapa.get(r.alimentoId)))).kcal
+              const orfao = gr.registros.some(r => !r.extra && r.refeicao !== REFEICAO_EXTRA)
+              return (
+                <button key={gr.chave} onClick={() => setGrupoAberto(gr)}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 border-b border-line/40 last:border-0 text-left active:bg-surface-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-medium truncate">{gr.nome}</p>
+                    <p className="text-[10.5px] text-muted truncate">
+                      {gr.hora ? `${gr.hora} · ` : ''}
+                      {orfao ? `era de "${gr.registros[0].refeicao}"` : gr.registros.length > 1 ? `${gr.registros.length} itens` : 'fora do plano'}
+                    </p>
+                  </div>
+                  <p className="text-[12.5px] font-bold text-accent tabular-nums shrink-0">{n0(kcal)} kcal</p>
+                </button>
+              )
+            })}
+          </Card>
+        )}
 
         {registros.length === 0 && (
           <Btn className="w-full mb-4" onClick={copiarOntem}>Copiar tudo de ontem</Btn>
@@ -441,17 +556,23 @@ export default function Dieta() {
         {detalhe && (
           <>
             <p className="text-[13px] text-muted mb-4">
-              {nq(detalhe.qtd)} {medidaPlural(detalhe.medida, detalhe.qtd)} - {n0(detalhe.gramas)} g em {detalhe.refeicao}
+              {detalhe.alimentoId === ALIMENTO_RAPIDO
+                ? `${n0(macrosDoRegistro(detalhe).kcal)} kcal, lançado só com as calorias em ${detalhe.refeicao}`
+                : `${nq(detalhe.qtd)} ${medidaPlural(detalhe.medida, detalhe.qtd)} - ${n0(detalhe.gramas)} g em ${detalhe.refeicao}`}
+              {detalhe.hora ? ` às ${detalhe.hora}` : ''}
             </p>
-            <Btn variant="primary" className="w-full mb-2" onClick={() => {
-              const a = mapa.get(detalhe.alimentoId)
-              if (!a) return
-              setTroca({
-                ctx: { tipo: 'registro', registro: detalhe },
-                alvo: { alimento: a, qtd: detalhe.qtd, medida: detalhe.medida, gramas: detalhe.gramas },
-              })
-              setDetalhe(null)
-            }}>Trocar por um equivalente</Btn>
+            {/* so da pra trocar por equivalente o que existe no catalogo: "so as calorias" nao tem o que equivaler */}
+            {mapa.get(detalhe.alimentoId) && (
+              <Btn variant="primary" className="w-full mb-2" onClick={() => {
+                const a = mapa.get(detalhe.alimentoId)
+                if (!a) return
+                setTroca({
+                  ctx: { tipo: 'registro', registro: detalhe },
+                  alvo: { alimento: a, qtd: detalhe.qtd, medida: detalhe.medida, gramas: detalhe.gramas },
+                })
+                setDetalhe(null)
+              }}>Trocar por um equivalente</Btn>
+            )}
             <Btn variant="danger" className="w-full" onClick={async () => {
               const tirado = await removerRegistro(detalhe.id)
               setDetalhe(null)
@@ -459,6 +580,74 @@ export default function Dieta() {
                 rotulo: 'Desfazer', fazer: () => { restaurarLinhas('dieta', [tirado]) },
               })
             }}>Remover do diário</Btn>
+          </>
+        )}
+      </Sheet>
+
+      <SheetComiOutraCoisa aberto={!!outra} fechar={() => setOutra(null)} data={data}
+        refeicoes={planos.filter(p => p.itens.length > 0).map(p => p.nome)}
+        noLugarInicial={outra?.noLugar} onLancado={(r, destino, total, nome) => aoLancar(r, destino, total, nome)} />
+
+      {/* menu de uma refeicao: o que fazer quando o dia nao seguiu o plano */}
+      <Sheet aberto={!!menuRefeicao} fechar={() => setMenuRefeicao(null)} titulo={menuRefeicao ?? ''}>
+        {menuRefeicao && (() => {
+          const marca = marcaDaRefeicao(marcas, menuRefeicao)
+          return (
+            <div className="space-y-2">
+              {marca ? (
+                <Btn variant="primary" className="w-full" onClick={() => voltarAoPlano(menuRefeicao)}>
+                  Voltar essa refeição pro plano
+                </Btn>
+              ) : (
+                <Btn className="w-full" onClick={() => pular(menuRefeicao)}>Pulei essa refeição</Btn>
+              )}
+              <Btn className="w-full" onClick={() => { setOutra({ noLugar: menuRefeicao }); setMenuRefeicao(null) }}>
+                Comi outra coisa no lugar
+              </Btn>
+              <p className="text-[11.5px] text-muted leading-relaxed px-1 pt-1">
+                {marca?.estado === 'pulada'
+                  ? 'Pulada: o que estava planejado não aparece mais como falta, e o lembrete desta refeição se cala hoje.'
+                  : marca?.estado === 'trocada'
+                    ? 'Trocada: você comeu outra coisa no lugar. O plano dela fica de lado hoje, sem apagar nada.'
+                    : 'Pulou ou trocou? Marque aqui e o app para de cobrar essa refeição hoje. O plano não muda.'}
+              </p>
+            </div>
+          )
+        })()}
+      </Sheet>
+
+      {/* um lancamento de "fora do plano": ver o que tinha e tirar do diario */}
+      <Sheet aberto={!!grupoAberto} fechar={() => setGrupoAberto(null)} titulo={grupoAberto?.nome ?? ''}>
+        {grupoAberto && (
+          <>
+            <div className="space-y-1.5 mb-4">
+              {grupoAberto.registros.map(r => {
+                const a = mapa.get(r.alimentoId)
+                const m = macrosDoRegistro(r, a)
+                return (
+                  <div key={r.id} className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-line/60">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-medium truncate">{r.alimentoNome ?? a?.nome ?? 'Alimento'}</p>
+                      <p className="text-[10.5px] text-muted">
+                        {r.alimentoId === ALIMENTO_RAPIDO
+                          ? 'só as calorias'
+                          : `${nq(r.qtd)} ${nomeMedida(a, r.medida, r.qtd)}${r.gramas > 0 && r.medida !== 'g' && r.medida !== 'ml' ? ` (${n0(r.gramas)} g)` : ''}`}
+                      </p>
+                      <AvisoRestricao alimentoId={r.alimentoId} evitar={evitar} />
+                    </div>
+                    <p className="text-[12.5px] font-bold tabular-nums text-accent shrink-0">{n0(m.kcal)} kcal</p>
+                  </div>
+                )
+              })}
+            </div>
+            <Btn variant="danger" className="w-full" onClick={async () => {
+              const tirados = grupoAberto.registros
+              await apagarLinhas('dieta', tirados.map(r => r.id))
+              setGrupoAberto(null)
+              toast(`${grupoAberto.nome} saiu do diário`, 'ok', undefined, {
+                rotulo: 'Desfazer', fazer: () => { restaurarLinhas('dieta', tirados) },
+              })
+            }}>{grupoAberto.registros.length > 1 ? 'Remover tudo do diário' : 'Remover do diário'}</Btn>
           </>
         )}
       </Sheet>
@@ -490,11 +679,13 @@ export default function Dieta() {
  * por exemplo), as duas listas aparecem juntas: o que ja entrou no diario e,
  * apagado, o que do plano ainda falta.
  */
-function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlicemia, ehHoje, evitar, onComer, onDesfazer, onAdicionar, onAbrirItem, onTrocarItem, onGlicemia }: {
+function RefeicaoCard({ nome, plano, itens, mapa, marca, comido, destaque, registraGlicemia, ehHoje, evitar, onComer, onDesfazer, onAdicionar, onAbrirItem, onTrocarItem, onGlicemia, onMenu, onVoltarAoPlano }: {
   nome: string
   plano?: PlanoRefeicao
   itens: RegistroDieta[]
   mapa: Map<string, Alimento>
+  /** O que a pessoa disse dessa refeicao hoje: pulada ou trocada por outra coisa. */
+  marca?: MarcaDieta
   comido: boolean
   destaque: boolean
   registraGlicemia: boolean
@@ -507,9 +698,14 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlic
   onAbrirItem: (r: RegistroDieta) => void
   onTrocarItem: (item: ItemRefeicao) => void
   onGlicemia: (carbo: number) => void
+  onMenu: () => void
+  onVoltarAoPlano: () => void
 }) {
   const temPlano = !!plano?.itens.length
-  const pendentes = pendentesDoPlano(plano?.itens ?? [], itens)
+  // pulada ou trocada: o plano dela ja foi resolvido, nada fica pendente
+  const pendentes = pendentesDaRefeicao(plano?.itens ?? [], itens, marca)
+  const pulada = marca?.estado === 'pulada'
+  const trocada = marca?.estado === 'trocada'
 
   type Linha = {
     key: string; alimentoId: string; qtd: number; medida: string; gramas: number
@@ -535,21 +731,27 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlic
 
   const faltaComer = temPlano && pendentes.length > 0
 
+  // marcada mas sem nada lancado: o circulo vira o jeito de voltar ao plano
+  const soMarcada = (pulada || trocada) && !comido
+
   return (
     <Card className={`overflow-hidden mb-3 ${
-      comido && !faltaComer ? 'border-good/35' : destaque ? 'border-accent/40' : ''
+      soMarcada ? 'border-dashed opacity-80'
+        : comido && !faltaComer ? 'border-good/35' : destaque ? 'border-accent/40' : ''
     }`}>
       <div className="flex items-center gap-3 px-3.5 py-3 border-b border-line/40">
-        <button onClick={comido ? onDesfazer : (temPlano ? onComer : undefined)}
-          disabled={!comido && !temPlano}
-          aria-label={comido ? `Desfazer ${nome}` : `Marcar ${nome} como comida`}
+        <button onClick={soMarcada ? onVoltarAoPlano : comido ? onDesfazer : (temPlano ? onComer : undefined)}
+          disabled={!soMarcada && !comido && !temPlano}
+          aria-label={soMarcada ? `Voltar ${nome} pro plano`
+            : comido ? `Desfazer ${nome}` : `Marcar ${nome} como comida`}
           className={`toque w-9 h-9 shrink-0 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
-            comido && !faltaComer ? 'bg-good border-good text-[#0a0714]'
+            soMarcada ? 'border-muted/60 text-muted'
+              : comido && !faltaComer ? 'bg-good border-good text-[#0a0714]'
               : comido ? 'border-good text-good'
               : temPlano ? 'border-accent text-accent/70 active:border-good active:text-good'
               : 'border-line text-muted/30'
           }`}>
-          <Icone nome="check" tamanho={16} traco={2.6} />
+          <Icone nome={soMarcada ? (pulada ? 'x' : 'trocar') : 'check'} tamanho={16} traco={2.6} />
         </button>
 
         <div className="flex-1 min-w-0">
@@ -560,10 +762,16 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlic
                 AGORA
               </span>
             )}
+            {(pulada || trocada) && (
+              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 bg-surface-2 text-muted uppercase">
+                {pulada ? 'Pulada' : 'Trocada'}
+              </span>
+            )}
           </div>
           <p className="text-[11px] text-muted truncate">
             {plano?.horario}{plano?.horario && linhas.length > 0 ? ' · ' : ''}
             {linhas.length > 0 && `${n0(macros.carb)} g carbo · ${n0(macros.kcal)} kcal`}
+            {pulada && linhas.length === 0 && ' · não conta no que falta hoje'}
           </p>
         </div>
 
@@ -577,7 +785,9 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlic
 
       {linhas.length === 0 ? (
         <p className="px-3.5 py-4 text-[12.5px] text-muted text-center">
-          Nada planejado pra essa refeição ainda.
+          {pulada ? 'Você pulou essa refeição hoje.'
+            : trocada ? 'Você comeu outra coisa no lugar.'
+            : 'Nada planejado pra essa refeição ainda.'}
         </p>
       ) : (
         linhas.map(l => {
@@ -597,8 +807,12 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlic
                   {l.registro?.alimentoNome ?? a?.nome ?? 'Alimento removido'}
                 </p>
                 <p className="text-[10.5px] text-muted">
-                  {nq(l.qtd)} {nomeMedida(a, l.medida, l.qtd)}
-                  {l.medida !== 'g' && l.medida !== 'ml' ? ` (${n0(l.gramas)} g)` : ''}
+                  {l.alimentoId === ALIMENTO_RAPIDO
+                    ? 'só as calorias'
+                    : <>
+                        {nq(l.qtd)} {nomeMedida(a, l.medida, l.qtd)}
+                        {l.medida !== 'g' && l.medida !== 'ml' && l.gramas > 0 ? ` (${n0(l.gramas)} g)` : ''}
+                      </>}
                 </p>
                 <AvisoRestricao alimentoId={l.alimentoId} evitar={evitar} />
               </div>
@@ -629,6 +843,10 @@ function RefeicaoCard({ nome, plano, itens, mapa, comido, destaque, registraGlic
             Desfazer
           </button>
         )}
+        <button onClick={onMenu} aria-label={`Mais opções de ${nome}: pular ou trocar`}
+          className="toque w-12 h-10 shrink-0 text-[16px] font-bold leading-none text-muted border-l border-line/40 active:bg-surface-2">
+          <span aria-hidden="true">⋯</span>
+        </button>
       </div>
     </Card>
   )
