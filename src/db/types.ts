@@ -158,6 +158,8 @@ export interface Alimento {
   sodio?: number
   /** Referencia dos valores nutricionais, quando foi conferida por item. */
   fonte?: string
+  /** Outros nomes pra busca: "coca", "x-tudo". Mesmo papel dos aliases dos exercicios. */
+  apelidos?: string[]
   unidadeBase: 'g' | 'ml'
   medidas: Medida[]
   custom?: boolean
@@ -232,7 +234,43 @@ export interface RegistroDieta {
   nutrientes?: NutrientesConsumidos
   /** false quando a fonte do alimento nao informa sodio; o total diario fica parcial. */
   sodioInformado?: boolean
+  /**
+   * Fora do plano: nao entrou no lugar de refeicao nenhuma ("comi um acai as
+   * 23h"). Grava `refeicao = REFEICAO_EXTRA` (lib/opcoes.ts), pra entrar no
+   * indice [data+refeicao] e nao calar o lembrete de refeicao nenhuma.
+   */
+  extra?: boolean
+  /** Lancamentos que entraram juntos (acai + granola + leite condensado) dividem o mesmo grupo. */
+  grupo?: string
+  /** Nome do grupo na tela: "Açaí na tigela + 3". */
+  grupoNome?: string
+  /** "23:10": quando comeu, se a pessoa disse. O `ts` e a hora do lancamento, nao da comida. */
+  hora?: string
   ts: number
+  atualizadoEm: number
+}
+
+/**
+ * O que a pessoa disse sobre uma refeicao do dia, ou sobre o dia inteiro.
+ *
+ * Uma linha por refeicao por dia (e nao um mapa por dia): a fusao do sync e por
+ * linha, entao "pulei o lanche" num aparelho e "fechei o dia" no outro nao se
+ * apagam. Apagar a linha desfaz a marca (lapide, via apagarLinha).
+ */
+export interface MarcaDieta {
+  /** `${data}|${chave}` - chave e o nome da refeicao sem acento e em minusculo, ou '_dia'. */
+  id: string
+  data: string            // YYYY-MM-DD
+  /** Nome da refeicao como estava na hora; '_dia' pra marca do dia inteiro. */
+  alvo: string
+  /**
+   * pulada: nao comeu - sai dos pendentes e do lembrete.
+   * trocada: comeu outra coisa no lugar - os registros da refeicao sao o que comeu.
+   * fechado (alvo '_dia'): disse que registrou tudo. (F4)
+   */
+  estado: 'pulada' | 'trocada' | 'fechado'
+  /** Meta de kcal do dia quando foi fechado: o balanco da semana usa a da epoca. */
+  metaKcal?: number
   atualizadoEm: number
 }
 

@@ -34,7 +34,7 @@ export interface Backup {
 /** O que entra no backup: dado que a pessoa criou. */
 const TABELAS = [
   'exercicios', 'rotinas', 'sessoes', 'alimentos', 'planos', 'dietas',
-  'dieta', 'corpo', 'xp', 'perfil', 'agua', 'glicemia', 'semanas',
+  'dieta', 'corpo', 'xp', 'perfil', 'agua', 'glicemia', 'semanas', 'marcasDieta',
   // as lapides viajam junto: sem elas o outro aparelho nao tem como saber que
   // um registro foi apagado, e a fusao o traria de volta
   'apagados',
@@ -156,7 +156,7 @@ export async function importar(backup: Backup, apenas?: readonly string[]): Prom
    * com a agenda velha depois de receber um plano novo, e com o app fechado o
    * service worker leria a tabela desatualizada. Inclui os de glicemia.
    */
-  if (mexeu('planos') || mexeu('perfil') || mexeu('dieta') || mexeu('glicemia')) {
+  if (mexeu('planos') || mexeu('perfil') || mexeu('dieta') || mexeu('glicemia') || mexeu('marcasDieta')) {
     await limpar('lembretes')
     await regerarAgenda().catch(() => {})
   }
@@ -179,7 +179,7 @@ export async function apagarTudo() {
 
 /** O que a pessoa criou e pode levar lapide inteiro. Catalogo fica de fora - ver abaixo. */
 const CRIADAS_PELA_PESSOA: TabelaSync[] = [
-  'rotinas', 'sessoes', 'planos', 'dietas', 'dieta', 'corpo', 'xp', 'agua', 'glicemia', 'semanas',
+  'rotinas', 'sessoes', 'planos', 'dietas', 'dieta', 'corpo', 'xp', 'agua', 'glicemia', 'semanas', 'marcasDieta',
 ]
 
 /**

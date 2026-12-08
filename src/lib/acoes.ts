@@ -2,7 +2,7 @@ import { db, uid, hoje, getPerfil, salvarPerfil, apagarLinha, apagarLinhas, rest
 import { calcularMelhores, dobrarSessao, porExercicio, type SerieAnterior } from '../db/melhores'
 import type {
   Rotina, Sessao, SerieLog, Alimento, MomentoGlicemia, EventoXP, SemanaSalva, RegistroDieta, RegistroGlicemia,
-  DietaSalva, RefeicaoSalva,
+  DietaSalva, RefeicaoSalva, MarcaDieta,
 } from '../db/types'
 import type { Programa } from '../db/programas'
 import {
@@ -15,6 +15,7 @@ import { retratoDoPlano, mesmoCardapio } from './dietas'
 import { darXP, reconstruirGamificacao, XP, type GanhoXP } from './xp'
 import { macrosDe, totalDoDia, diaBatido, paraGramas } from './nutricao'
 import { problemaNaGlicemia } from './glicemia'
+import { REFEICAO_EXTRA, ALIMENTO_RAPIDO, idDaMarca, horaValida } from './opcoes'
 
 /* ------------------------------------------------------------------ */
 /* TREINO                                                              */
@@ -396,6 +397,115 @@ export async function registrarAlimento(
     ts: agora, atualizadoEm: agora,
   })
   return nutrientes
+}
+
+/* ---------------- fora do plano ---------------- */
+
+/** Um item do que foi comido: do catalogo, ou so as calorias ("festa, uns 900"). */
+export type LinhaLancamento =
+  | { tipo: 'alimento'; alimento: Alimento; qtd: number; medida: string }
+  | { tipo: 'rapido'; nome: string; kcal: number; prot?: number; carb?: number; gord?: number }
+
+/** Onde o lancamento cai: a mais, fora das refeicoes, ou no lugar de uma refeicao do plano. */
+export type DestinoLancamento = { tipo: 'extra' } | { tipo: 'lugar'; refeicao: string }
+
+export interface ResultadoLancamento {
+  registros: RegistroDieta[]
+  /** A marca que a refeicao tinha antes de virar "trocada" - o Desfazer volta pra ela. */
+  marcaAntes?: MarcaDieta
+  marcou: boolean
+}
+
+/** Teto de uma linha so de "so sei as calorias": acima disso e erro de digitacao. */
+export const MAX_KCAL_RAPIDO = 20000
+
+const numero = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
+
+/**
+ * Lanca o que foi comido fora do plano. Varios itens entram juntos (mesmo
+ * `grupo`), pra "acai + granola + leite condensado" aparecer como um item so.
+ *
+ * - destino 'extra': vai pra REFEICAO_EXTRA, a mais que o plano.
+ * - destino 'lugar': vai pra refeicao do plano, e ela fica marcada como "trocada"
+ *   (os itens do plano deixam de aparecer pendentes). Nada do plano e apagado.
+ */
+export async function lancarLinhas(
+  data: string, linhas: LinhaLancamento[], destino: DestinoLancamento, hora?: string,
+): Promise<ResultadoLancamento> {
+  const validas = linhas.filter(l => l.tipo === 'alimento'
+    ? l.qtd > 0 && Number.isFinite(l.qtd)
+    : numero(l.kcal) > 0 && l.nome.trim().length > 0)
+  if (!validas.length) return { registros: [], marcou: false }
+
+  const refeicao = destino.tipo === 'lugar' ? destino.refeicao : REFEICAO_EXTRA
+  const extra = destino.tipo === 'extra'
+  const grupo = validas.length > 1 ? uid() : undefined
+  const primeiro = validas[0]
+  const nomePrimeiro = primeiro.tipo === 'alimento' ? primeiro.alimento.nome : primeiro.nome.trim()
+  const grupoNome = validas.length > 1 ? `${nomePrimeiro} + ${validas.length - 1}` : undefined
+  const horaOk = horaValida(hora)
+  const agora = Date.now()
+
+  const registros: RegistroDieta[] = validas.map((l, i) => {
+    const base = {
+      id: uid(), data, refeicao, ...(extra ? { extra: true } : {}),
+      ...(grupo ? { grupo, grupoNome } : {}), ...(horaOk ? { hora: horaOk } : {}),
+      // +i mantem a ordem em que entraram, mesmo lancados no mesmo milissegundo
+      ts: agora + i, atualizadoEm: agora,
+    }
+    if (l.tipo === 'alimento') {
+      const gramas = paraGramas(l.alimento, l.qtd, l.medida)
+      return {
+        ...base, alimentoId: l.alimento.id, qtd: l.qtd, medida: l.medida, gramas,
+        alimentoNome: l.alimento.nome, alimentoMarca: l.alimento.marca,
+        nutrientes: macrosDe(l.alimento, gramas), sodioInformado: l.alimento.sodio != null,
+      }
+    }
+    const kcal = Math.min(numero(l.kcal), MAX_KCAL_RAPIDO)
+    return {
+      ...base, alimentoId: ALIMENTO_RAPIDO, qtd: 1, medida: 'porção', gramas: 0,
+      alimentoNome: l.nome.trim().slice(0, 60),
+      nutrientes: {
+        kcal, prot: numero(l.prot), carb: numero(l.carb), gord: numero(l.gord), fibra: 0, sodio: 0,
+      },
+      sodioInformado: false,
+    }
+  })
+  await db.dieta.bulkPut(registros)
+
+  let marcaAntes: MarcaDieta | undefined
+  if (destino.tipo === 'lugar') marcaAntes = await marcarRefeicao(data, destino.refeicao, 'trocada')
+  return { registros, marcaAntes, marcou: destino.tipo === 'lugar' }
+}
+
+/** Desfaz um lancarLinhas inteiro: tira os registros e volta a marca que a refeicao tinha. */
+export async function desfazerLancamento(r: ResultadoLancamento, data: string, refeicao?: string) {
+  await apagarLinhas('dieta', r.registros.map(x => x.id))
+  if (!r.marcou || !refeicao) return
+  if (r.marcaAntes) await restaurarLinhas('marcasDieta', [r.marcaAntes])
+  else await apagarLinha('marcasDieta', idDaMarca(data, refeicao))
+}
+
+/**
+ * Marca uma refeicao do dia como pulada ou trocada. Devolve a marca de antes
+ * (se havia), que e o que o Desfazer precisa pra voltar ao estado anterior.
+ */
+export async function marcarRefeicao(
+  data: string, refeicao: string, estado: 'pulada' | 'trocada',
+): Promise<MarcaDieta | undefined> {
+  const id = idDaMarca(data, refeicao)
+  const antes = await db.marcasDieta.get(id)
+  // restaurarLinhas, e nao put: tambem tira a lapide de uma marca desfeita antes
+  await restaurarLinhas('marcasDieta', [{ id, data, alvo: refeicao, estado, atualizadoEm: Date.now() }])
+  return antes
+}
+
+/** Tira a marca (volta a refeicao a ser pendente) e devolve a que existia. */
+export async function desmarcarRefeicao(data: string, refeicao: string): Promise<MarcaDieta | undefined> {
+  const id = idDaMarca(data, refeicao)
+  const antes = await db.marcasDieta.get(id)
+  if (antes) await apagarLinha('marcasDieta', id)
+  return antes
 }
 
 /** Tira um lancamento do diario e devolve ele - e o que o "Desfazer" grava de volta. */

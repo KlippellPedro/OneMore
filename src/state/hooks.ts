@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSyncExternalStore } from 'react'
 import { db, PERFIL_PADRAO, hoje } from '../db'
-import type { RegistroDieta, RegistroGlicemia } from '../db/types'
+import type { MarcaDieta, RegistroDieta, RegistroGlicemia } from '../db/types'
 import { calcNivel, rankDoNivel } from '../lib/xp'
 import {
   criarMapaEstavel, fatiaAlimentos, fatiaDietasSalvas, fatiaExercicios, fatiaPerfil, fatiaPlanos,
@@ -100,6 +100,13 @@ function useConsultaLembrada<T>(chave: string, consulta: () => Promise<T>, deps:
 export function useRegistrosDoDia(data: string = hoje()) {
   return useConsultaLembrada(
     `dieta:${data}`, () => db.dieta.where('data').equals(data).toArray(), [data], [] as RegistroDieta[],
+  )
+}
+
+/** O que a pessoa marcou nas refeicoes do dia: pulada, trocada (ver MarcaDieta). */
+export function useMarcasDoDia(data: string = hoje()) {
+  return useConsultaLembrada(
+    `marcas:${data}`, () => db.marcasDieta.where('data').equals(data).toArray(), [data], [] as MarcaDieta[],
   )
 }
 

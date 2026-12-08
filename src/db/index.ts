@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import type {
   Exercicio, Rotina, Sessao, Alimento, PlanoRefeicao, DietaSalva,
   RegistroDieta, RegistroCorpo, EventoXP, Perfil, Agua, RegistroGlicemia,
-  Lembrete, Apagado, SemanaSalva,
+  Lembrete, Apagado, SemanaSalva, MarcaDieta,
 } from './types'
 import { calcularMelhores, type MelhorExercicio } from './melhores'
 import { completarSnapshotRegistro } from '../lib/nutricao'
@@ -24,6 +24,7 @@ export class OneMoreDB extends Dexie {
   melhores!: Table<MelhorExercicio, string>
   apagados!: Table<Apagado, string>
   semanas!: Table<SemanaSalva, string>
+  marcasDieta!: Table<MarcaDieta, string>
 
   constructor() {
     super('onemore')
@@ -133,6 +134,14 @@ export class OneMoreDB extends Dexie {
     this.version(11).stores({
       dieta: 'id, data, refeicao, alimentoId, ts, [data+refeicao]',
     })
+
+    /**
+     * v12: marcas do dia da dieta (refeicao pulada ou trocada, dia fechado).
+     * Tabela nova e sincronizada, pelo mesmo caminho que `semanas` usou na v9.
+     */
+    this.version(12).stores({
+      marcasDieta: 'id, data',
+    })
   }
 }
 
@@ -210,7 +219,7 @@ export async function normalizarFlags() {
 /** Tabelas que entram na sincronizacao e podem receber lapide. */
 export type TabelaSync =
   | 'exercicios' | 'rotinas' | 'sessoes' | 'alimentos' | 'planos' | 'dietas'
-  | 'dieta' | 'corpo' | 'xp' | 'agua' | 'glicemia' | 'semanas'
+  | 'dieta' | 'corpo' | 'xp' | 'agua' | 'glicemia' | 'semanas' | 'marcasDieta'
 
 /**
  * Apaga uma linha E registra a lapide, na mesma operacao. Use SEMPRE isto em

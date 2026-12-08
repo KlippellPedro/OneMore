@@ -1,5 +1,6 @@
 import type { Alimento, Perfil, RegistroDieta, ItemRefeicao, NutrientesConsumidos } from '../db/types'
-import { mesmoTexto, medidaPlural } from './format'
+// com .ts pra os testes (node) importarem este arquivo direto, sem passar pelo vite
+import { mesmoTexto, medidaPlural } from './format.ts'
 
 export interface Macros {
   kcal: number; prot: number; carb: number; gord: number; fibra: number
