@@ -115,6 +115,48 @@ export function semanaDaDieta(e: EntradaSemana): SemanaDieta {
   }
 }
 
+export interface Diluicao {
+  /** O que passou da meta nos dias que contam, ja descontado o que ficou abaixo. */
+  excesso: number
+  /** Dias de hoje ate sabado que dividem o excesso. Domingo nao entra: a semana acaba. */
+  dias: number
+  /** Quanto sai da meta de cada um desses dias. */
+  porDia: number
+  /** A meta de hoje com a diluicao (nunca abaixo do piso). */
+  metaDeHoje: number
+  /** O teto de 15% ou o piso seguraram: o excesso nao cabe todo nos dias que sobraram. */
+  limitada: boolean
+}
+
+/** O maximo que a diluicao tira de uma meta num dia: acima disso vira restricao, nao ajuste. */
+export const TETO_DILUICAO = 0.15
+
+/**
+ * "Diluir na semana": o que passou da meta nos dias que ja foram (liquido do que ficou abaixo)
+ * vira um pouco menos de meta nos dias que faltam, em vez de culpa. So sugestao - a meta que
+ * vale pro XP e pro resto do app continua a mesma. Teto de 15% da meta por dia, nunca abaixo do
+ * piso, e arredonda pra baixo de 10 em 10: o app nunca pede mais do que a conta pede.
+ *
+ * null quando nao ha o que diluir (excesso pequeno), quando a semana acabou (domingo) ou quando
+ * a semana em tela nao e a de hoje. Ganhar massa e T1 ficam de fora na tela: aqui e so a conta.
+ */
+export function diluirNaSemana(s: SemanaDieta, metaKcal: number, piso: number): Diluicao | null {
+  const i = s.dias.findIndex(d => d.quando === 'hoje')
+  if (i < 0) return null
+  const dias = 6 - i
+  if (dias <= 0) return null
+  const excesso = Math.max(0, s.dias
+    .filter(d => d.quando === 'passado' && d.conta)
+    .reduce((t, d) => t + (d.kcal - d.meta), 0))
+  if (excesso < 50) return null
+  const bruto = excesso / dias
+  const pedido = Math.floor(Math.min(bruto, TETO_DILUICAO * metaKcal) / 10) * 10
+  const metaDeHoje = Math.max(piso, metaKcal - pedido)
+  const porDia = Math.max(0, metaKcal - metaDeHoje)
+  if (porDia < 20) return null
+  return { excesso: Math.round(excesso), dias, porDia, metaDeHoje, limitada: bruto > porDia + 10 }
+}
+
 /** Nome curto do dia da semana pra legenda das barras: S T Q Q S S D. */
 export const INICIAL_DIA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] as const
 

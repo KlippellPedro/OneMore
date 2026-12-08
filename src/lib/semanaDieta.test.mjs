@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { semanaDaDieta, marcaDoDia, alturaDaBarra } from './semanaDieta.ts'
+import { semanaDaDieta, marcaDoDia, alturaDaBarra, diluirNaSemana } from './semanaDieta.ts'
 import { idDaMarca, ALVO_DIA } from './opcoes.ts'
 
 // semana de 2026-12-07 (segunda) a 2026-12-13 (domingo)
@@ -112,4 +112,57 @@ test('alturaDaBarra: limita em 1 e nao devolve negativo nem NaN', () => {
   assert.equal(alturaDaBarra(0, 2000), 0)
   assert.equal(alturaDaBarra(500, 0), 0)
   assert.equal(alturaDaBarra(-5, 2000), 0)
+})
+
+// quarta (dia 2) e hoje; segunda e terca ja passaram
+const semanaDe = (hojeN, ...pares) =>
+  semanaDaDieta({ segunda: SEG, hoje: dia(hojeN), metaKcal: META, gasto: GASTO, marcas: [], porDia: totais(...pares) })
+const PISO = 1500
+
+test('diluir: o excesso dos dias que passaram se divide entre hoje e sabado, em passos de 10', () => {
+  // segunda +400, terca na meta: 400 / 4 dias (quarta a sabado) = 100 por dia
+  const d = diluirNaSemana(semanaDe(2, [0, 2700], [1, 2300]), META, PISO)
+  assert.equal(d.excesso, 400)
+  assert.equal(d.dias, 4)
+  assert.equal(d.porDia, 100)
+  assert.equal(d.metaDeHoje, 2200)
+  assert.equal(d.limitada, false)
+})
+
+test('diluir: o que ficou abaixo da meta abate o excesso, e saldo negativo nao vira meta maior', () => {
+  const abatido = diluirNaSemana(semanaDe(2, [0, 2700], [1, 2100]), META, PISO)
+  assert.equal(abatido.excesso, 200)
+  assert.equal(abatido.porDia, 50)
+  // quem comeu menos do que a meta nao ganha "credito": nada pra diluir
+  assert.equal(diluirNaSemana(semanaDe(2, [0, 2000], [1, 2100]), META, PISO), null)
+})
+
+test('diluir: teto de 15% da meta por dia, e avisa que o excesso nao coube todo', () => {
+  const d = diluirNaSemana(semanaDe(5, [0, 4300], [1, 4300]), META, PISO)
+  // 4.000 de excesso em 1 dia (sabado) seria tudo, mas o teto e 15% de 2.300 = 345 -> 340
+  assert.equal(d.dias, 1)
+  assert.equal(d.porDia, 340)
+  assert.equal(d.metaDeHoje, META - 340)
+  assert.equal(d.limitada, true)
+})
+
+test('diluir: nunca leva a meta abaixo do piso', () => {
+  const d = diluirNaSemana(semanaDe(2, [0, 3200], [1, 3200]), 1600, 1550)
+  assert.equal(d.metaDeHoje, 1550)
+  assert.equal(d.porDia, 50)
+})
+
+test('diluir: domingo, excesso pequeno e semana que nao e a de hoje nao diluem', () => {
+  assert.equal(diluirNaSemana(semanaDe(6, [0, 3000], [1, 3000]), META, PISO), null)
+  assert.equal(diluirNaSemana(semanaDe(2, [0, 2330], [1, 2300]), META, PISO), null)
+  const outraSemana = semanaDaDieta({
+    segunda: SEG, hoje: '2026-12-21', metaKcal: META, gasto: GASTO, marcas: [], porDia: totais([0, 3000]),
+  })
+  assert.equal(diluirNaSemana(outraSemana, META, PISO), null)
+})
+
+test('diluir: dia parcial (so o almoco) nao entra na conta do excesso', () => {
+  // segunda com 600 kcal e parcial: fica de fora; terca +500 entra
+  const d = diluirNaSemana(semanaDe(2, [0, 600], [1, 2800]), META, PISO)
+  assert.equal(d.excesso, 500)
 })
