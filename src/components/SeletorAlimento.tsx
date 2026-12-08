@@ -1,17 +1,17 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
 import { db } from '../db'
 import { useAlimentos, usePerfil } from '../state/hooks'
 import { CATEGORIAS_ALIMENTO } from '../db/categoriasAlimento'
 import { casaBusca } from '../db/apelidos'
-import { macrosDe, paraGramas } from '../lib/nutricao'
+import { macrosDe, paraGramas } from '../lib/dieta/nutricao'
 import { Sheet, Input, Chip, Btn, Campo, Stepper } from './ui'
 import { useAutoFoco } from './useAutoFoco'
 import { BotaoFavorito, Icone } from './Icone'
-import { n0, n1, compararTexto, normalizar } from '../lib/format'
+import { n0, n1, compararTexto, normalizar } from '../lib/app/format'
 import type { Alimento, RegistroDieta } from '../db/types'
-import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
+import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/dieta/restricoes'
 
 /** Um `[]` novo a cada render fazia o useMemo de quem depende dele recalcular sempre. */
 const SEM_REGISTROS: RegistroDieta[] = []

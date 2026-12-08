@@ -5,18 +5,18 @@ import { usePerfil, usePlanos } from '../state/hooks'
 import {
   config, permissao, pedirPermissao, instalado,
   registrarSyncPeriodico, syncPeriodicoAtivo, salvarConfig, regerarAgenda, testar, publicarAgenda,
-} from '../lib/lembretes'
-import { temPush, temConta, ligarPush, testarPush } from '../lib/push'
-import { ehIOS } from '../lib/instalar'
+} from '../lib/lembretes/lembretes'
+import { temPush, temConta, ligarPush, testarPush } from '../lib/lembretes/push'
+import { ehIOS } from '../lib/app/instalar'
 import { Cabecalho } from '../components/Cabecalho'
 import { CardInstalar } from '../components/Instalar'
 import { Icone } from '../components/Icone'
 import { Card, Btn, Chip, Switch, Input } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
-import { n1, diaCurto, horaDe } from '../lib/format'
+import { n1, diaCurto, horaDe } from '../lib/app/format'
 import type { ConfigLembretes } from '../db/types'
-import { useGestos } from '../lib/ponteiro'
-import { temDiarioGlicemia } from '../lib/saude'
+import { useGestos } from '../lib/app/ponteiro'
+import { temDiarioGlicemia } from '../lib/saude/saude'
 
 const INTERVALOS = [
   { min: 60, rotulo: '1 em 1 h' },

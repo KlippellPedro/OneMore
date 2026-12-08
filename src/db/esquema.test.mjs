@@ -35,7 +35,7 @@ test('nenhuma chave de icone tem acento', () => {
 
 /** Caminho de modulo com acento nao resolve. */
 test('nenhum import tem acento no caminho', () => {
-  const arquivos = ['./index.ts', '../lib/sync.ts', '../lib/nutricao.ts', '../pages/Dieta.tsx']
+  const arquivos = ['./index.ts', '../lib/sync/sync.ts', '../lib/dieta/nutricao.ts', '../pages/Dieta.tsx']
   for (const a of arquivos) {
     const txt = io.readFileSync(new URL(a, import.meta.url), 'utf8')
     const caminhos = [...txt.matchAll(/from\s+'([^']+)'/g)].map(m => m[1])
@@ -90,7 +90,7 @@ test('toda navegacao dinamica (to=/nav com template) bate com uma <Route> declar
 })
 
 test('toda tabela citada no sync existe no banco', () => {
-  const sync = io.readFileSync(new URL('../lib/sync.ts', import.meta.url), 'utf8')
+  const sync = io.readFileSync(new URL('../lib/sync/sync.ts', import.meta.url), 'utf8')
   const tabelas = [...fonte.matchAll(/^ {2}(\w+)!: Table/gm)].map(m => m[1])
   assert.ok(tabelas.length >= 10, 'deveria achar as tabelas do Dexie')
 

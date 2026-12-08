@@ -2,10 +2,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, diaMais } from '../db'
 import { usePerfil } from '../state/hooks'
-import { estatisticasGlicemia, FAIXA_ALVO, classificarGlicemia } from '../lib/acoes'
+import { estatisticasGlicemia, FAIXA_ALVO, classificarGlicemia } from '../lib/acoes/acoes'
 import { GraficoGlicemia } from '../components/GraficoGlicemia'
-import { nomeMomento } from '../lib/glicemia'
-import { n0, dataCurta, horaDe } from '../lib/format'
+import { nomeMomento } from '../lib/saude/glicemia'
+import { n0, dataCurta, horaDe } from '../lib/app/format'
 import type { RegistroGlicemia } from '../db/types'
 
 export default function ImprimirDiario() {

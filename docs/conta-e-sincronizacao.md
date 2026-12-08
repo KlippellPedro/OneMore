@@ -127,7 +127,7 @@ em arquivos em vez de enviar (ignorado quando `PRODUCAO=1`).
 A sincronização **funde** os dois lados, **registro por registro**. Não existe *enviar* nem
 *baixar*: só **Sincronizar agora**. Cada linha é decidida pelo próprio **carimbo de tempo**,
 e o que você apagou continua apagado porque a remoção viaja como **lápide** (ver
-`src/lib/fundir.ts`).
+`src/lib/sync/fundir.ts`).
 
 > O modelo antigo sobrescrevia: treinar no celular e sincronizar do PC apagava, calado, o
 > treino de alguém. A fusão acabou com isso.
@@ -188,5 +188,5 @@ As tabelas do backup são as que a pessoa cria: `exercicios`, `rotinas`, `sessoe
 `melhores`) são recalculadas no aparelho e **nunca sincronizadas**, mas são limpas junto num
 "apagar tudo". Ver [Arquitetura](arquitetura.md#dados-no-aparelho-dexie).
 
-Código: `src/lib/sync.ts` (cliente, backup e fusão), `src/lib/fundir.ts` (a regra de fusão,
-pura e testada), `src/lib/textoSync.ts`, `servidor/rotas-dados.js` (a API do backup).
+Código: `src/lib/sync/sync.ts` (cliente, backup e fusão), `src/lib/sync/fundir.ts` (a regra de fusão,
+pura e testada), `src/lib/sync/textoSync.ts`, `servidor/rotas-dados.js` (a API do backup).

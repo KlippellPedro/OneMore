@@ -11,17 +11,17 @@ import { useSocial } from '../state/social'
 import { hoje } from '../db'
 import {
   adicionarAmigo, cartaoLocal, desligarConvite, gerarConvite, linkDeConvite, publicarCartao,
-} from '../lib/amigos'
-import { codigoDoTexto, type Cartao } from '../lib/cartao'
-import { guardarConvitePendente, lerConvitePendente, limparConvitePendente } from '../lib/convites'
-import { compartilharTexto } from '../lib/arquivo'
-import { acordarPulso } from '../lib/pulso'
+} from '../lib/social/amigos'
+import { codigoDoTexto, type Cartao } from '../lib/social/cartao'
+import { guardarConvitePendente, lerConvitePendente, limparConvitePendente } from '../lib/onboarding/convites'
+import { compartilharTexto } from '../lib/app/arquivo'
+import { acordarPulso } from '../lib/social/pulso'
 import { usePerfil } from '../state/hooks'
 
 /**
  * Adicionar amigo: digitar o codigo de alguem, ou mandar o seu. Quem usa o
  * codigo de outra pessoa (ou deixa a pessoa usar o seu) passa a ver o cartao
- * dela, e ela o seu - ver lib/cartao.ts. Precisa de conta e de internet: e o
+ * dela, e ela o seu - ver lib/social/cartao.ts. Precisa de conta e de internet: e o
  * servidor que liga uma conta a outra.
  */
 export default function AdicionarAmigo() {

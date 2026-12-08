@@ -2,8 +2,8 @@ import { hoje, salvarPerfil } from '../db'
 import { usePerfil } from '../state/hooks'
 import { useAcompanhamento } from '../state/acompanhamento'
 import { useUI, vibrar } from '../state/ui'
-import { segundaDe } from '../lib/cartao'
-import { n0, n1 } from '../lib/format'
+import { segundaDe } from '../lib/social/cartao'
+import { n0, n1 } from '../lib/app/format'
 import { Card, Btn } from './ui'
 
 /**

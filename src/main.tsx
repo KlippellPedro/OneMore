@@ -2,10 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { restaurarTemaSalvo } from './lib/tema'
-import { escutarInstalacao } from './lib/instalar'
-import { iniciarAtualizacao } from './lib/atualizacao'
-import { instalarRelatorDeErros } from './lib/erros'
+import { restaurarTemaSalvo } from './lib/app/tema'
+import { escutarInstalacao } from './lib/app/instalar'
+import { iniciarAtualizacao } from './lib/app/atualizacao'
+import { instalarRelatorDeErros } from './lib/app/erros'
 
 // primeiro de tudo: assim ate um erro na hora de abrir o app chega em quem mantem
 instalarRelatorDeErros()

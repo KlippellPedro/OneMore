@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Icone } from './Icone'
-import { relatarErroDeTela } from '../lib/erros'
+import { relatarErroDeTela } from '../lib/app/erros'
 
 /**
  * Erro de renderizacao em qualquer tela derrubava o app INTEIRO numa tela
@@ -9,7 +9,7 @@ import { relatarErroDeTela } from '../lib/erros'
  * no IndexedDB, nao na tela) continuam intactos e da pra voltar.
  *
  * O detalhe tecnico vai pro console e, em producao, pro log do servidor (ver
- * lib/erros.ts) - pra quem usa, stack trace e ruido, mas quem mantem precisa.
+ * lib/app/erros.ts) - pra quem usa, stack trace e ruido, mas quem mantem precisa.
  */
 export class LimiteDeErro extends Component<{ children: ReactNode }, { erro: Error | null }> {
   state: { erro: Error | null } = { erro: null }

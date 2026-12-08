@@ -1,17 +1,17 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { rodarSeed } from './db/seed'
-import { usuarioAtual, iniciarSyncAutomatico } from './lib/sync'
-import { secaoDe } from './lib/secoes'
-import { larguraDe, temAbas, temBarraLateral, varianteDe, CLASSE_LARGURA } from './lib/layout'
-import { iniciarLembretes, publicarAgenda } from './lib/lembretes'
-import { publicarCartao } from './lib/amigos'
-import { iniciarPulso } from './lib/pulso'
+import { usuarioAtual, iniciarSyncAutomatico } from './lib/sync/sync'
+import { secaoDe } from './lib/app/secoes'
+import { larguraDe, temAbas, temBarraLateral, varianteDe, CLASSE_LARGURA } from './lib/app/layout'
+import { iniciarLembretes, publicarAgenda } from './lib/lembretes/lembretes'
+import { publicarCartao } from './lib/social/amigos'
+import { iniciarPulso } from './lib/social/pulso'
 import { useTreinoAoVivo } from './state/aoVivo'
-import { atualizarEnvios } from './lib/avisos'
-import { sanearXP } from './lib/xp'
-import { lerLinkDeSenha, type LinkSenha } from './lib/linkSenha'
-import { lerRetornoDoGoogle, avisoDeErroGoogle, type RetornoGoogle } from './lib/googleRetorno'
+import { atualizarEnvios } from './lib/social/avisos'
+import { sanearXP } from './lib/xp/xp'
+import { lerLinkDeSenha, type LinkSenha } from './lib/sync/linkSenha'
+import { lerRetornoDoGoogle, avisoDeErroGoogle, type RetornoGoogle } from './lib/sync/googleRetorno'
 import { useUI } from './state/ui'
 import { Feedback } from './components/Feedback'
 import { AplicarTema } from './components/AplicarTema'
@@ -19,14 +19,14 @@ import { Icone } from './components/Icone'
 import { VoltaDoGoogle } from './components/VoltaDoGoogle'
 import { LimiteDeErro } from './components/LimiteDeErro'
 import { EsqueletoPagina } from './components/Esqueleto'
-import { PAGINAS, adiantarPaginas } from './lib/telas'
-import { agendarAquecimentoDeIlustracoes } from './lib/aquecerIlustracoes'
+import { PAGINAS, adiantarPaginas } from './lib/app/telas'
+import { agendarAquecimentoDeIlustracoes } from './lib/treino/aquecerIlustracoes'
 import { iniciarDados } from './state/dados'
 import { usePerfilCarregado, useSessaoAtiva } from './state/hooks'
-import { temDiarioGlicemia } from './lib/saude'
+import { temDiarioGlicemia } from './lib/saude/saude'
 import { useConta } from './state/conta'
-import { decidirQuestionario } from './lib/aplicarQuestionario'
-import { CHAVE_QUESTIONARIO } from './lib/questionario'
+import { decidirQuestionario } from './lib/onboarding/aplicarQuestionario'
+import { CHAVE_QUESTIONARIO } from './lib/onboarding/questionario'
 import { TabBar, MiniPlayer, BarraLateral } from './components/Navegacao'
 import { useEsconderComTeclado } from './components/useEsconderComTeclado'
 
@@ -156,7 +156,7 @@ export default function App() {
   const [erro, setErro] = useState<string | null>(null)
   const [entrada, setEntrada] = useState<'vendo' | 'mostrar' | 'ok'>(() => (localStorage.getItem(CHAVE_ENTRADA) === '1' ? 'ok' : 'vendo'))
   /**
-   * O questionario da primeira abertura (ver lib/questionario.ts). Vem depois da
+   * O questionario da primeira abertura (ver lib/onboarding/questionario.ts). Vem depois da
    * porta de entrada e so pra quem esta mesmo comecando: quem ja tem dados, ou
    * entrou numa conta que ja tem treino e dieta, nunca ve.
    */
@@ -294,7 +294,7 @@ export default function App() {
     let publicou = false
     return iniciarSyncAutomatico(() => {
       // o cartao de amigos so sai se mudou, e so fica guardado pra quem usa
-      // amigos (ver lib/amigos.ts); falhar aqui nao e motivo de aviso
+      // amigos (ver lib/social/amigos.ts); falhar aqui nao e motivo de aviso
       publicarCartao().catch(() => {})
       atualizarEnvios()
       if (publicou) return

@@ -34,8 +34,8 @@ celular.
 
 | O quê | Onde |
 |---|---|
-| Agenda, disparo com o app aberto e agenda do push | `src/lib/lembretes.ts` |
-| Inscrição deste aparelho no Web Push | `src/lib/push.ts` |
+| Agenda, disparo com o app aberto e agenda do push | `src/lib/lembretes/lembretes.ts` |
+| Inscrição deste aparelho no Web Push | `src/lib/lembretes/push.ts` |
 | Service worker (avisos com o app fechado) | `public/lembretes-sw.js`, carregado pelo `vite.config.ts` (vite-plugin-pwa, `importScripts`) |
 | Entrega no servidor | `servidor/push.js`, tabelas `push_inscricoes` e `push_avisos` |
 

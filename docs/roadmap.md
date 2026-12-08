@@ -71,11 +71,11 @@ Escolhas deliberadas da versão atual, que podem ser revistas:
 
 ## Dívida técnica
 
-- **Subpastas em `src/lib/`.** São 75 módulos numa pasta plana (agrupados por assunto em
-  [Arquitetura](arquitetura.md#srclib-regras-e-clientes)). Dividir por domínio (`xp/`,
-  `dieta/`, `social/`, `sync/`…) deixa tudo mais fácil de achar, mas mexe em centenas de
-  imports e nos testes que importam `.ts` direto: vale fazer **numa sessão só**, sem outra
-  edição em paralelo, e rodando a bateria inteira no fim.
+- **Datas soltas em `social/cartao.ts`.** Depois da divisão de `src/lib/` em subpastas
+  ([Arquitetura](arquitetura.md#srclib-regras-e-clientes)) ficou à vista que `dieta/` (`balanco`,
+  `compras`, `semanaDieta`, `tendencia`) e `sync/textoSync` dependem do `social/` só pra usar
+  `maisDias` e `haQuanto`, que são contas de data e não de amigos. Tirar as funções de data
+  pra um módulo próprio em `app/` desfaz essas dependências sem mudar comportamento.
 
 ## O que já saiu daqui
 

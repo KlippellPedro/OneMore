@@ -231,5 +231,5 @@ export const CREDITO_IMAGENS = {
   licencaUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
 }
 
-/** Todos os exercicios que tem ilustracao: a lista que o aquecimento do cache percorre (lib/aquecerIlustracoes.ts). */
+/** Todos os exercicios que tem ilustracao: a lista que o aquecimento do cache percorre (lib/treino/aquecerIlustracoes.ts). */
 export const IDS_COM_ILUSTRACAO: string[] = Object.keys(SLUGS)

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { db, uid } from '../db'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
 import { GRUPOS, GRUPOS_MUSCULARES, EQUIPAMENTOS } from '../db/catalogoExercicios'
 import { Btn, Sheet, Campo, Chip, Input, Select, Textarea } from './ui'
 import { SelectFamilia } from './Variacoes'
 import { useUI } from '../state/ui'
-import { linkSeguro } from '../lib/format'
+import { linkSeguro } from '../lib/app/format'
 import type { Exercicio, GrupoMuscular, Equipamento } from '../db/types'
 
 const linhas = (s: string) => s.split('\n').map(x => x.trim()).filter(Boolean)

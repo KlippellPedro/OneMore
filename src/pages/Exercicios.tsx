@@ -6,7 +6,7 @@ import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/catalogoExercicios
 import { Cabecalho } from '../components/Cabecalho'
 import { Btn, Input, Chip } from '../components/ui'
 import { EsqueletoLista } from '../components/Esqueleto'
-import { compararTexto, normalizar } from '../lib/format'
+import { compararTexto, normalizar } from '../lib/app/format'
 import { BotaoFavorito } from '../components/Icone'
 import { ImagemExercicio } from '../components/ImagemExercicio'
 import { FormExercicio } from '../components/FormExercicio'

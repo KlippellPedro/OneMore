@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Titulo } from '../components/Cabecalho'
 import { BarraTopo } from '../components/BarraTopo'
 import { Card } from '../components/ui'
-import { CONTATO, RESPONSAVEL, POLITICA_ATUALIZADA_EM } from '../lib/privacidade'
+import { CONTATO, RESPONSAVEL, POLITICA_ATUALIZADA_EM } from '../lib/sync/privacidade'
 
 /**
  * Politica de privacidade. Dois jeitos de chegar aqui, por isso dois exports:
@@ -15,9 +15,9 @@ import { CONTATO, RESPONSAVEL, POLITICA_ATUALIZADA_EM } from '../lib/privacidade
  *    derrubavam a tela - quem tocava em "politica de privacidade" no cadastro via
  *    "Algo deu errado".
  *
- * O texto descreve o que o codigo FAZ hoje (servidor/ e src/lib/sync.ts). Se
+ * O texto descreve o que o codigo FAZ hoje (servidor/ e src/lib/sync/sync.ts). Se
  * mudar o que o app coleta, guarda ou manda pra fora, mude aqui junto e atualize
- * POLITICA_ATUALIZADA_EM em lib/privacidade.ts.
+ * POLITICA_ATUALIZADA_EM em lib/sync/privacidade.ts.
  */
 export function Politica({ onVoltar, rotulo = 'Voltar', semConta = false }: {
   onVoltar: () => void; rotulo?: string; semConta?: boolean

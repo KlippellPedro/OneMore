@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { paiDe } from '../lib/layout'
+import { paiDe } from '../lib/app/layout'
 
 /**
  * O que o botao de voltar faz. O roteador guarda a posicao no historico em

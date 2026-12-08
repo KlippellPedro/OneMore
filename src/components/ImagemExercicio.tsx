@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { imagemExercicio } from '../db/imagensExercicios'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
 
 /**
  * Ilustracao de execucao. Os dois quadros (inicio e fim) alternam sozinhos -

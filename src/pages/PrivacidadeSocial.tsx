@@ -6,9 +6,9 @@ import { Sheet, Switch } from '../components/ui'
 import { usePerfil } from '../state/hooks'
 import { salvarPerfil, hoje } from '../db'
 import type { PrefsSocial } from '../db/types'
-import { cartaoLocal, publicarCartao } from '../lib/amigos'
-import { pedirPulso } from '../lib/pulso'
-import type { Cartao } from '../lib/cartao'
+import { cartaoLocal, publicarCartao } from '../lib/social/amigos'
+import { pedirPulso } from '../lib/social/pulso'
+import type { Cartao } from '../lib/social/cartao'
 
 /**
  * O que os amigos veem de voce, ligado e desligado em um lugar so. As quatro

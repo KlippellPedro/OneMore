@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
 import { salvarPerfil } from '../db'
-import { sugerirMetas } from '../lib/nutricao'
+import { sugerirMetas } from '../lib/dieta/nutricao'
 import { Card, Btn, Sheet, Campo, Input } from './ui'
 import { Icone } from './Icone'
 import { useUI } from '../state/ui'
-import { n0 } from '../lib/format'
+import { n0 } from '../lib/app/format'
 import type { Perfil } from '../db/types'
 
 const OBJETIVOS = [

@@ -5,7 +5,7 @@
  * Android - que so existe no Chrome com o app instalado, decide sozinho quando
  * rodar (na pratica, horas de atraso) e nao existe no iPhone. Aqui o aparelho
  * manda a AGENDA dele (os proximos avisos, ja com titulo e texto - quem sabe
- * montar e o app, ver lib/lembretes.ts) e o servidor so entrega cada um no
+ * montar e o app, ver lib/lembretes/lembretes.ts) e o servidor so entrega cada um no
  * horario. O service worker ainda confere, na chegada, se o aviso continua
  * valendo (ver public/lembretes-sw.js).
  *

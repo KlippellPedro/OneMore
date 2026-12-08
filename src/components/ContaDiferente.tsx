@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { baixarBackup, comecarLimpoNaConta, juntarNaConta, type ResultadoSync } from '../lib/sync'
+import { baixarBackup, comecarLimpoNaConta, juntarNaConta, type ResultadoSync } from '../lib/sync/sync'
 import { Btn, Card } from './ui'
 import { Icone } from './Icone'
 import { useUI } from '../state/ui'
 
 /**
  * Aparece quando a conta que acabou de entrar nao e a dona dos dados deste
- * aparelho (ver donoDosDados em lib/sync.ts) - o celular ou o PC compartilhado
+ * aparelho (ver donoDosDados em lib/sync/sync.ts) - o celular ou o PC compartilhado
  * em que outra pessoa usou o app e saiu. Sem esta pergunta, a primeira
  * sincronizacao levava os treinos, a dieta, o peso e a glicemia da outra conta
  * pra dentro desta.

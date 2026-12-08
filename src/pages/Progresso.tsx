@@ -1,22 +1,22 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, isoDia, diaMais, salvarPerfil } from '../db'
 import { usePerfil, useNivel } from '../state/hooks'
-import { coletarStats, CONQUISTAS } from '../lib/xp'
-import { registrarCorpo, volumeSessao } from '../lib/acoes'
+import { coletarStats, CONQUISTAS } from '../lib/xp/xp'
+import { registrarCorpo, volumeSessao } from '../lib/acoes/acoes'
 import { Barras } from '../components/Grafico'
 import { GraficoPeso } from '../components/GraficoPeso'
 import { useAcompanhamento } from '../state/acompanhamento'
-import { previsao } from '../lib/objetivo'
-import { MIN_DIAS_CONFIAVEIS } from '../lib/tendencia'
+import { previsao } from '../lib/dieta/objetivo'
+import { MIN_DIAS_CONFIAVEIS } from '../lib/dieta/tendencia'
 import { Titulo } from '../components/Cabecalho'
 import { Card, Btn, Sheet, Campo, Input, Barra, Chip, Vazio } from '../components/ui'
 import { useUI } from '../state/ui'
-import { n0, n1, pl, peso, dataCurta, duracao, dataNumerica } from '../lib/format'
-import { calcularProgressao, ROTULO_TENDENCIA } from '../lib/progressao'
-import { lerMedidas } from '../lib/medidas'
+import { n0, n1, pl, peso, dataCurta, duracao, dataNumerica } from '../lib/app/format'
+import { calcularProgressao, ROTULO_TENDENCIA } from '../lib/xp/progressao'
+import { lerMedidas } from '../lib/saude/medidas'
 import { useMapaExercicios } from '../state/hooks'
 import { ResumoSemana } from '../components/ResumoSemana'
 import { AbaConquistas } from '../components/Conquistas'
@@ -454,7 +454,7 @@ function SheetPeso({ aberto, fechar, pesoAtual, onSalvo }: {
       </div>
 
       <Btn variant="primary" size="lg" className="w-full mt-2" onClick={async () => {
-        // sem isto entrava peso 0, negativo ou 5000, e data vazia - ver lib/medidas.ts
+        // sem isto entrava peso 0, negativo ou 5000, e data vazia - ver lib/saude/medidas.ts
         const lido = lerMedidas(f, data, hoje())
         if (!lido.ok) return toast('Confira as medidas', 'erro', lido.erro)
         const g = await registrarCorpo(data, lido.dados)

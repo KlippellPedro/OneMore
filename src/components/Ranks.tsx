@@ -1,6 +1,6 @@
 import { useNivel } from '../state/hooks'
-import { RANKS, XP, infoRank, streakVivo, multiplicadorStreak, textoProximoRank } from '../lib/xp'
-import { n0, pl } from '../lib/format'
+import { RANKS, XP, infoRank, streakVivo, multiplicadorStreak, textoProximoRank } from '../lib/xp/xp'
+import { n0, pl } from '../lib/app/format'
 import { Sheet, Barra } from './ui'
 import { Icone } from './Icone'
 

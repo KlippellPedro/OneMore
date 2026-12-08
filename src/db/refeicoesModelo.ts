@@ -1,5 +1,5 @@
 // com .ts: o node --test importa este arquivo direto, e sem extensao ele nao acha o vizinho
-import type { Slot } from '../lib/escalar.ts'
+import type { Slot } from '../lib/dieta/escalar.ts'
 
 /**
  * Biblioteca de refeicoes pra sugerir como OPCAO de uma refeicao do plano

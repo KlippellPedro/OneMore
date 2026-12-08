@@ -15,7 +15,7 @@ alimentos, refeições-modelo e dietas prontas. Tudo mora em `src/db/`.
 | Alimentos | 249 | `seedAlimentos.ts`, `categoriasAlimento.ts`, `apelidos.ts`, `marcadores.ts` |
 | Refeições-modelo | 36 | `refeicoesModelo.ts` |
 | Dietas prontas | 2 | `dietasProntas.ts` |
-| Conquistas | 60 em 8 grupos | `src/lib/conquistas.ts` |
+| Conquistas | 60 em 8 grupos | `src/lib/xp/conquistas.ts` |
 
 ## Como o seed funciona
 
@@ -94,7 +94,7 @@ sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). O crédito 
   entram nela. Eles ficam guardados conforme aparecem na tela e, uns 8 segundos depois de
   abrir o app já instalado, o celular baixa o resto num momento ocioso (primeiro os das
   suas rotinas; nada em rede lenta nem com "economizar dados" ligado).
-  `src/lib/ilustracoes.ts` decide o que baixar, `src/lib/aquecerIlustracoes.ts` faz o
+  `src/lib/treino/ilustracoes.ts` decide o que baixar, `src/lib/treino/aquecerIlustracoes.ts` faz o
   download, e o cache se chama `ilustracoes` (`vite.config.ts`).
 
 #### Trazer uma figura nova
@@ -147,13 +147,13 @@ casa com cardio e core.
   dieta. Ver [Dieta](funcionalidades/dieta.md).
 - **2 dietas prontas** (`dietasProntas.ts`): *Dieta do Híbrido* (as opções 2 e 3 são opções
   de verdade, não só texto na nota) e *Ganho de massa com diabetes tipo 1*.
-- O **cardápio gerado** não é catálogo: sai de `src/lib/gerarPlano.ts` (ver
+- O **cardápio gerado** não é catálogo: sai de `src/lib/dieta/gerarPlano.ts` (ver
   [Desenvolvimento](desenvolvimento.md#receitas-de-mudança)).
 
 ## Músculos secundários
 
 6ª coluna de cada linha do `seedExercicios.ts` (separados por vírgula). Cada um vale **meia
-série** no cartão "Séries por músculo" (`PESO_SECUNDARIO` em `src/lib/treino.ts`). Ver
+série** no cartão "Séries por músculo" (`PESO_SECUNDARIO` em `src/lib/treino/treino.ts`). Ver
 [Treino](funcionalidades/treino.md).
 
 **De onde vem o 0,5.** Do melhor ajuste na meta-regressão de Pelland, Remmert, Robinson,

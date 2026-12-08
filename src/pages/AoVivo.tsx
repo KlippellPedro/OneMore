@@ -9,13 +9,13 @@ import { useConta } from '../state/conta'
 import { useSocial } from '../state/social'
 import { useUI } from '../state/ui'
 import { hoje } from '../db'
-import { mandarMensagem } from '../lib/mensagens'
-import { ErroApi } from '../lib/sync'
-import { lerTreinoAoVivo, type RespostaAoVivo } from '../lib/pulso'
+import { mandarMensagem } from '../lib/social/mensagens'
+import { ErroApi } from '../lib/sync/sync'
+import { lerTreinoAoVivo, type RespostaAoVivo } from '../lib/social/pulso'
 import {
   cronometro, progressoDoTreino, textoDaSerie, volumeFeito, minutosEmTexto, type TreinoAoVivo,
-} from '../lib/aoVivo'
-import { n0, pl } from '../lib/format'
+} from '../lib/social/aoVivo'
+import { n0, pl } from '../lib/app/format'
 
 /**
  * Acompanhar o treino de um amigo em tempo quase real. Consulta o servidor a

@@ -1,9 +1,9 @@
 import { create } from 'zustand'
-import type { PresencaAmigo } from '../lib/aoVivo'
+import type { PresencaAmigo } from '../lib/social/aoVivo'
 
 /**
  * A presenca dos amigos (online, treinando) como o ultimo sinal ao servidor
- * devolveu (lib/pulso.ts). Fica numa store a parte do resto do social: muda a
+ * devolveu (lib/social/pulso.ts). Fica numa store a parte do resto do social: muda a
  * cada 10-20 s e so as linhas que mostram a bolinha precisam redesenhar.
  */
 interface PresencaState {

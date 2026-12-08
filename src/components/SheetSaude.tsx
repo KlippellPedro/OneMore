@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { salvarPerfil } from '../db'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
-import { restricoesDoPerfil } from '../lib/restricoes'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
+import { restricoesDoPerfil } from '../lib/dieta/restricoes'
 import { MARCADORES, PRESETS, type Marcador } from '../db/marcadores'
 import { Card, Sheet, Chip, Switch, Input, Btn } from './ui'
 import { useUI } from '../state/ui'
 import type { Perfil as TPerfil } from '../db/types'
-import { LIMITE_SODIO_OMS } from '../lib/nutricao'
+import { LIMITE_SODIO_OMS } from '../lib/dieta/nutricao'
 
 /**
  * Recursos de saúde que têm efeito no diário, na dieta e nos filtros do catálogo.

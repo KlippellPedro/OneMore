@@ -11,18 +11,18 @@ import { useSocial } from '../state/social'
 import { useUI } from '../state/ui'
 import { usePresenca, presencaVigente } from '../state/presenca'
 import { hoje } from '../db'
-import { ErroApi } from '../lib/sync'
-import { definirConversaAberta } from '../lib/pulso'
-import { descreverPresenca } from '../lib/aoVivo'
-import { linhaDeEstado } from '../lib/ranking'
+import { ErroApi } from '../lib/sync/sync'
+import { definirConversaAberta } from '../lib/social/pulso'
+import { descreverPresenca } from '../lib/social/aoVivo'
+import { linhaDeEstado } from '../lib/social/ranking'
 import {
   lerMensagens, mandarMensagem, marcarComoLida, listarConversas, novoUuid,
-} from '../lib/mensagens'
+} from '../lib/social/mensagens'
 import {
   MAX_TEXTO, frasePorEvento, horaDaMensagem, itensDaConversa, mesclar, primeiroNome, ultimaSeq,
   type Mensagem, type RefTreino,
-} from '../lib/conversa'
-import { n0, pl } from '../lib/format'
+} from '../lib/social/conversa'
+import { n0, pl } from '../lib/app/format'
 
 /**
  * A conversa com um amigo (ou com o treinador / aluno). No celular e tela

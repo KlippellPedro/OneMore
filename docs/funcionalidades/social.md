@@ -45,7 +45,7 @@ privacidade](../../src/pages/Privacidade.tsx) dentro do app diz isso.
 
 ## O pulso
 
-O "pulso" (`src/lib/pulso.ts`) é **uma requisição só** a cada 20 s (10 s com o Social
+O "pulso" (`src/lib/social/pulso.ts`) é **uma requisição só** a cada 20 s (10 s com o Social
 aberto) que avisa que você está online e traz de volta presença, versões dos cartões,
 envios e mensagens que esperam. **Com o app em segundo plano não há consulta nenhuma**, e
 erro de rede é engolido: nunca atrapalha o treino.
@@ -58,8 +58,8 @@ máximo a cada 5 minutos).
 | O quê | Onde |
 |---|---|
 | Telas | `src/pages/Social.tsx`, `AdicionarAmigo`, `PerfilAmigo`, `AoVivo`, `Conversa`, `Notificacoes`, `Equipe`, `Aluno`, `ProgramaAluno`, `DietaAluno` |
-| Cartão, ranking, ao vivo, conversa | `src/lib/cartao.ts`, `ranking.ts`, `aoVivo.ts`, `conversa.ts` |
-| Clientes da API | `src/lib/amigos.ts`, `equipe.ts`, `envios.ts`, `mensagens.ts`, `pulso.ts` |
+| Cartão, ranking, ao vivo, conversa | `src/lib/social/cartao.ts`, `ranking.ts`, `aoVivo.ts`, `conversa.ts` |
+| Clientes da API | `src/lib/social/amigos.ts`, `equipe.ts`, `envios.ts`, `mensagens.ts`, `pulso.ts` |
 | Estado | `src/state/social.ts`, `presenca.ts`, `aoVivo.ts` |
 | Servidor | `servidor/rotas-social.js`, `rotas-equipe.js`, `amigos.js`, `social.js`, `mensagens.js`, `equipe.js` |
 | Tabelas (Postgres) | `convites`, `amizades`, `cartoes`, `equipes`, `equipe_membros`, `envios`, `presenca`, `mensagens` |

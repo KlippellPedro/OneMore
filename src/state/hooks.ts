@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useSyncExternalStore } from 'react'
 import { db, PERFIL_PADRAO, hoje } from '../db'
 import type { MarcaDieta, RegistroDieta, RegistroGlicemia } from '../db/types'
-import { calcNivel, rankDoNivel } from '../lib/xp'
+import { calcNivel, rankDoNivel } from '../lib/xp/xp'
 import {
   criarMapaEstavel, fatiaAlimentos, fatiaDietasSalvas, fatiaExercicios, fatiaPerfil, fatiaPlanos,
   fatiaRotinas, fatiaRotinasArquivadas, fatiaSemanas, fatiaSessaoAtiva,

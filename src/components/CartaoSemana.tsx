@@ -1,13 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, salvarPerfil } from '../db'
 import { useMapaAlimentos, usePerfil } from '../state/hooks'
-import { FAIXA_KCAL, gastoDiario, macrosDoRegistro, tmb } from '../lib/nutricao'
-import { pisoDeCalorias } from '../lib/objetivo'
-import { maisDias, segundaDe } from '../lib/cartao'
+import { FAIXA_KCAL, gastoDiario, macrosDoRegistro, tmb } from '../lib/dieta/nutricao'
+import { pisoDeCalorias } from '../lib/dieta/objetivo'
+import { maisDias, segundaDe } from '../lib/social/cartao'
 import {
   semanaDaDieta, alturaDaBarra, diluirNaSemana, TETO_DILUICAO, INICIAL_DIA, type DiaDaSemana, type TotaisDoDia,
-} from '../lib/semanaDieta'
-import { dataDe, diaLongo, n0, n1 } from '../lib/format'
+} from '../lib/dieta/semanaDieta'
+import { dataDe, diaLongo, n0, n1 } from '../lib/app/format'
 import { Card, Btn } from './ui'
 
 /**

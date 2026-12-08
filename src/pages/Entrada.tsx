@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import {
   entrar, criarConta, pedirLinkDeSenha, conferirLinkDeSenha, redefinirComLink, sair, donoDosDados, ErroApi,
-} from '../lib/sync'
-import type { LinkSenha } from '../lib/linkSenha'
-import { googleDisponivel, iniciarGoogle } from '../lib/google'
+} from '../lib/sync/sync'
+import type { LinkSenha } from '../lib/sync/linkSenha'
+import { googleDisponivel, iniciarGoogle } from '../lib/sync/google'
 import { ContaDiferente } from '../components/ContaDiferente'
 import { BotaoGoogle } from '../components/BotaoGoogle'
 import { Btn, Campo, Input, Chip } from '../components/ui'

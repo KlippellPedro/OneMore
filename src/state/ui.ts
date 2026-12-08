@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Conquista, GanhoXP } from '../lib/xp'
+import type { Conquista, GanhoXP } from '../lib/xp/xp'
 
 export interface Toast {
   id: number

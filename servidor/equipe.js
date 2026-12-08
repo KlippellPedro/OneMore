@@ -16,7 +16,7 @@
  *
  * ENVIOS. Entre amigos, ou do treinador pro aluno. Ficam pendentes ate quem
  * recebeu usar ou recusar. O conteudo e o mesmo formato do arquivo de semana
- * (src/lib/semana.ts) ou de dieta (src/lib/pacotes.ts) e e revalidado campo a
+ * (src/lib/treino/semana.ts) ou de dieta (src/lib/social/pacotes.ts) e e revalidado campo a
  * campo no aparelho de quem recebe; aqui so se confere forma e tamanho.
  */
 import { randomUUID } from 'node:crypto'

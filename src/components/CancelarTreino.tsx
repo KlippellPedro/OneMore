@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Btn, Card } from './ui'
 import { useCancelarTreino } from './useCancelarTreino'
-import { horaDe } from '../lib/format'
+import { horaDe } from '../lib/app/format'
 import { isoDia } from '../db'
 import type { Sessao } from '../db/types'
 

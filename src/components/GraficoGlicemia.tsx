@@ -1,5 +1,5 @@
-import { classificarGlicemia, FAIXA_ALVO } from '../lib/acoes'
-import { dataCurta, horaDe, n0 } from '../lib/format'
+import { classificarGlicemia, FAIXA_ALVO } from '../lib/acoes/acoes'
+import { dataCurta, horaDe, n0 } from '../lib/app/format'
 import type { RegistroGlicemia } from '../db/types'
 
 /**

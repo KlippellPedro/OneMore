@@ -6,8 +6,8 @@ import { EsqueletoLista } from './Esqueleto'
 import { Btn, Card, Vazio } from './ui'
 import { useSocial } from '../state/social'
 import { usePresenca, presencaVigente } from '../state/presenca'
-import { listarConversas, type ConversaDaLista } from '../lib/mensagens'
-import { previaDaConversa, tempoCurto } from '../lib/conversa'
+import { listarConversas, type ConversaDaLista } from '../lib/social/mensagens'
+import { previaDaConversa, tempoCurto } from '../lib/social/conversa'
 
 /**
  * As conversas, da mais recente pra mais antiga: com quem, a ultima mensagem e

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EXERCICIOS_SEED } from './seedExercicios.ts'
 import { GRUPOS_MUSCULARES, NAO_E_MUSCULO } from './catalogoExercicios.ts'
-import { seriesPorGrupo } from '../lib/treino.ts'
+import { seriesPorGrupo } from '../lib/treino/treino.ts'
 
 /**
  * O cartao "Series por musculo" soma meia serie pra cada musculo secundario. Um

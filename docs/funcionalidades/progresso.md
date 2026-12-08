@@ -34,5 +34,5 @@ fica na **Dieta**, pra quem ligou o recurso. Ver [Saúde e diabetes](saude.md).
 
 ## Onde fica no código
 
-`pages/Progresso.tsx`, `lib/resumo.ts` (a semana contra a anterior), `lib/progressao.ts`,
+`pages/Progresso.tsx`, `lib/xp/resumo.ts` (a semana contra a anterior), `lib/xp/progressao.ts`,
 `components/Grafico.tsx`, `components/GraficoPeso.tsx`, `state/acompanhamento.ts`.

@@ -5,9 +5,9 @@ import { db } from '../db'
 import { useConta } from '../state/conta'
 import {
   CHAVE_AVISO_CONTA, CHAVE_AVISO_INSTALAR, dispensadoAinda, dispensar, quandoDispensou, usoSuficienteParaConvidar,
-} from '../lib/convites'
-import { CHAVE_QUESTIONARIO } from '../lib/questionario'
-import { refazerQuestionario } from '../lib/aplicarQuestionario'
+} from '../lib/onboarding/convites'
+import { CHAVE_QUESTIONARIO } from '../lib/onboarding/questionario'
+import { refazerQuestionario } from '../lib/onboarding/aplicarQuestionario'
 import { Card, Btn } from './ui'
 import { Icone } from './Icone'
 import { CardInstalar } from './Instalar'

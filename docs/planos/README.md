@@ -7,7 +7,9 @@ sessão (ou outra pessoa) executar sem ter visto a conversa que os gerou. Depois
 executados, ficam aqui **só como registro** das decisões e dos motivos.
 
 > Um plano arquivado **não descreve o app de hoje**. Pra isso leia a
-> [documentação](../README.md). Se o plano e o código discordarem, vale o código.
+> [documentação](../README.md). Se o plano e o código discordarem, vale o código. Os
+> caminhos de `src/lib/` nos planos são os de quando foram escritos (a pasta era plana, sem
+> as subpastas por domínio de hoje: `src/lib/xp.ts` é `src/lib/xp/xp.ts`).
 
 ## Índice
 

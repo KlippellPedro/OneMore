@@ -1,4 +1,4 @@
-import type { Tema } from '../lib/tema'
+import type { Tema } from '../lib/app/tema'
 
 export type GrupoMuscular =
   | 'peito' | 'costas' | 'ombro' | 'biceps' | 'triceps' | 'antebraco'
@@ -42,7 +42,7 @@ export interface Exercicio {
    *
    * Nao confundir com ItemRotina.obs, que e a instrucao da rotina (quem montou o
    * treino, as vezes o personal). E pessoal: nao vai junto quando o treino e
-   * mandado pra alguem (ver paraCopia em lib/semana.ts).
+   * mandado pra alguem (ver paraCopia em lib/treino/semana.ts).
    */
   nota?: string
   /** Quando a nota foi escrita pela ultima vez - "anotado em ...". */
@@ -164,7 +164,7 @@ export interface Alimento {
   medidas: Medida[]
   custom?: boolean
   favorito?: boolean
-  /** Prato/receita da pessoa: de que e feito, pra poder editar. Os macros acima ja saem dessa conta (lib/pratos.ts). */
+  /** Prato/receita da pessoa: de que e feito, pra poder editar. Os macros acima ja saem dessa conta (lib/dieta/pratos.ts). */
   composicao?: ComposicaoPrato
   atualizadoEm: number
 }
@@ -277,7 +277,7 @@ export interface RegistroDieta {
   sodioInformado?: boolean
   /**
    * Fora do plano: nao entrou no lugar de refeicao nenhuma ("comi um acai as
-   * 23h"). Grava `refeicao = REFEICAO_EXTRA` (lib/opcoes.ts), pra entrar no
+   * 23h"). Grava `refeicao = REFEICAO_EXTRA` (lib/dieta/opcoes.ts), pra entrar no
    * indice [data+refeicao] e nao calar o lembrete de refeicao nenhuma.
    */
   extra?: boolean
@@ -342,13 +342,13 @@ export interface EventoXP {
   /**
    * Treino que gerou o evento (tipo 'treino' e 'pr'). E o que deixa apagar um
    * treino levando junto o XP dele. Eventos de antes disso nao tem - ver
-   * apagarSessao em lib/acoes.ts.
+   * apagarSessao em lib/acoes/acoes.ts.
    */
   sessaoId?: string
   /**
    * Ids das conquistas pagas neste evento (tipo 'conquista'). O ledger e o que
    * sobrevive inteiro a fusao entre aparelhos, entao e ele quem diz o que ja
-   * foi pago - ver reconstruirGamificacao em lib/xp.ts.
+   * foi pago - ver reconstruirGamificacao em lib/xp/xp.ts.
    */
   conquistas?: string[]
 }
@@ -451,12 +451,12 @@ export interface Perfil {
   /** Segunda-feira da semana cujo check-in ja foi respondido ou dispensado: nao aparece duas vezes na semana. */
   checkinSemana?: string
   lembretes?: ConfigLembretes
-  /** Cor e fundo do app. Ausente = roxo padrao - ver lib/tema.ts. */
+  /** Cor e fundo do app. Ausente = roxo padrao - ver lib/app/tema.ts. */
   tema?: Tema
   /**
    * Foto de perfil: data URL de 256 px (webp ou jpeg, uns 20 KB). Viaja no
    * backup como qualquer outro campo do perfil - a fusao decide por carimbo.
-   * Nunca SVG: ver lib/imagem.ts.
+   * Nunca SVG: ver lib/app/imagem.ts.
    */
   foto?: string
   /** A mesma foto em 96 px (menos de 8 KB): a que vai no cartao dos amigos. */
@@ -479,7 +479,7 @@ export interface Perfil {
    * Sem isso, a fusao decidiria pelo `atualizadoEm` da linha inteira, e marcar
    * uma restricao aqui enquanto liga um lembrete no outro aparelho faria um
    * apagar o outro por completo na proxima sincronizacao. Ver fundirPerfil em
-   * lib/fundir.ts. Ausente em registros gravados antes desta mudanca - a fusao
+   * lib/sync/fundir.ts. Ausente em registros gravados antes desta mudanca - a fusao
    * cai pro atualizadoEm da linha inteira nesse caso, como rede de seguranca.
    */
   camposEm?: Record<string, number>

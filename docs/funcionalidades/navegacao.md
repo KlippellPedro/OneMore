@@ -14,7 +14,7 @@
   tela inteira, segura o primeiro quadro e deixava o toque preso: no celular, era a
   "travada" de cada aba. Cada tela tem um **esqueleto** enquanto carrega.
 - Quais telas têm abas ou barra lateral, e a que aba cada uma pertence, está em
-  `src/lib/layout.ts`.
+  `src/lib/app/layout.ts`.
 
 ## Avatar do topo
 
@@ -49,7 +49,7 @@ Os detalhes estão em [Conta e sincronização](../conta-e-sincronizacao.md).
 ## Voltar do celular
 
 O botão **Voltar** fecha a janela ou o menu aberto em vez de sair da tela
-(`src/components/useSobreposicao.ts` + `src/lib/pilhaVoltar.ts`, esta última a parte pura
+(`src/components/useSobreposicao.ts` + `src/lib/app/pilhaVoltar.ts`, esta última a parte pura
 e testada).
 
 ## Instalar e atualizar

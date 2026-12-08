@@ -5,8 +5,8 @@ import { useUI } from '../state/ui'
 import {
   entrar, criarConta, sair, excluirConta, trocarSenha, sairDosOutrosAparelhos, pedirLinkDeSenha,
   sincronizar, ultimaFalhaSync, donoDosDados, ErroOutraConta, type ResultadoSync,
-} from '../lib/sync'
-import { googleDisponivel, iniciarGoogle, desconectarGoogle } from '../lib/google'
+} from '../lib/sync/sync'
+import { googleDisponivel, iniciarGoogle, desconectarGoogle } from '../lib/sync/google'
 import { Cabecalho } from '../components/Cabecalho'
 import { BotaoGoogle } from '../components/BotaoGoogle'
 import { Avatar } from '../components/Avatar'
@@ -16,7 +16,7 @@ import { Segmentado } from '../components/Segmentado'
 import { Esqueleto } from '../components/Esqueleto'
 import { ContaDiferente } from '../components/ContaDiferente'
 import { NuvemSync } from '../components/AcoesConta'
-import { textoDoSync } from '../lib/textoSync'
+import { textoDoSync } from '../lib/sync/textoSync'
 import { Btn, Campo, Card, Confirmar, Input, Sheet } from '../components/ui'
 
 /**

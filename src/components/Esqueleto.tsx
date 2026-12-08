@@ -1,4 +1,4 @@
-import type { VarianteEsqueleto } from '../lib/layout'
+import type { VarianteEsqueleto } from '../lib/app/layout'
 
 /**
  * Blocos cinza com brilho que passa, no formato do que vai chegar. Tela vazia

@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { Sheet, Btn, Campo, Input } from './ui'
 import { Icone } from './Icone'
 import { useUI, vibrar } from '../state/ui'
-import { listarAmigos, type Amigo } from '../lib/amigos'
-import { enviarParaAmigos, type TipoEnvio } from '../lib/envios'
-import type { PacoteTreino, PacoteDieta } from '../lib/pacotes'
-import { pl } from '../lib/format'
+import { listarAmigos, type Amigo } from '../lib/social/amigos'
+import { enviarParaAmigos, type TipoEnvio } from '../lib/social/envios'
+import type { PacoteTreino, PacoteDieta } from '../lib/social/pacotes'
+import { pl } from '../lib/app/format'
 
 /**
  * Manda um treino (ou dieta) pra um ou mais amigos. Quem recebe ve na tela de

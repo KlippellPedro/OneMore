@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Sheet, Chip, Stepper, Btn } from './ui'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
-import { anilhasPorLado, BARRAS } from '../lib/treino'
-import { nq } from '../lib/format'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
+import { anilhasPorLado, BARRAS } from '../lib/treino/treino'
+import { nq } from '../lib/app/format'
 
 /** Cores de competicao: e o que a maioria das academias pinta nas anilhas. */
 const COR: Record<number, string> = {

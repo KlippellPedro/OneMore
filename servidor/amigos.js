@@ -2,7 +2,7 @@
  * Amigos. Duas contas que se ligaram por um codigo de convite passam a ver o
  * CARTAO uma da outra: um resumo pequeno (nome, XP, sequencia, dias em que
  * treinou, ultimos treinos, maiores cargas) que o proprio aparelho monta e
- * manda - ver src/lib/cartao.ts.
+ * manda - ver src/lib/social/cartao.ts.
  *
  * O backup (tabela `dados`) nunca sai daqui pra outra conta. E nele que moram
  * dieta, peso, medidas e glicemia, e e por isso que o cartao e uma tabela a

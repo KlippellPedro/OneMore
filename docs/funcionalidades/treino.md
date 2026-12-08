@@ -116,10 +116,10 @@ da remada). Na barra, a parte que vem dos secundários aparece **mais clara**.
 
 | O quê | Onde |
 |---|---|
-| Contas do treino (faixa de reps, carga, anilhas, séries por músculo, duração, 1RM) | `lib/treino.ts` |
-| Bi-set e tri-set | `lib/superset.ts` |
-| Ações no banco (iniciar, concluir, corrigir, rotinas, semanas) | `lib/acoesTreino.ts`, `lib/acoesRotinas.ts` |
-| Semanas salvas | `lib/semana.ts`, `components/SemanasSalvas.tsx` |
+| Contas do treino (faixa de reps, carga, anilhas, séries por músculo, duração, 1RM) | `lib/treino/treino.ts` |
+| Bi-set e tri-set | `lib/treino/superset.ts` |
+| Ações no banco (iniciar, concluir, corrigir, rotinas, semanas) | `lib/acoes/acoesTreino.ts`, `lib/acoes/acoesRotinas.ts` |
+| Semanas salvas | `lib/treino/semana.ts`, `components/SemanasSalvas.tsx` |
 | Telas | `pages/Treinos.tsx`, `EditorRotina.tsx`, `Sessao.tsx`, `DetalheExercicio.tsx`, `Programas.tsx` |
 | Cartão de séries por músculo | `components/VolumeSemanal.tsx` |
 | Catálogo, programas, variações, ilustrações | ver [Catálogos](../catalogos.md) |

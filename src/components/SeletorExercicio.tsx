@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useExercicios } from '../state/hooks'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
 import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/catalogoExercicios'
 import { Sheet, Input, Chip, Btn } from './ui'
 import { useAutoFoco } from './useAutoFoco'
 import { Icone } from './Icone'
 import { FormExercicio } from './FormExercicio'
 import { ImagemExercicio } from './ImagemExercicio'
-import { pl, compararTexto, normalizar } from '../lib/format'
+import { pl, compararTexto, normalizar } from '../lib/app/format'
 import type { Exercicio, GrupoMuscular } from '../db/types'
-import { useGestos } from '../lib/ponteiro'
+import { useGestos } from '../lib/app/ponteiro'
 
 export function Seletor({
   aberto, fechar, onEscolher, onEscolherVarios, titulo = 'Escolher exercício', jaEscolhidos = [],

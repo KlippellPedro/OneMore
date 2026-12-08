@@ -1,14 +1,14 @@
 import { Card } from './ui'
 import { Icone } from './Icone'
 import { Avatar } from './Avatar'
-import { treinosNaSemana, gradeDeDias, quandoFoi, type Cartao } from '../lib/cartao'
-import { calcNivel, rankDoNivel, streakVivo } from '../lib/xp'
-import { n0, n1, nq, pl } from '../lib/format'
+import { treinosNaSemana, gradeDeDias, quandoFoi, type Cartao } from '../lib/social/cartao'
+import { calcNivel, rankDoNivel, streakVivo } from '../lib/xp/xp'
+import { n0, n1, nq, pl } from '../lib/app/format'
 
 /**
  * O cartao de treino de alguem: nivel, sequencia, semana, as ultimas 4
  * semanas, os ultimos treinos e as maiores cargas. Usado na tela de Amigos e
- * no painel do treinador - sempre a partir do Cartao (lib/cartao.ts), que e
+ * no painel do treinador - sempre a partir do Cartao (lib/social/cartao.ts), que e
  * tudo que sai da conta da pessoa pra esses lugares.
  */
 

@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PROGRAMAS, NIVEIS, type Programa } from '../db/programas'
 import { useMapaExercicios, useRotinas } from '../state/hooks'
-import { aplicarPrograma } from '../lib/acoes'
+import { aplicarPrograma } from '../lib/acoes/acoes'
 import { Cabecalho } from '../components/Cabecalho'
 import { Card, Btn, Chip, Sheet, Confirmar } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
-import { diaCurto, pl } from '../lib/format'
+import { diaCurto, pl } from '../lib/app/format'
 
 export default function Programas() {
   const nav = useNavigate()

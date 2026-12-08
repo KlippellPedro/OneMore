@@ -1,23 +1,23 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { db, hoje, diaMais, restaurarLinhas, apagarLinhas, salvarPerfil } from '../db'
-import { textoDoDia } from '../lib/dietas'
-import { compartilharTexto } from '../lib/arquivo'
+import { textoDoDia } from '../lib/dieta/dietas'
+import { compartilharTexto } from '../lib/app/arquivo'
 import {
   usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia, useRegistrosDoDia, useMarcasDoDia,
 } from '../state/hooks'
 import {
-  totalDoDia, macrosDoRegistro, macrosDosItens, somaMacros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
+  totalDoDia, macrosDoRegistro, macrosDosItens, somaMacros, nomeMedida, pendentesDoPlano } from '../lib/dieta/nutricao'
 import {
   registrarAlimento, comerRefeicao, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
   marcarRefeicao, desmarcarRefeicao, desfazerLancamento, fecharDia, reabrirDia, copiarRefeicoes,
   type ResultadoLancamento, type DestinoLancamento,
-} from '../lib/acoes'
+} from '../lib/acoes/acoes'
 import {
   marcaDaRefeicao, foraDasRefeicoes, agruparLancamentos, idDaMarca, ALIMENTO_RAPIDO,
   REFEICAO_EXTRA, formaDaRefeicao, OPCAO_PADRAO, pendentesDoDia as pendentesDe, proximaRefeicao,
   type GrupoDeLancamentos,
-} from '../lib/opcoes'
+} from '../lib/dieta/opcoes'
 import { SheetComiOutraCoisa, type TotalLancado } from '../components/SheetComiOutraCoisa'
 import { CartaoImpacto, type DadosImpacto } from '../components/CartaoImpacto'
 import { SheetOpcoes } from '../components/SheetOpcoes'
@@ -37,18 +37,18 @@ import { RefeicaoCard } from '../components/RefeicaoCard'
 import { Macro, AvisoRestricao, LinhaSodio } from '../components/PecasDaDieta'
 import { Card, Btn, Anel, Barra, Sheet, Confirmar } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
-import { n0, n1, nq, dataCurta, mesmoTexto, medidaPlural } from '../lib/format'
+import { n0, n1, nq, dataCurta, mesmoTexto, medidaPlural } from '../lib/app/format'
 import type {
   Alimento, RegistroDieta, PlanoRefeicao, ItemRefeicao, MomentoGlicemia, OpcaoRefeicao,
 } from '../db/types'
-import type { Substituto } from '../lib/substituicoes'
-import { LIMITE_SODIO_OMS } from '../lib/nutricao'
-import { restricoesDoPerfil } from '../lib/restricoes'
-import { previsao } from '../lib/objetivo'
-import { marcaDoDia } from '../lib/semanaDieta'
-import { proximoPasso, type PendenteDica } from '../lib/tendencia'
-import { useGestos } from '../lib/ponteiro'
-import { temDiarioGlicemia } from '../lib/saude'
+import type { Substituto } from '../lib/dieta/substituicoes'
+import { LIMITE_SODIO_OMS } from '../lib/dieta/nutricao'
+import { restricoesDoPerfil } from '../lib/dieta/restricoes'
+import { previsao } from '../lib/dieta/objetivo'
+import { marcaDoDia } from '../lib/dieta/semanaDieta'
+import { proximoPasso, type PendenteDica } from '../lib/dieta/tendencia'
+import { useGestos } from '../lib/app/ponteiro'
+import { temDiarioGlicemia } from '../lib/saude/saude'
 
 /**
  * De onde a troca partiu: de um item ja lancado no diario (troca substitui o

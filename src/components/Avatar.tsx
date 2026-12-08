@@ -1,4 +1,4 @@
-import { corDaPessoa, iniciaisDe } from '../lib/pessoa'
+import { corDaPessoa, iniciaisDe } from '../lib/social/pessoa'
 
 export type TamanhoAvatar = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 

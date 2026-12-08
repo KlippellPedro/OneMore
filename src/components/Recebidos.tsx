@@ -3,16 +3,16 @@ import { Card, Btn, Sheet, Confirmar } from './ui'
 import { Icone } from './Icone'
 import { useUI, vibrar } from '../state/ui'
 import { useMapaExercicios, useMapaAlimentos } from '../state/hooks'
-import { ultimoSync } from '../lib/sync'
+import { ultimoSync } from '../lib/sync/sync'
 import {
   listarRecebidos, resolverEnvio, adicionarTreinoRecebido, guardarTreinoRecebido, usarTreinoDoTreinador,
   usarDietaRecebida, guardarDietaRecebida, type Envio, type TipoEnvio,
-} from '../lib/envios'
-import { lerPacoteTreino, lerPacoteDieta } from '../lib/pacotes'
-import { haQuanto } from '../lib/cartao'
-import { macrosDe, somaMacros, ZERO } from '../lib/nutricao'
-import { diaCurto, n0, pl } from '../lib/format'
-import { useGestos } from '../lib/ponteiro'
+} from '../lib/social/envios'
+import { lerPacoteTreino, lerPacoteDieta } from '../lib/social/pacotes'
+import { haQuanto } from '../lib/social/cartao'
+import { macrosDe, somaMacros, ZERO } from '../lib/dieta/nutricao'
+import { diaCurto, n0, pl } from '../lib/app/format'
+import { useGestos } from '../lib/app/ponteiro'
 
 /**
  * Treinos (ou dietas) que mandaram pra pessoa e ela ainda nao decidiu. Some

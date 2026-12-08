@@ -15,7 +15,7 @@ Em **Configurações → Aparência**:
 
 ## Como a paleta é calculada
 
-A paleta inteira sai de **uma cor só** (`src/lib/tema.ts`, em OKLCH): fundo, cards, bordas
+A paleta inteira sai de **uma cor só** (`src/lib/app/tema.ts`, em OKLCH): fundo, cards, bordas
 e botões mudam juntos, com a mesma luminosidade do roxo original. Por isso o contraste não
 muda de uma cor pra outra, e o roxo padrão continua idêntico ao do começo.
 

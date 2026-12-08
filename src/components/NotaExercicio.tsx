@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Sheet, Btn, Textarea } from './ui'
 import { Icone } from './Icone'
-import { anotarExercicio, NOTA_MAX } from '../lib/acoes'
+import { anotarExercicio, NOTA_MAX } from '../lib/acoes/acoes'
 import { useUI } from '../state/ui'
-import { dataCurta } from '../lib/format'
+import { dataCurta } from '../lib/app/format'
 import { isoDia } from '../db'
 import type { Exercicio } from '../db/types'
-import { useGestos } from '../lib/ponteiro'
+import { useGestos } from '../lib/app/ponteiro'
 
 /** "anotado hoje" / "anotado em qua, 12 de nov" */
 function quando(ts?: number) {

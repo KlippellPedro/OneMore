@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { usePerfil } from '../state/hooks'
-import { temDiarioGlicemia } from '../lib/saude'
+import { temDiarioGlicemia } from '../lib/saude/saude'
 import { Segmentado } from './Segmentado'
 
 /**

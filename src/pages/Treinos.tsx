@@ -4,23 +4,23 @@ import { db, uid, restaurarLinhas } from '../db'
 import { useRotinas, useRotinasArquivadas, useMapaExercicios, useSessaoAtiva } from '../state/hooks'
 import {
   iniciarSessao, atribuirDia, restaurarRotina, arquivarRotina, desarquivarRotina, apagarArquivadas,
-} from '../lib/acoes'
+} from '../lib/acoes/acoes'
 import { corGrupo, nomeGrupo } from '../db/catalogoExercicios'
 import { Titulo } from '../components/Cabecalho'
 import { Card, Btn, Vazio, Confirmar, Sheet, Campo, Input, Chip, Secao } from '../components/ui'
-import { useTelaLarga } from '../lib/telaLarga'
-import { useMouse, gestosDe } from '../lib/ponteiro'
-import { aplicarArrasto } from '../lib/arrastarDia'
+import { useTelaLarga } from '../lib/app/telaLarga'
+import { useMouse, gestosDe } from '../lib/app/ponteiro'
+import { aplicarArrasto } from '../lib/treino/arrastarDia'
 import { useUI, vibrar } from '../state/ui'
-import { diaCurto, diaLongo, pl } from '../lib/format'
+import { diaCurto, diaLongo, pl } from '../lib/app/format'
 import { Icone } from '../components/Icone'
 import { SemanasSalvas } from '../components/SemanasSalvas'
 import { Recebidos } from '../components/Recebidos'
 import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { SheetEnviar } from '../components/SheetEnviar'
-import { pacoteDaSemanaAtual } from '../lib/envios'
+import { pacoteDaSemanaAtual } from '../lib/social/envios'
 import { VolumeSemanal } from '../components/VolumeSemanal'
-import { duracaoEstimada } from '../lib/treino'
+import { duracaoEstimada } from '../lib/treino/treino'
 import type { GrupoMuscular, Rotina } from '../db/types'
 
 const CORES = ['#8b6dd6', '#4f9aad', '#4caf87', '#c9a049', '#bd7095', '#c25f70', '#7b81be', '#a86eaf']
@@ -112,7 +112,7 @@ export default function Treinos() {
 
   /**
    * Solta a rotina num dia. A regra (quem fica com o dia, quem troca) mora em
-   * lib/arrastarDia; aqui so grava e oferece o Desfazer - mexer na semana sem
+   * lib/treino/arrastarDia; aqui so grava e oferece o Desfazer - mexer na semana sem
    * volta e o tipo de erro que custa treino.
    */
   async function soltarNoDia(rotinaId: string, deDia: number | null, paraDia: number) {

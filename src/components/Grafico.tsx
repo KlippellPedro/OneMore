@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { n0, n1, dataNumerica } from '../lib/format'
+import { n0, n1, dataNumerica } from '../lib/app/format'
 
 export interface Ponto { x: string; y: number }
 

@@ -6,11 +6,11 @@ import { EsqueletoLista } from '../components/Esqueleto'
 import { Btn, Vazio } from '../components/ui'
 import { useSocial } from '../state/social'
 import { useUI } from '../state/ui'
-import { ultimoSync } from '../lib/sync'
-import { listarRecebidos, type Envio } from '../lib/envios'
-import { listarConversas, marcarComoLida, type ConversaDaLista } from '../lib/mensagens'
-import { previaDaConversa } from '../lib/conversa'
-import { haQuanto } from '../lib/cartao'
+import { ultimoSync } from '../lib/sync/sync'
+import { listarRecebidos, type Envio } from '../lib/social/envios'
+import { listarConversas, marcarComoLida, type ConversaDaLista } from '../lib/social/mensagens'
+import { previaDaConversa } from '../lib/social/conversa'
+import { haQuanto } from '../lib/social/cartao'
 
 /**
  * O sino: tudo que espera uma resposta sua. Dois grupos:

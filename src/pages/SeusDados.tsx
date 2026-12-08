@@ -3,7 +3,7 @@ import { useConta } from '../state/conta'
 import { useUI } from '../state/ui'
 import {
   baixarBackup, importar, apagarTudo, apagarTudoNaConta, usuarioAtual, ultimoSync, ultimoBackup, type Backup,
-} from '../lib/sync'
+} from '../lib/sync/sync'
 import { rodarSeed } from '../db/seed'
 import { Cabecalho } from '../components/Cabecalho'
 import { Grupo, ListaItem } from '../components/ListaItem'

@@ -9,10 +9,10 @@ import { useUI } from '../state/ui'
 import { useMapaExercicios, useMapaAlimentos } from '../state/hooks'
 import { hoje } from '../db'
 import { calcularMelhores } from '../db/melhores'
-import { lerAluno, removerAluno, type DetalheAluno } from '../lib/equipe'
-import { semanasDeTreino, constancia, historico, diasDeDieta, situacaoDoCartao } from '../lib/painel'
-import { haQuanto, quandoFoi } from '../lib/cartao'
-import { diaCurto, n0, n1, nq, pl } from '../lib/format'
+import { lerAluno, removerAluno, type DetalheAluno } from '../lib/social/equipe'
+import { semanasDeTreino, constancia, historico, diasDeDieta, situacaoDoCartao } from '../lib/social/painel'
+import { haQuanto, quandoFoi } from '../lib/social/cartao'
+import { diaCurto, n0, n1, nq, pl } from '../lib/app/format'
 
 const OBJETIVO: Record<string, string> = { cutting: 'Perder gordura', manutencao: 'Manutenção', bulking: 'Ganhar massa' }
 

@@ -7,23 +7,23 @@ import {
   useNivel, useRotinas, useSessaoAtiva, useRegistrosDoDia,
   useAguaDoDia, useMapaAlimentos, useMapaExercicios, useGlicemiaDoDia, usePlanos, useMarcasDoDia,
 } from '../state/hooks'
-import { totalDoDia, macrosDosItens } from '../lib/nutricao'
-import { pendentesDoDia, proximaRefeicao } from '../lib/opcoes'
-import { iniciarSessao, addAgua, volumeSessao, comerRefeicao, checarMetasDoDia } from '../lib/acoes'
-import { multiplicadorStreak, streakVivo, infoRank, textoProximoRank, XP } from '../lib/xp'
+import { totalDoDia, macrosDosItens } from '../lib/dieta/nutricao'
+import { pendentesDoDia, proximaRefeicao } from '../lib/dieta/opcoes'
+import { iniciarSessao, addAgua, volumeSessao, comerRefeicao, checarMetasDoDia } from '../lib/acoes/acoes'
+import { multiplicadorStreak, streakVivo, infoRank, textoProximoRank, XP } from '../lib/xp/xp'
 import { useUI, vibrar } from '../state/ui'
 import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
-import { SECOES } from '../lib/secoes'
+import { SECOES } from '../lib/app/secoes'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
 import { SheetRanks } from '../components/Ranks'
-import { temDiarioGlicemia } from '../lib/saude'
+import { temDiarioGlicemia } from '../lib/saude/saude'
 import { BarraTopo } from '../components/BarraTopo'
-import { useTelaLarga } from '../lib/telaLarga'
+import { useTelaLarga } from '../lib/app/telaLarga'
 import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { AvisosDaHome } from '../components/AvisosDaHome'
 import { CartaoCheckin } from '../components/CartaoCheckin'
-import { n0, n1, pl, peso, dataCurta, duracao, clamp, horaDe } from '../lib/format'
+import { n0, n1, pl, peso, dataCurta, duracao, clamp, horaDe } from '../lib/app/format'
 
 interface Missao {
   id: string
@@ -82,7 +82,7 @@ export default function Home() {
   }, [hj], false)
 
   /* ---------------- missoes do dia ----------------
-   * O XP vem da tabela em lib/xp.ts, nunca escrito na mao aqui: numero copiado
+   * O XP vem da tabela em lib/xp/xp.ts, nunca escrito na mao aqui: numero copiado
    * vira mentira no primeiro ajuste do balanceamento. O treino leva "+" porque
    * o valor cresce com as series e os recordes, e tudo ainda passa pelo
    * multiplicador de streak. */

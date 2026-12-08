@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { decidirPop } from '../lib/pilhaVoltar'
+import { decidirPop } from '../lib/app/pilhaVoltar'
 
 /**
  * Voltar do celular (botao do Android, gesto do iPhone) fecha a janela aberta em
- * vez de sair da tela - ver `lib/pilhaVoltar.ts` pra regra e o motivo das
+ * vez de sair da tela - ver `lib/app/pilhaVoltar.ts` pra regra e o motivo das
  * entradas "mortas". Aqui mora so a parte que mexe no historico.
  *
  * O HashRouter guarda a posicao em `history.state` (`idx`, `key`). A entrada

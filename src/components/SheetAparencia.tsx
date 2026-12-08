@@ -6,8 +6,8 @@ import { Icone } from './Icone'
 import {
   CORES_TEMA, TEMA_PADRAO, temaDe, corDoDia,
   type Tema, type ModoTema, type FundoTema,
-} from '../lib/tema'
-import { diaCurto, diaLongo } from '../lib/format'
+} from '../lib/app/tema'
+import { diaCurto, diaLongo } from '../lib/app/format'
 import type { Perfil } from '../db/types'
 
 const MODOS: { id: ModoTema; nome: string; desc: string }[] = [

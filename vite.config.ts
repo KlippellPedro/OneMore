@@ -109,7 +109,7 @@ export default defineConfig({
           'og-image.png',
           // as 318 ilustracoes eram metade do pre-cache (1,4 MB de 2,9 MB) e disputavam banda com
           // o app abrir. Vao pelo cache de execucao abaixo e o app aquece o que falta em segundo
-          // plano (lib/aquecerIlustracoes.ts)
+          // plano (lib/treino/aquecerIlustracoes.ts)
           'exercicios/**',
         ],
         runtimeCaching: [
@@ -119,7 +119,7 @@ export default defineConfig({
             // entao um desenho revisado chega sozinho (o nome do arquivo nao leva hash)
             handler: 'StaleWhileRevalidate',
             options: {
-              // o mesmo nome de NOME_CACHE_ILUSTRACOES em src/lib/ilustracoes.ts
+              // o mesmo nome de NOME_CACHE_ILUSTRACOES em src/lib/treino/ilustracoes.ts
               cacheName: 'ilustracoes',
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 700 },

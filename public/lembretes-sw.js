@@ -73,7 +73,7 @@ const umDecimal = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, max
 const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /**
- * Como o aviso aparece. TEM que bater com opcoesNotificacao em lib/lembretes.ts:
+ * Como o aviso aparece. TEM que bater com opcoesNotificacao em lib/lembretes/lembretes.ts:
  * o mesmo aviso sai daqui (app fechado) ou de la (app aberto).
  */
 function opcoes(tipo, corpo, rota, ts, tag, ref) {
@@ -98,7 +98,7 @@ function opcoes(tipo, corpo, rota, ts, tag, ref) {
   }
 }
 
-/** Mesma regra do app (lib/lembretes.ts): nao cobra o que ja foi feito. */
+/** Mesma regra do app (lib/lembretes/lembretes.ts): nao cobra o que ja foi feito. */
 async function avaliar(bd, l) {
   if (l.tipo === 'agua') {
     const a = await lerUm(bd, 'agua', l.data)
@@ -116,7 +116,7 @@ async function avaliar(bd, l) {
   if (l.tipo === 'refeicao') {
     const doDia = (await ler(bd, 'dieta')).filter(r => r.data === l.data)
     if (doDia.some(r => semAcento(r.refeicao) === semAcento(l.ref))) return null
-    // "pulei" e "comi outra coisa no lugar" resolvem a refeicao como comer (lib/opcoes.ts).
+    // "pulei" e "comi outra coisa no lugar" resolvem a refeicao como comer (lib/dieta/opcoes.ts).
     // `ler` devolve [] se o banco ainda e de uma versao sem a tabela
     const chave = semAcento(l.ref)
     const marcada = (await ler(bd, 'marcasDieta')).some(m =>

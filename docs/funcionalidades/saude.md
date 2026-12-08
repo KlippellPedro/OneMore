@@ -43,6 +43,6 @@ o que vai pra conta.
 
 ## Onde fica no código
 
-`lib/saude.ts`, `components/SheetSaude.tsx`, `lib/acoesGlicemia.ts`, `lib/glicemia.ts`,
-`components/Glicemia.tsx`, `components/GraficoGlicemia.tsx`, `lib/restricoes.ts`,
+`lib/saude/saude.ts`, `components/SheetSaude.tsx`, `lib/acoes/acoesGlicemia.ts`, `lib/saude/glicemia.ts`,
+`components/Glicemia.tsx`, `components/GraficoGlicemia.tsx`, `lib/dieta/restricoes.ts`,
 `db/marcadores.ts`.

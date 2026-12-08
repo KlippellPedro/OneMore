@@ -98,7 +98,7 @@ const ROTAS_SEM_BANCO = {
  * Uma linha por requisicao, sucesso ou erro - e nao so quando estoura excecao.
  * Sem isto, a unica visibilidade de erro era `console.error` nos casos que
  * derrubam excecao, e a falha de sincronizacao guardada no proprio aparelho
- * de quem tomou o erro (ver registrarFalha em lib/sync.ts) - que ninguem mais
+ * de quem tomou o erro (ver registrarFalha em lib/sync/sync.ts) - que ninguem mais
  * ve sem pedir print. Isto nao manda nada pra lugar nenhum, so loga: o log da
  * Discloud ja da pra somar "quantos 503 hoje" ou "que fracao das tentativas de
  * login volta 401" sem precisar de servico de telemetria nenhum.

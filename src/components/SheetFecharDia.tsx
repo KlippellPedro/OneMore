@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Sheet, Btn } from './ui'
 import { Icone } from './Icone'
-import { n0 } from '../lib/format'
+import { n0 } from '../lib/app/format'
 
 /**
  * "Fechar o dia": o fim do diario em poucos toques. Lista so o que ainda nao tem

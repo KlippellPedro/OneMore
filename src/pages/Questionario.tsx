@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getPerfil, hoje, PERFIL_PADRAO } from '../db'
-import { aplicarQuestionario, pularQuestionario } from '../lib/aplicarQuestionario'
+import { aplicarQuestionario, pularQuestionario } from '../lib/onboarding/aplicarQuestionario'
 import {
   dadosInvalidos, planejar, DIAS_DE_TREINO,
   type DiaADia, type Local, type Nivel, type Objetivo, type Respostas,
-} from '../lib/questionario'
+} from '../lib/onboarding/questionario'
 import { PRESETS } from '../db/marcadores'
-import { n0 } from '../lib/format'
+import { n0 } from '../lib/app/format'
 import { Btn, Campo, Input, Chip } from '../components/ui'
 import { Icone } from '../components/Icone'
 import { useUI } from '../state/ui'
@@ -14,7 +14,7 @@ import { useUI } from '../state/ui'
 /**
  * O questionario da primeira abertura: quatro telas curtas e um resumo, no lugar
  * de um perfil pronto igual pra todo mundo. Roda fora do roteador, como a
- * Entrada. A conta de cada resposta fica em lib/questionario.ts.
+ * Entrada. A conta de cada resposta fica em lib/onboarding/questionario.ts.
  *
  * "Pular" existe de proposito: ninguem fica preso numa tela de cadastro. Quem
  * pula ve o app em branco e um recado na Inicio pra montar depois.

@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { hoje } from '../db'
 import { usePerfil, useMapaAlimentos, usePlanos, useAlimentos } from '../state/hooks'
-import { totalDoPlano } from '../lib/nutricao'
-import { listaDeCompras, pesoCompra } from '../lib/compras'
-import { n0, pl } from '../lib/format'
-import { useGestos } from '../lib/ponteiro'
+import { totalDoPlano } from '../lib/dieta/nutricao'
+import { listaDeCompras, pesoCompra } from '../lib/dieta/compras'
+import { n0, pl } from '../lib/app/format'
+import { useGestos } from '../lib/app/ponteiro'
 
 const DIAS = [1, 3, 7, 15, 30]
 

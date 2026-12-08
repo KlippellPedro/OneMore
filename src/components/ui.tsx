@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { clamp } from '../lib/format'
+import { clamp } from '../lib/app/format'
 import { Icone } from './Icone'
 import { useDialogo } from './useDialogo'
 
@@ -27,7 +27,7 @@ export function Secao({ titulo, acao, children, cor }: {
   titulo: string; acao?: ReactNode; children: ReactNode
   /**
    * Cor do marcador. O padrao e a cor da secao em que a pagina esta (ver
-   * lib/secoes.ts); passe explicito quando o bloco falar de OUTRA secao - e o
+   * lib/app/secoes.ts); passe explicito quando o bloco falar de OUTRA secao - e o
    * caso da Home, que mostra um pedaco de cada uma.
    */
   cor?: string

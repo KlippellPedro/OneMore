@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { usuarioAtual, donoDosDados } from '../lib/sync'
-import { perfilDoGoogle } from '../lib/google'
-import { decidirPreenchimento, blobDeDataUrl, type RetornoGoogle } from '../lib/googleRetorno'
+import { usuarioAtual, donoDosDados } from '../lib/sync/sync'
+import { perfilDoGoogle } from '../lib/sync/google'
+import { decidirPreenchimento, blobDeDataUrl, type RetornoGoogle } from '../lib/sync/googleRetorno'
 import { getPerfil, salvarPerfil, PERFIL_PADRAO } from '../db'
-import { prepararFoto } from '../lib/imagem'
+import { prepararFoto } from '../lib/app/imagem'
 import { TelaContaDiferente } from '../pages/Entrada'
 import { useUI } from '../state/ui'
 

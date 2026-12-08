@@ -16,20 +16,20 @@ import { useSocial } from '../state/social'
 import { usePresenca, presencaVigente } from '../state/presenca'
 import { useRotinas } from '../state/hooks'
 import { hoje } from '../db'
-import { removerAmigo } from '../lib/amigos'
-import { ErroApi } from '../lib/sync'
-import { mandarMensagem, novoUuid } from '../lib/mensagens'
-import { primeiroNome } from '../lib/conversa'
-import { pacoteDaSemanaAtual } from '../lib/envios'
-import { calcNivel, rankDoNivel } from '../lib/xp'
-import { haQuanto } from '../lib/cartao'
-import { streakDoCartao } from '../lib/ranking'
-import { descreverPresenca } from '../lib/aoVivo'
-import { pl } from '../lib/format'
+import { removerAmigo } from '../lib/social/amigos'
+import { ErroApi } from '../lib/sync/sync'
+import { mandarMensagem, novoUuid } from '../lib/social/mensagens'
+import { primeiroNome } from '../lib/social/conversa'
+import { pacoteDaSemanaAtual } from '../lib/social/envios'
+import { calcNivel, rankDoNivel } from '../lib/xp/xp'
+import { haQuanto } from '../lib/social/cartao'
+import { streakDoCartao } from '../lib/social/ranking'
+import { descreverPresenca } from '../lib/social/aoVivo'
+import { pl } from '../lib/app/format'
 
 /**
  * O amigo por dentro: quem e, como esta indo na semana, os ultimos treinos e
- * as maiores cargas - tudo do cartao dele (lib/cartao.ts). Daqui da pra mandar
+ * as maiores cargas - tudo do cartao dele (lib/social/cartao.ts). Daqui da pra mandar
  * um treino e desfazer a amizade.
  */
 export default function PerfilAmigo() {

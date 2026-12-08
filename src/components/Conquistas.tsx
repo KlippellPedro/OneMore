@@ -2,8 +2,8 @@ import { useState } from 'react'
 import {
   conquistasPorGrupo, fracaoDaConquista, proximasConquistas, resumoConquistas,
   type Conquista, type StatsConquista,
-} from '../lib/xp'
-import { n0 } from '../lib/format'
+} from '../lib/xp/xp'
+import { n0 } from '../lib/app/format'
 import { Card, Barra, Chip } from './ui'
 import { Icone } from './Icone'
 

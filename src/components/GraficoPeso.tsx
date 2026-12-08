@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { n1, dataNumerica } from '../lib/format'
-import { diasEntre, type PontoTendencia } from '../lib/tendencia'
+import { n1, dataNumerica } from '../lib/app/format'
+import { diasEntre, type PontoTendencia } from '../lib/dieta/tendencia'
 
 /**
  * O peso com a tendencia por cima: pontos pequenos (a balanca de cada dia, que oscila) e a

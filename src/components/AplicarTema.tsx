@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { usePerfilCarregado, useRotinas, useSessaoAtiva } from '../state/hooks'
-import { aplicarTema, corDoDia, temaDe, variaveisDoTema } from '../lib/tema'
+import { aplicarTema, corDoDia, temaDe, variaveisDoTema } from '../lib/app/tema'
 
 /**
  * Pinta o app com o tema do perfil. Nao desenha nada: so escreve as variaveis

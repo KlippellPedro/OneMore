@@ -74,7 +74,7 @@ ver [docs/publicar.md](docs/publicar.md).
 
 ```
 .
-├── src/             o app (PWA): db/ (dados e catálogos), lib/ (regras), components/, pages/, state/
+├── src/             o app (PWA): db/ (dados e catálogos), lib/ (regras, em subpastas por domínio), components/, pages/, state/
 ├── servidor.js      ponto de entrada: serve o site e a API na mesma origem
 ├── servidor/        a API em Node puro (sem framework) + Postgres
 ├── testes/          testes de ponta a ponta (telas e API) e o "Google de mentira"

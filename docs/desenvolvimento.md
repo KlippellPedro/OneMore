@@ -196,6 +196,9 @@ tem `WebSocket` global).
 - **Mensagem de commit**: `Area: descricao curta sem acento`. Exemplos reais:
   `Treino: anotacao por exercicio e cancelar treino com Desfazer`,
   `Sync: aparelho novo nao apaga o perfil da conta`. O corpo explica o porquê, em tópicos.
+- **`src/lib/` em subpastas por domínio** (`xp/`, `dieta/`, `social/`, `sync/`…): módulo novo
+  entra na pasta do assunto e o teste (`.test.mjs`) vai junto, ao lado. O mapa está em
+  [Arquitetura](arquitetura.md#srclib-regras-e-clientes).
 - **Sem biblioteca de componentes.** Ícones são SVG próprios (`src/components/Icone.tsx`);
   nada de emoji na interface.
 - **Servidor**: Node puro, sem framework. As rotas ficam num **mapa de correspondência
@@ -212,7 +215,7 @@ tem `WebSocket` global).
 
 A pessoa que usa o app já perdeu treinos por um bug de sincronização, então:
 
-- Mexer na **sincronização e fusão** (`src/lib/sync.ts`, `src/lib/fundir.ts`), no **seed**
+- Mexer na **sincronização e fusão** (`src/lib/sync/sync.ts`, `src/lib/sync/fundir.ts`), no **seed**
   (`src/db/seed.ts`) ou no **registro de séries** da Sessão pede cuidado redobrado e teste.
   Se precisar de um gancho (avisar a interface que uma sincronização terminou),
   **acrescente** um evento sem mudar o fluxo.
@@ -227,18 +230,18 @@ A pessoa que usa o app já perdeu treinos por um bug de sincronização, então:
 
 ### Mudar as regras de XP
 
-`src/lib/xp.ts`: a constante `XP` tem os valores. `src/lib/nivel.ts`: `xpDoNivel()` tem a
-curva e `RANKS` a escada. `src/lib/conquistas.ts`: `CONQUISTAS` tem a lista. O **`id` de uma
+`src/lib/xp/xp.ts`: a constante `XP` tem os valores. `src/lib/xp/nivel.ts`: `xpDoNivel()` tem a
+curva e `RANKS` a escada. `src/lib/xp/conquistas.ts`: `CONQUISTAS` tem a lista. O **`id` de uma
 conquista nunca muda** (ele viaja no XP já pago), e o nome não leva vírgula nem repete.
 Toda concessão de XP passa por `darXP()`, o único lugar que mexe no XP, no streak e nas
 conquistas. Ver [XP e conquistas](funcionalidades/xp-e-conquistas.md).
 
 ### Mudar o cardápio gerado
 
-`src/lib/gerarPlano.ts`: a constante `MODELO` define as refeições, os alimentos de cada uma
+`src/lib/dieta/gerarPlano.ts`: a constante `MODELO` define as refeições, os alimentos de cada uma
 e a fatia de carboidrato que cada refeição carrega. O comentário no topo explica a ordem de
 cálculo: ela não é óbvia e mexer nela quebra o total de calorias. A escala de porções está
-em `src/lib/escalar.ts`, com teste de regressão do cardápio gerado.
+em `src/lib/dieta/escalar.ts`, com teste de regressão do cardápio gerado.
 
 ### Adicionar um programa de treino
 
@@ -263,5 +266,5 @@ a cada abertura (não precisa subir versão); pra **alimentos**, suba `VERSAO_AL
 ### Adicionar uma tabela no Dexie
 
 Versão **nova** em `src/db/index.ts`; se a pessoa cria os dados, entre na lista `TABELAS` de
-`src/lib/sync.ts` (o `esquema.test.mjs` confere); se é derivada, entre em `TABELAS_DERIVADAS`
+`src/lib/sync/sync.ts` (o `esquema.test.mjs` confere); se é derivada, entre em `TABELAS_DERIVADAS`
 e em `DERIVADAS` (`index.ts`) pra não acordar a sincronização.

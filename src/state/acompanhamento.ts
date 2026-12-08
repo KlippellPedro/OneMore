@@ -1,20 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje } from '../db'
 import type { MarcaDieta, RegistroCorpo, RegistroDieta } from '../db/types'
-import { macrosDoRegistro, tmb } from '../lib/nutricao'
-import { gastoEstimado } from '../lib/objetivo'
-import { maisDias } from '../lib/cartao'
-import { MINIMO_DO_DIA, marcaDoDia } from '../lib/semanaDieta'
+import { macrosDoRegistro, tmb } from '../lib/dieta/nutricao'
+import { gastoEstimado } from '../lib/dieta/objetivo'
+import { maisDias } from '../lib/social/cartao'
+import { MINIMO_DO_DIA, marcaDoDia } from '../lib/dieta/semanaDieta'
 import {
   tendenciaDoPeso, ritmoReal, gastoMedido, checkinSemanal, JANELA_GASTO,
   type Checkin, type DiaKcal, type GastoMedido, type Pesagem, type PontoTendencia, type RitmoReal,
-} from '../lib/tendencia'
+} from '../lib/dieta/tendencia'
 import { usePerfil, useMapaAlimentos } from './hooks'
 
 /**
  * O acompanhamento do corpo pra telas: junta o peso (tabela corpo) e o diario das ultimas
  * semanas e entrega a tendencia, o ritmo real, o gasto medido e o check-in. As contas
- * ficam em lib/tendencia.ts; aqui so se le do banco e se monta a entrada.
+ * ficam em lib/dieta/tendencia.ts; aqui so se le do banco e se monta a entrada.
  */
 
 export interface Acompanhamento {

@@ -204,13 +204,13 @@ como um **envio** e decide quando usar. Ver [Social e equipe](social.md).
 
 | O quê | Onde |
 |---|---|
-| Gerador e escala de porções | `lib/escalar.ts`, `lib/gerarPlano.ts` |
-| Opções, fora do plano, estados da refeição | `lib/opcoes.ts`, `lib/sugestoes.ts`, `db/refeicoesModelo.ts` |
-| Balanço e cartão de impacto | `lib/balanco.ts`, `components/CartaoImpacto.tsx` |
-| Objetivo, ritmo e previsão | `lib/objetivo.ts`, `pages/ObjetivoDieta.tsx` |
-| Semana, diluição, fechar o dia | `lib/semanaDieta.ts`, `components/CartaoSemana.tsx`, `components/SheetFecharDia.tsx` |
-| Tendência, gasto medido, check-in, próximo passo | `lib/tendencia.ts`, `state/acompanhamento.ts` |
-| Pratos, compras, compartilhar | `lib/pratos.ts`, `lib/compras.ts`, `lib/dietas.ts` |
+| Gerador e escala de porções | `lib/dieta/escalar.ts`, `lib/dieta/gerarPlano.ts` |
+| Opções, fora do plano, estados da refeição | `lib/dieta/opcoes.ts`, `lib/dieta/sugestoes.ts`, `db/refeicoesModelo.ts` |
+| Balanço e cartão de impacto | `lib/dieta/balanco.ts`, `components/CartaoImpacto.tsx` |
+| Objetivo, ritmo e previsão | `lib/dieta/objetivo.ts`, `pages/ObjetivoDieta.tsx` |
+| Semana, diluição, fechar o dia | `lib/dieta/semanaDieta.ts`, `components/CartaoSemana.tsx`, `components/SheetFecharDia.tsx` |
+| Tendência, gasto medido, check-in, próximo passo | `lib/dieta/tendencia.ts`, `state/acompanhamento.ts` |
+| Pratos, compras, compartilhar | `lib/dieta/pratos.ts`, `lib/dieta/compras.ts`, `lib/dieta/dietas.ts` |
 | Catálogo de alimentos | `db/seedAlimentos.ts`, `db/apelidos.ts`, `db/marcadores.ts` |
 
 O raciocínio completo por trás destas telas e as decisões que foram tomadas estão no

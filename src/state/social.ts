@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import { ErroApi } from '../lib/sync'
-import { listarAmigos, type Amigo } from '../lib/amigos'
+import { ErroApi } from '../lib/sync/sync'
+import { listarAmigos, type Amigo } from '../lib/social/amigos'
 import { usePresenca } from './presenca'
 
 /**

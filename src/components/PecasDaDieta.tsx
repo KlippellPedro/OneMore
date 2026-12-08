@@ -1,7 +1,7 @@
 import { Icone } from './Icone'
 import { Barra } from './ui'
-import { n0, clamp } from '../lib/format'
-import { conflitos, textoConflito } from '../lib/restricoes'
+import { n0, clamp } from '../lib/app/format'
+import { conflitos, textoConflito } from '../lib/dieta/restricoes'
 import type { Marcador } from '../db/marcadores'
 
 export function Macro({ nome, atual, meta, cor }: { nome: string; atual: number; meta: number; cor: string }) {

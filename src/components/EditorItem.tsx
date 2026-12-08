@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ultimasSeries } from '../lib/acoes'
+import { ultimasSeries } from '../lib/acoes/acoes'
 import { corGrupo, nomeGrupo } from '../db/catalogoExercicios'
 import { Btn, Sheet, Campo, Input, Chip, Stepper } from './ui'
-import { tempo } from '../lib/format'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { tempo } from '../lib/app/format'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
 import { Icone } from './Icone'
 import { ImagemExercicio } from './ImagemExercicio'
-import type { InfoBloco } from '../lib/superset'
+import type { InfoBloco } from '../lib/treino/superset'
 import type { ItemRotina } from '../db/types'
 
 const REPS_RAPIDAS = ['5', '6-8', '8-12', '10-12', '12-15', '15-20', '30s', '45s', '60s', 'até a falha']

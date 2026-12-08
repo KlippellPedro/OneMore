@@ -1,18 +1,18 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { hoje, salvarPerfil } from '../db'
-import { registrarCorpo, trocarPlano } from '../lib/acoes'
+import { registrarCorpo, trocarPlano } from '../lib/acoes/acoes'
 import { usePerfil, usePlanos, useMapaAlimentos } from '../state/hooks'
 import { useUI } from '../state/ui'
 import {
   metasDoObjetivo, previsao, alvoCoerente, avisoDoAlvo, ajustarPlanoAoObjetivo, RITMOS, KCAL_POR_KG,
   type Objetivo,
-} from '../lib/objetivo'
-import { macrosDosItens, somaMacros } from '../lib/nutricao'
+} from '../lib/dieta/objetivo'
+import { macrosDosItens, somaMacros } from '../lib/dieta/nutricao'
 import { Cabecalho } from '../components/Cabecalho'
 import { Card, Btn, Campo, Input, Chip } from '../components/ui'
 import { Icone } from '../components/Icone'
-import { n0 } from '../lib/format'
+import { n0 } from '../lib/app/format'
 import type { ItemRefeicao, Perfil } from '../db/types'
 
 const OBJETIVOS: { v: Objetivo; nome: string; desc: string }[] = [

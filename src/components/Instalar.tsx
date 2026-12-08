@@ -1,8 +1,8 @@
-import { usePodeInstalar, instalar, ehIOS, instalado } from '../lib/instalar'
+import { usePodeInstalar, instalar, ehIOS, instalado } from '../lib/app/instalar'
 import { useUI } from '../state/ui'
 import { Card, Btn } from './ui'
 import { Icone } from './Icone'
-import { useGestos } from '../lib/ponteiro'
+import { useGestos } from '../lib/app/ponteiro'
 
 /**
  * Convite pra instalar. Some sozinho quando ja esta instalado ou quando o

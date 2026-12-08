@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { registrarGlicemia, classificarGlicemia, FAIXA_ALVO } from '../lib/acoes'
-import { useRedefinirQuando } from '../lib/useRedefinirQuando'
-import { problemaNaGlicemia, MOMENTOS, nomeMomento } from '../lib/glicemia'
+import { registrarGlicemia, classificarGlicemia, FAIXA_ALVO } from '../lib/acoes/acoes'
+import { useRedefinirQuando } from '../lib/app/useRedefinirQuando'
+import { problemaNaGlicemia, MOMENTOS, nomeMomento } from '../lib/saude/glicemia'
 import { useUI, vibrar } from '../state/ui'
 import { Sheet, Campo, Input, Btn, Chip, Card } from './ui'
-import { n0, horaDe } from '../lib/format'
+import { n0, horaDe } from '../lib/app/format'
 import type { MomentoGlicemia, RegistroGlicemia } from '../db/types'
 
 /**

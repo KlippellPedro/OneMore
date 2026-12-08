@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useUI } from '../state/ui'
-import { ErroApi } from '../lib/sync'
-import { mandarMensagem, reacaoJaMandada, lembrarReacao } from '../lib/mensagens'
-import { primeiroNome, type Emoji } from '../lib/conversa'
+import { ErroApi } from '../lib/sync/sync'
+import { mandarMensagem, reacaoJaMandada, lembrarReacao } from '../lib/social/mensagens'
+import { primeiroNome, type Emoji } from '../lib/social/conversa'
 
 /**
  * Os tres botoes de reacao a um treino de um amigo. Cada toque manda uma

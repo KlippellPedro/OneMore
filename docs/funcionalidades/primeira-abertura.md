@@ -32,8 +32,8 @@ com o perfil, o treino e a dieta de uma pessoa só, e agora cada um começa pelo
 
 | O quê | Onde |
 |---|---|
-| Regras puras e testadas (metas, programa, avisos) | `src/lib/questionario.ts` |
-| O que grava no banco | `src/lib/aplicarQuestionario.ts` |
+| Regras puras e testadas (metas, programa, avisos) | `src/lib/onboarding/questionario.ts` |
+| O que grava no banco | `src/lib/onboarding/aplicarQuestionario.ts` |
 | A tela | `src/pages/Questionario.tsx` |
 | A marca | `localStorage`, chave `onemore:questionario`, valores `feito`, `pulado`, `existente` ou `refazer` |
 
@@ -56,5 +56,5 @@ hoje**.
 A tela fica **acesa** enquanto um treino está aberto, pra o celular não apagar no meio do
 descanso.
 
-O código do botão de instalação e da detecção de iPhone está em `src/lib/instalar.ts` e
+O código do botão de instalação e da detecção de iPhone está em `src/lib/app/instalar.ts` e
 `src/components/Instalar.tsx`.

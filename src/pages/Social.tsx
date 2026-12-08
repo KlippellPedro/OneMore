@@ -16,20 +16,20 @@ import { useConta } from '../state/conta'
 import { useSocial } from '../state/social'
 import { usePresenca, presencaVigente } from '../state/presenca'
 import { hoje } from '../db'
-import { cartaoLocal, type Amigo } from '../lib/amigos'
-import { estadoEquipe, type EstadoEquipe } from '../lib/equipe'
-import { quandoFoi, type Cartao } from '../lib/cartao'
-import { calcNivel, rankDoNivel } from '../lib/xp'
+import { cartaoLocal, type Amigo } from '../lib/social/amigos'
+import { estadoEquipe, type EstadoEquipe } from '../lib/social/equipe'
+import { quandoFoi, type Cartao } from '../lib/social/cartao'
+import { calcNivel, rankDoNivel } from '../lib/xp/xp'
 import {
   atividadeDosAmigos, linhaDeEstado, marcaDeRecordes, medalhaDe, pessoaDoAmigo, rankingDaSemana,
   recordesNovos, streakDoCartao, topDoRanking, type ItemAtividade, type LinhaRanking, type Medalha, type Pessoa,
-} from '../lib/ranking'
-import { descreverPresenca, ordenarComPresenca, type PresencaAmigo } from '../lib/aoVivo'
-import { n0, n1, pl } from '../lib/format'
+} from '../lib/social/ranking'
+import { descreverPresenca, ordenarComPresenca, type PresencaAmigo } from '../lib/social/aoVivo'
+import { n0, n1, pl } from '../lib/app/format'
 
 /**
  * A aba Social: amigos, ranking da semana e atividade. Tudo vem do cartao que
- * cada amigo publica (lib/cartao.ts) - nada de dieta, peso, saude nem e-mail.
+ * cada amigo publica (lib/social/cartao.ts) - nada de dieta, peso, saude nem e-mail.
  * No celular sao tres abas (Amigos | Atividade | Conversas); no PC as duas
  * primeiras ficam lado a lado e as conversas tem tela propria (balao no topo).
  */

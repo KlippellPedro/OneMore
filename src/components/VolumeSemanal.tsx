@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Card } from './ui'
 import { Segmentado } from './Segmentado'
 import { corGrupo, nomeGrupo } from '../db/catalogoExercicios'
-import { nq } from '../lib/format'
-import { seriesPorGrupo, FAIXA_SEMANAL, PESO_SECUNDARIO } from '../lib/treino'
+import { nq } from '../lib/app/format'
+import { seriesPorGrupo, FAIXA_SEMANAL, PESO_SECUNDARIO } from '../lib/treino/treino'
 import type { Exercicio, Rotina } from '../db/types'
 
 type Modo = 'principal' | 'secundarios'
@@ -22,7 +22,7 @@ function modoSalvo(): Modo {
  *
  * Dois jeitos de contar: so o musculo principal de cada exercicio, ou tambem os
  * secundarios (o remador trabalha o biceps), cada um valendo meia serie - ver
- * PESO_SECUNDARIO em lib/treino.ts.
+ * PESO_SECUNDARIO em lib/treino/treino.ts.
  */
 export function VolumeSemanal({ rotinas, mapaEx }: { rotinas: Rotina[]; mapaEx: Map<string, Exercicio> }) {
   const [aberto, setAberto] = useState(false)

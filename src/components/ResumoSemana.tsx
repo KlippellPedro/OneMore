@@ -1,9 +1,9 @@
 import { Card } from './ui'
 import { Icone } from './Icone'
 import { useUI } from '../state/ui'
-import { resumoSemanal, textoDaSemana } from '../lib/resumo'
-import { compartilharTexto } from '../lib/arquivo'
-import { n0, peso, diaCurto } from '../lib/format'
+import { resumoSemanal, textoDaSemana } from '../lib/xp/resumo'
+import { compartilharTexto } from '../lib/app/arquivo'
+import { n0, peso, diaCurto } from '../lib/app/format'
 import type { EventoXP, Sessao } from '../db/types'
 
 /**

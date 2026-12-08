@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { usePerfil, useMapaAlimentos, usePlanos } from '../state/hooks'
-import { totalDoPlano, macrosDe, nomeMedida } from '../lib/nutricao'
-import { n0, nq, diaCurto } from '../lib/format'
+import { totalDoPlano, macrosDe, nomeMedida } from '../lib/dieta/nutricao'
+import { n0, nq, diaCurto } from '../lib/app/format'
 
 export default function ImprimirDieta() {
   const perfil = usePerfil()

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { useTelaLarga } from '../lib/telaLarga'
+import { useTelaLarga } from '../lib/app/telaLarga'
 import { db, uid, apagarLinha, restaurarLinhas } from '../db'
-import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
+import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/dieta/restricoes'
 import { useAlimentos, usePerfil } from '../state/hooks'
 import { CATEGORIAS_ALIMENTO } from '../db/categoriasAlimento'
 import { casaBusca } from '../db/apelidos'
@@ -10,9 +10,9 @@ import { SheetPrato } from '../components/SheetPrato'
 import { Btn, Input, Chip, Sheet, Campo, Select, Confirmar, Card } from '../components/ui'
 import { BotaoFavorito, Icone } from '../components/Icone'
 import { useUI } from '../state/ui'
-import { n0, n1, mesmoTexto, compararTexto, normalizar } from '../lib/format'
+import { n0, n1, mesmoTexto, compararTexto, normalizar } from '../lib/app/format'
 import type { Alimento, Medida } from '../db/types'
-import { useGestos } from '../lib/ponteiro'
+import { useGestos } from '../lib/app/ponteiro'
 
 export default function Alimentos() {
   const g = useGestos()

@@ -5,7 +5,7 @@ import type {
   Lembrete, Apagado, SemanaSalva, MarcaDieta,
 } from './types'
 import { calcularMelhores, type MelhorExercicio } from './melhores'
-import { completarSnapshotRegistro } from '../lib/nutricao'
+import { completarSnapshotRegistro } from '../lib/dieta/nutricao'
 
 export class OneMoreDB extends Dexie {
   exercicios!: Table<Exercicio, string>

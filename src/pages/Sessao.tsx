@@ -6,7 +6,7 @@ import { useMapaExercicios } from '../state/hooks'
 import {
   concluirSessao, ultimasSeries, serieAnterior, recordeDe, volumeSessao,
   renumerarSeries, type ResumoSessao, type Recorde,
-} from '../lib/acoes'
+} from '../lib/acoes/acoes'
 import type { SerieAnterior } from '../db/melhores'
 import { corGrupo } from '../db/catalogoExercicios'
 import { Seletor } from '../components/SeletorExercicio'
@@ -18,10 +18,10 @@ import { CalculadoraAnilhas } from '../components/Anilhas'
 import { NotaExercicio } from '../components/NotaExercicio'
 import { useCancelarTreino } from '../components/useCancelarTreino'
 import { useUI, vibrar } from '../state/ui'
-import { tempo, duracao, peso, n0, nq, dataCurta, clamp } from '../lib/format'
-import { sugerirCarga, faixaDeReps, textoDoTreino } from '../lib/treino'
-import { infoDosBlocos, proximoNoBloco, type InfoBloco } from '../lib/superset'
-import { compartilharTexto } from '../lib/arquivo'
+import { tempo, duracao, peso, n0, nq, dataCurta, clamp } from '../lib/app/format'
+import { sugerirCarga, faixaDeReps, textoDoTreino } from '../lib/treino/treino'
+import { infoDosBlocos, proximoNoBloco, type InfoBloco } from '../lib/treino/superset'
+import { compartilharTexto } from '../lib/app/arquivo'
 import { isoDia } from '../db'
 import type { Sessao as TSessao, SerieLog } from '../db/types'
 
@@ -388,7 +388,7 @@ export default function Sessao() {
   async function finalizar() {
     setConfirmarFim(false)
     // dois toques no Confirmar antes de o dialogo sumir: o segundo nao faz nada.
-    // (concluirSessao tambem se protege - ver lib/acoes.ts)
+    // (concluirSessao tambem se protege - ver lib/acoes/acoes.ts)
     if (finalizando.current) return
     finalizando.current = true
     setFechando(true)

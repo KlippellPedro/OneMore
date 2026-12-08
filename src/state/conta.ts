@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { useEffect, useState } from 'react'
 import {
   chamar, ErroApi, ultimoSync, ultimaFalhaSync, sincronizandoAgora, EVENTO_SYNC, type Usuario,
-} from '../lib/sync'
+} from '../lib/sync/sync'
 import { useSocial } from './social'
 
 /**

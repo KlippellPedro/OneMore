@@ -24,12 +24,12 @@ XP, o XP sobe o nível e o nível leva a ranks. A parte de saúde **não** é ga
 - A **sequência** (streak) de dias ativos multiplica todo o XP, até **1,6×** em 30 dias
   seguidos (+2% por dia).
 - Séries de aquecimento não contam, e treino vazio não rende XP.
-- Toda concessão de XP passa por `darXP()` em `lib/xp.ts`, que é o único lugar que mexe no
+- Toda concessão de XP passa por `darXP()` em `lib/xp/xp.ts`, que é o único lugar que mexe no
   XP, na sequência e nas conquistas.
 
 ## Nível e ranks
 
-A curva de nível é progressiva (`lib/nivel.ts`). Os **8 ranks** vão de Ferro a Lenda:
+A curva de nível é progressiva (`lib/xp/nivel.ts`). Os **8 ranks** vão de Ferro a Lenda:
 
 | Rank | A partir do nível |
 |---|---|
@@ -71,7 +71,7 @@ app comemora o "dia perfeito". Animação de level up e de conquista, com vibra�
 
 | O quê | Onde |
 |---|---|
-| Valores de XP, sequência, concessão | `lib/xp.ts` |
-| Curva de nível e ranks | `lib/nivel.ts` |
-| Catálogo de conquistas | `lib/conquistas.ts` |
+| Valores de XP, sequência, concessão | `lib/xp/xp.ts` |
+| Curva de nível e ranks | `lib/xp/nivel.ts` |
+| Catálogo de conquistas | `lib/xp/conquistas.ts` |
 | Telas | `components/Conquistas.tsx`, `components/Ranks.tsx`, `pages/Home.tsx` |

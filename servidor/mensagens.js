@@ -69,7 +69,7 @@ function refDaReacao(r) {
   }
 }
 
-/** O treino compartilhado: os campos de TreinoCartao (src/lib/cartao.ts), e so eles. */
+/** O treino compartilhado: os campos de TreinoCartao (src/lib/social/cartao.ts), e so eles. */
 function refDoTreino(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null
   if (typeof r.dia !== 'string' || !DIA.test(r.dia)) return null

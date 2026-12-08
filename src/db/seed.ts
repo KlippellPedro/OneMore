@@ -1,5 +1,5 @@
 import { db, getPerfil } from './index'
-import { CHAVE_QUESTIONARIO, type MarcaQuestionario } from '../lib/questionario'
+import { CHAVE_QUESTIONARIO, type MarcaQuestionario } from '../lib/onboarding/questionario'
 import { migrarDeForja } from './migrar'
 
 const VERSAO_SEED = 3
@@ -93,7 +93,7 @@ async function executarSeed() {
   /**
    * Antes o seed montava aqui um setup pronto (perfil, treino e dieta de uma
    * pessoa so) pra todo mundo. Agora quem decide e o questionario da primeira
-   * abertura (ver lib/questionario.ts): o seed so cuida do catalogo e nunca
+   * abertura (ver lib/onboarding/questionario.ts): o seed so cuida do catalogo e nunca
    * cria treino nem dieta. Aparelho que ja tem dados nao e perguntado - a marca
    * "existente" garante isso mesmo depois de o aparelho ser apagado e refeito.
    */

@@ -93,22 +93,23 @@ Detalhes e como mexer: [Catálogos](catalogos.md).
 
 ### `src/lib/`: regras e clientes
 
-São 75 módulos e 41 testes. A pasta é **plana**: o agrupamento abaixo é por assunto. (Dividir
-em subpastas por domínio está no [roadmap](roadmap.md).)
+São 75 módulos e 41 testes, em **dez subpastas por domínio**. O teste de cada módulo mora ao
+lado dele (`xp/nivel.ts` e `xp/nivel.test.mjs`). Módulo novo entra na pasta do seu assunto;
+pasta nova só se for um assunto novo. Quem importa usa o caminho com a pasta
+(`../lib/xp/xp`, ou `./xp.ts` entre vizinhos).
 
-| Domínio | Módulos |
+| Pasta | Módulos |
 |---|---|
-| **XP, nível, conquistas** | `xp` (único lugar que concede XP: `darXP()`), `nivel` (curva e ranks), `conquistas` (catálogo e contas), `resumo` (semana contra semana), `progressao` |
-| **Ações no banco** | `acoes` (só reexporta), `acoesTreino`, `acoesDieta`, `acoesRotinas`, `acoesGlicemia` |
-| **Treino** | `treino` (séries por músculo, duração, `PESO_SECUNDARIO`), `superset`, `semana` (semanas salvas e exercício compartilhado), `arrastarDia`, `atalhos`, `ilustracoes`, `aquecerIlustracoes` |
-| **Dieta** | `gerarPlano`, `escalar`, `nutricao` (TMB, macros), `balanco`, `objetivo`, `tendencia`, `semanaDieta`, `opcoes`, `sugestoes`, `pratos`, `dietas`, `compras`, `restricoes`, `substituicoes` |
-| **Saúde** | `saude`, `glicemia`, `medidas` (faixas plausíveis, só barram erro de digitação) |
-| **Sincronização e conta** | `sync` (backup e cliente), `fundir` (regra de fusão), `textoSync`, `google`, `googleRetorno`, `linkSenha`, `privacidade` |
-| **Primeira abertura** | `questionario` (regras puras), `aplicarQuestionario` (grava), `convites` (recados da Home) |
-| **Social** | `pulso`, `cartao`, `ranking`, `aoVivo`, `conversa`, `amigos`, `equipe`, `envios`, `mensagens`, `pacotes`, `painel`, `avisos`, `pessoa` |
-| **Lembretes e push** | `lembretes`, `push` |
-| **Aparência e layout** | `tema`, `secoes`, `layout`, `telas` (cada tela é um pedaço do JS), `telaLarga`, `ponteiro`, `pilhaVoltar` |
-| **App e PWA** | `atualizacao`, `atualizacaoRegra`, `instalar`, `erros`, `som`, `imagem`, `arquivo`, `format` |
+| `xp/` | XP, nível, conquistas: `xp` (único lugar que concede XP: `darXP()`), `nivel` (curva e ranks), `conquistas` (catálogo e contas), `resumo` (semana contra semana), `progressao` |
+| `acoes/` | ações no banco: `acoes` (só reexporta; o resto do app importa dele), `acoesTreino`, `acoesDieta`, `acoesRotinas`, `acoesGlicemia` |
+| `treino/` | `treino` (séries por músculo, duração, `PESO_SECUNDARIO`), `superset`, `semana` (semanas salvas e exercício compartilhado), `arrastarDia`, `atalhos`, `ilustracoes`, `aquecerIlustracoes` |
+| `dieta/` | `gerarPlano`, `escalar`, `nutricao` (TMB, macros), `balanco`, `objetivo`, `tendencia`, `semanaDieta`, `opcoes`, `sugestoes`, `pratos`, `dietas`, `compras`, `restricoes`, `substituicoes` |
+| `saude/` | `saude`, `glicemia`, `medidas` (faixas plausíveis, só barram erro de digitação) |
+| `sync/` | sincronização e conta: `sync` (backup e cliente), `fundir` (regra de fusão), `textoSync`, `google`, `googleRetorno`, `linkSenha`, `privacidade` |
+| `onboarding/` | primeira abertura: `questionario` (regras puras), `aplicarQuestionario` (grava), `convites` (recados da Home) |
+| `social/` | `pulso`, `cartao`, `ranking`, `aoVivo`, `conversa`, `amigos`, `equipe`, `envios`, `mensagens`, `pacotes`, `painel`, `avisos`, `pessoa` |
+| `lembretes/` | `lembretes`, `push` |
+| `app/` | aparência, layout e PWA: `tema`, `secoes`, `layout`, `telas` (cada tela é um pedaço do JS), `telaLarga`, `ponteiro`, `pilhaVoltar`, `useRedefinirQuando`, `atualizacao`, `atualizacaoRegra`, `instalar`, `erros`, `som`, `imagem`, `arquivo`, `format`; o `pwaApi.test.mjs` confere o `vite.config.ts` (o service worker não responde `/api/` com o `index.html`) |
 
 ### `src/components/`
 
@@ -120,7 +121,7 @@ blocos de tela (gráficos SVG, seletores, sheets, cartões).
 ### `src/pages/`
 
 Uma tela por arquivo (37). Cada tela, exceto a Início e a Entrada, é um pedaço separado do
-JS, carregado sob demanda (`src/lib/telas.ts`).
+JS, carregado sob demanda (`src/lib/app/telas.ts`).
 
 ### `src/state/`
 
@@ -170,7 +171,7 @@ que agenda a publicação automática, sem ninguém precisar marcar "sujo" à m�
 Regras de ouro ao mexer no schema:
 
 - Versão nova do Dexie **soma**; nunca edite uma versão antiga.
-- Tabela nova que a pessoa cria precisa entrar na lista do `src/lib/sync.ts` (o
+- Tabela nova que a pessoa cria precisa entrar na lista do `src/lib/sync/sync.ts` (o
   `esquema.test.mjs` confere que toda tabela citada no sync existe no banco).
 - Índices e chaves de ícone **sem acento** (o teste recusa).
 

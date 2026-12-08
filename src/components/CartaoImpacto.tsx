@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { useMapaAlimentos, usePerfil, useRegistrosDoDia } from '../state/hooks'
-import { gastoDiario, macrosDoRegistro, totalDoDia } from '../lib/nutricao'
-import { balancoDaSemana, diasDaSemanaAte, impactoDoLancamento } from '../lib/balanco'
-import { segundaDe } from '../lib/cartao'
-import { temDiarioGlicemia } from '../lib/saude'
-import { n0 } from '../lib/format'
+import { gastoDiario, macrosDoRegistro, totalDoDia } from '../lib/dieta/nutricao'
+import { balancoDaSemana, diasDaSemanaAte, impactoDoLancamento } from '../lib/dieta/balanco'
+import { segundaDe } from '../lib/social/cartao'
+import { temDiarioGlicemia } from '../lib/saude/saude'
+import { n0 } from '../lib/app/format'
 import { Sheet, Btn } from './ui'
 
 /**
@@ -13,7 +13,7 @@ import { Sheet, Btn } from './ui'
  *
  * O tom e de conta, nao de bronca: mostra o numero, compara com a meta E com o
  * gasto do corpo (passar da meta nao e engordar) e lembra que o que decide e a
- * semana. As frases vem de lib/balanco.ts - uma regra so pra todas as telas.
+ * semana. As frases vem de lib/dieta/balanco.ts - uma regra so pra todas as telas.
  */
 
 export interface DadosImpacto {

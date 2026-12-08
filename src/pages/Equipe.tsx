@@ -7,17 +7,17 @@ import { Recebidos } from '../components/Recebidos'
 import { useUI, vibrar } from '../state/ui'
 import { usePerfil } from '../state/hooks'
 import { hoje } from '../db'
-import { usuarioAtual } from '../lib/sync'
-import { publicarCartao } from '../lib/amigos'
-import { codigoDoTexto, quandoFoi } from '../lib/cartao'
-import { situacaoDoCartao, ordemDeAtencao, type Situacao } from '../lib/painel'
+import { usuarioAtual } from '../lib/sync/sync'
+import { publicarCartao } from '../lib/social/amigos'
+import { codigoDoTexto, quandoFoi } from '../lib/social/cartao'
+import { situacaoDoCartao, ordemDeAtencao, type Situacao } from '../lib/social/painel'
 import {
   estadoEquipe, criarEquipe, editarEquipe, desfazerEquipe, entrarNaEquipe, mudarPermissoes, sairDaEquipe,
   linkDaEquipe, type EstadoEquipe, type MinhaEquipe, type EquipeQueParticipo,
-} from '../lib/equipe'
-import { compartilharTexto } from '../lib/arquivo'
-import { calcNivel, rankDoNivel } from '../lib/xp'
-import { pl } from '../lib/format'
+} from '../lib/social/equipe'
+import { compartilharTexto } from '../lib/app/arquivo'
+import { calcNivel, rankDoNivel } from '../lib/xp/xp'
+import { pl } from '../lib/app/format'
 
 /**
  * Equipe: o lado do treinador (alunos, painel, montar treino e dieta) e o lado

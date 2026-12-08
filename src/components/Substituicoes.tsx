@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { useAlimentos, usePerfil } from '../state/hooks'
 import {
   equivalentes, noMacro, ROTULO_CHAVE, UNIDADE_CHAVE, type Substituto,
-} from '../lib/substituicoes'
+} from '../lib/dieta/substituicoes'
 import { Sheet, Chip, Card } from './ui'
-import { n0, n1, nq, medidaPlural } from '../lib/format'
+import { n0, n1, nq, medidaPlural } from '../lib/app/format'
 import type { Alimento } from '../db/types'
-import { semConflito, restricoesDoPerfil } from '../lib/restricoes'
-import { useGestos } from '../lib/ponteiro'
+import { semConflito, restricoesDoPerfil } from '../lib/dieta/restricoes'
+import { useGestos } from '../lib/app/ponteiro'
 
 /** O que está na mesa e vai ser trocado. */
 export interface AlvoTroca {

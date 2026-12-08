@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Confirmar } from './ui'
-import { descartarSessao, restaurarSessao } from '../lib/acoes'
+import { descartarSessao, restaurarSessao } from '../lib/acoes/acoes'
 import { useUI, vibrar } from '../state/ui'
-import { pl } from '../lib/format'
+import { pl } from '../lib/app/format'
 import type { Sessao } from '../db/types'
 
 /**

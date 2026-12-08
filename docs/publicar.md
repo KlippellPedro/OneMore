@@ -104,14 +104,14 @@ detectar, **recarrega sozinho quando é seguro** (logo ao abrir ou ao voltar pro
 
 - No meio de um **treino**, de uma **edição** ou com um **campo de texto em foco**, ele
   **não** recarrega: mostra "Nova versão pronta" e espera o toque em *Atualizar*. A regra
-  está em `src/lib/atualizacaoRegra.ts`.
+  está em `src/lib/app/atualizacaoRegra.ts`.
 - Na primeira abertura depois de um deploy, o celular ainda pode mostrar a versão antiga
   **uma vez** (é ela que baixa a nova); na seguinte já vem a nova.
 
 ## Erros em produção
 
 Quando o app dá erro na mão de alguém (erro de tela, erro solto ou promessa rejeitada sem
-tratamento), ele manda um relato pro servidor (`POST /api/erro`, `src/lib/erros.ts`) e o
+tratamento), ele manda um relato pro servidor (`POST /api/erro`, `src/lib/app/erros.ts`) e o
 servidor escreve **uma linha** no log:
 
 ```
@@ -135,7 +135,7 @@ dieta, nome nem e-mail (e-mail que apareça no texto do erro é mascarado); a po
 privacidade conta isso. Ruído que não é bug (rede caindo, versão velha pedindo um pedaço que
 não existe mais, service worker que o navegador não deixa registrar) é filtrado no app.
 
-Código: `servidor/erros.js` (valida e encolhe o relato) e `src/lib/erros.ts` (puro e
+Código: `servidor/erros.js` (valida e encolhe o relato) e `src/lib/app/erros.ts` (puro e
 testado).
 
 ## Segurança do servidor

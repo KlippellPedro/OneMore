@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { BarraTopo } from './BarraTopo'
 import { useVoltar } from './useVoltar'
 
-/** Cabecalho de pagina interna, com voltar. A tela de cima (sem historico) vem de `paiDe`, em lib/layout.ts. */
+/** Cabecalho de pagina interna, com voltar. A tela de cima (sem historico) vem de `paiDe`, em lib/app/layout.ts. */
 export function Cabecalho({ titulo, sub, acao, voltarPara, antesDeVoltar }: {
   titulo: string; sub?: string; acao?: ReactNode; voltarPara?: string
   /**

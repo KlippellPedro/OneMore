@@ -2,16 +2,16 @@ import { useMemo, useRef, useState } from 'react'
 import { useSemanas } from '../state/hooks'
 import {
   salvarSemana, atualizarSemana, restaurarSemana, apagarSemana, baixarSemana, importarSemana,
-} from '../lib/acoes'
-import { mesmaSemana, resumoSemana, retratoDaSemana } from '../lib/semana'
+} from '../lib/acoes/acoes'
+import { mesmaSemana, resumoSemana, retratoDaSemana } from '../lib/treino/semana'
 import { Card, Btn, Sheet, Campo, Input, Confirmar } from './ui'
 import { Icone } from './Icone'
 import { SheetEnviar } from './SheetEnviar'
-import { pacoteDeTreino } from '../lib/pacotes'
+import { pacoteDeTreino } from '../lib/social/pacotes'
 import { useUI, vibrar } from '../state/ui'
-import { diaCurto, pl } from '../lib/format'
+import { diaCurto, pl } from '../lib/app/format'
 import type { Rotina, SemanaSalva } from '../db/types'
-import { useGestos } from '../lib/ponteiro'
+import { useGestos } from '../lib/app/ponteiro'
 
 /** Semana comecando na segunda, igual a tela de Treino. */
 const SEMANA = [1, 2, 3, 4, 5, 6, 0]
