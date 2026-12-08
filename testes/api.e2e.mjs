@@ -271,7 +271,7 @@ console.log('# login com Google (Google falso)')
   const FALSO = process.env.ONEMORE_GOOGLE
   const cfg = (await req('GET', '/config')).j
   if (!FALSO) {
-    console.log('  pulado: suba servidor/google-falso.mjs e o servidor com as variaveis do Google (veja o topo de google-falso.mjs) e rode com ONEMORE_GOOGLE=http://127.0.0.1:8098')
+    console.log('  pulado: suba testes/google-falso.mjs e o servidor com as variaveis do Google (veja o topo de google-falso.mjs) e rode com ONEMORE_GOOGLE=http://127.0.0.1:8098')
   } else if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(FALSO)) {
     console.log('  Recusado: ONEMORE_GOOGLE nao e local.'); falhas++
   } else if (!cfg?.google) {

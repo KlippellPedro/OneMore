@@ -15,7 +15,7 @@
  *                       Ignorado quando PRODUCAO=1.
  *
  * As chaves do Google (login com Google) NAO servem pra mandar e-mail: sao outra
- * coisa. Ver o README, "E-mail".
+ * coisa. Ver docs/conta-e-sincronizacao.md ("Esqueci a senha").
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

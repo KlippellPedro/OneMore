@@ -43,7 +43,7 @@ const urlLocal = v => {
  * configuracao, nunca do cabecalho Host - que da pra forjar.
  *
  * GOOGLE_AUTH_URL e GOOGLE_TOKEN_URL existem so pra testar com um Google falso
- * (servidor/google-falso.mjs) e sao ignoradas com PRODUCAO=1.
+ * (testes/google-falso.mjs) e sao ignoradas com PRODUCAO=1.
  */
 export function lerConfigGoogle(env = process.env) {
   const clientId = String(env.GOOGLE_CLIENT_ID ?? '').trim()

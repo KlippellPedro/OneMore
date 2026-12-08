@@ -9,7 +9,7 @@
  *
  * Como usar (tres terminais, ou tres processos em segundo plano):
  *
- *   node servidor/google-falso.mjs                          # porta 8098
+ *   node testes/google-falso.mjs                            # porta 8098
  *   GOOGLE_CLIENT_ID=teste-client-id GOOGLE_CLIENT_SECRET=teste-client-secret \
  *   GOOGLE_AUTH_URL=http://127.0.0.1:8098/auth GOOGLE_TOKEN_URL=http://127.0.0.1:8098/token \
  *   DATABASE_URL=... node servidor.js --porta=8099          # o servidor, apontando pra ele

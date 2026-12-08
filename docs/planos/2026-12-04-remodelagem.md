@@ -1,9 +1,56 @@
 # OneMore: plano de remodelagem (navegação, conta, social e login)
 
-> Documento de passagem. Foi escrito pra outro modelo executar **sem ter visto a
-> conversa que o gerou**. Leia inteiro antes de mexer em qualquer arquivo.
-> Escrito em 2026-12-04, a partir do código do commit `c2e08e0` com a obra de
-> responsividade pro PC ainda em andamento (ver seção 1).
+> **✅ Plano concluído e arquivado.** Foi escrito em 2026-12-04 e executado entre
+> 2026-12-04 e 2026-12-05. O que está abaixo é o **plano como foi pensado**,
+> guardado como registro das decisões e dos motivos. Ele **não** descreve o app de
+> hoje: pra isso leia a [documentação](../README.md). Se este texto e o código
+> discordarem, vale o código.
+
+## Status por fase
+
+| Fase | O que entregou | Commits | Situação |
+|---|---|---|---|
+| Pré-requisito (seção 1) | Responsividade pro PC: layout em colunas, atalhos no editor, arrastar rotina pra um dia | `785f317` | ✅ feito |
+| F0 | Pré-voo (sem commit) | — | ✅ feito |
+| F1 | Fundação visual: fonte Inter, escala de texto, ícones novos, componentes base | `01c7c9c` | ✅ feito |
+| F2 | Navegação nova: cinco abas, menu da conta, mini-player, rota Social | `c77e9c9`, `37c12f6` | ✅ feito |
+| F3 | Perfil como vitrine, Editar perfil com foto, Conta, Configurações e Seus dados | `9ba37bd` | ✅ feito |
+| F4 | Social, parte 1: hub com ranking e atividade, adicionar amigo, perfil do amigo | `a3be4d3`, `2187cd9` | ✅ feito |
+| F5 | Presença online e treino ao vivo | `3f59b37` | ✅ feito |
+| F6 | Conversas, reações e "Bora treinar?" | `669f765` | ✅ feito |
+| F7 | Login com Google e a nova tela de Entrada | `a79e152`, `5039b3d` | ✅ feito |
+| F8 | Polimento, acessibilidade e documentação | `34dc12f`, `d32a4b4` | ✅ feito |
+
+## O que mudou no caminho
+
+- **Código de recuperação virou link por e-mail.** O plano mantinha o código de
+  recuperação pra conta com senha. Depois ele foi trocado pelo "Esqueci a senha"
+  com link de uso único enviado por e-mail (`e13fa2b`). Ver
+  [Conta e sincronização](../conta-e-sincronizacao.md).
+- **Onboarding (item 1 do backlog) saiu como o questionário da primeira abertura**,
+  que monta perfil, metas, treino e cardápio de cada pessoa. Ver
+  [Primeira abertura](../funcionalidades/primeira-abertura.md).
+- **Arquivos com outro nome.** `src/pages/Amigos.tsx` deixou de existir (a rota
+  `/amigos` só redireciona). O estado do social mora em `src/state/social.ts` e os
+  clientes da API em `src/lib/amigos.ts`, `equipe.ts`, `envios.ts` e `mensagens.ts`,
+  e não num `src/lib/social.ts`.
+- **Seção 14 (o que só o usuário podia fazer).** As credenciais do Google e do
+  e-mail entram por variáveis de ambiente. O passo a passo vigente está em
+  [Publicar na Discloud](../publicar.md).
+
+## O que ficou pra depois
+
+Dos 14 itens do backlog (seção 13), só o onboarding foi feito. Os outros 13
+(desafios entre amigos, comparar recordes, treino como imagem, busca rápida no PC,
+tema claro, SSE, bloquear e denunciar etc.) seguem no [roadmap](../roadmap.md).
+
+---
+
+> **Nota original do plano** (mantida como estava): "Documento de passagem. Foi
+> escrito pra outro modelo executar **sem ter visto a conversa que o gerou**. Leia
+> inteiro antes de mexer em qualquer arquivo. Escrito em 2026-12-04, a partir do
+> código do commit `c2e08e0` com a obra de responsividade pro PC ainda em
+> andamento (ver seção 1)."
 
 ---
 
@@ -84,7 +131,7 @@
    (`postgres:16-alpine` em `127.0.0.1:55432`), com o servidor rodando a partir
    de uma pasta vazia (pra `process.loadEnvFile()` não achar o `.env`) ou com
    um script que importa `servidor/banco.js` e `servidor/api.js` direto. Os
-   detalhes estão no `README.md`, seção "Rodando".
+   detalhes estão em `docs/desenvolvimento.md`.
 7. **Service worker e PWA não funcionam no painel de navegador embutido do app
    Claude**: ele recusa qualquer registro de service worker. Pra testar
    notificações e o modo offline, use o Chrome instalado em `--headless=new`

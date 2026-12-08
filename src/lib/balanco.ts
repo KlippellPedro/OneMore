@@ -79,7 +79,7 @@ export interface Impacto {
 
 const kg = (v: number) => n1(Math.abs(v))
 
-/** O texto do cartao de impacto. Ver as regras de 6.4 do PLANO-DIETA.md. */
+/** O texto do cartao de impacto. Ver as regras de 6.4 em docs/planos/2026-12-08-dieta.md. */
 export function impactoDoLancamento(e: EntradaImpacto): Impacto {
   const difMeta = e.totalDoDia - e.meta
   const difGasto = e.totalDoDia - e.gasto

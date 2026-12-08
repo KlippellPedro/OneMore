@@ -145,7 +145,7 @@ if (!existsSync(join(SITE, 'index.html'))) {
 
 const servidor = await servirBuild()
 const origem = `http://127.0.0.1:${servidor.address().port}`
-// caminho curto de proposito: o Chrome no Windows quebra com perfil em pasta funda (ver README)
+// caminho curto de proposito: o Chrome no Windows quebra com perfil em pasta funda (ver docs/desenvolvimento.md)
 const perfil = join(tmpdir(), `om-t${process.pid}`)
 mkdirSync(perfil, { recursive: true })
 const { cmd, on, fechar } = await abrirChrome(caminhoChrome, perfil)

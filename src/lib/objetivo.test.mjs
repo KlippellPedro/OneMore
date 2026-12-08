@@ -10,7 +10,7 @@ import { ALIMENTOS_SEED } from '../db/seedAlimentos.ts'
 
 const alimentos = new Map(ALIMENTOS_SEED.map(a => [a.id, a]))
 
-// o exemplo trabalhado do PLANO-DIETA.md (6.2): homem, 28 anos, 180 cm, 85 kg, moderado
+// o exemplo trabalhado do plano da dieta (docs/planos/2026-12-08-dieta.md, 6.2): homem, 28 anos, 180 cm, 85 kg, moderado
 const hoje = new Date()
 const nascimento28 = `${hoje.getFullYear() - 28}-01-01`
 const HOMEM = { sexo: 'M', pesoKg: 85, alturaCm: 180, nascimento: nascimento28, atividade: 1.55, objetivo: 'cutting' }

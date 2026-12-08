@@ -4,9 +4,9 @@
 #  - site: tipos + build, lint, testes unitarios, as telas num Chrome de verdade e
 #          auditoria do que vai pra producao.
 #  - api:  o teste de ponta a ponta da API contra um Postgres descartavel -
-#          o mesmo passo a passo do cabecalho de servidor/api.e2e.mjs.
+#          o mesmo passo a passo do cabecalho de testes/api.e2e.mjs.
 #
-# Nao faz deploy: subir pra Discloud continua sendo manual (ver README).
+# Nao faz deploy: subir pra Discloud continua sendo manual (ver docs/publicar.md).
 name: CI
 
 on:
