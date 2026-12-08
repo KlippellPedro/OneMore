@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { db, hoje, diaMais, restaurarLinhas, apagarLinhas } from '../db'
+import { db, hoje, diaMais, restaurarLinhas, apagarLinhas, salvarPerfil } from '../db'
 import { textoDoDia } from '../lib/dietas'
 import { compartilharTexto } from '../lib/arquivo'
 import {
@@ -88,13 +88,15 @@ export default function Dieta() {
    * refeicao abrem a Dieta com um pedido na URL:
    *   ?outra=1           abre o "Comi outra coisa";
    *   ?outra=<refeicao>  abre ele ja no lugar dessa refeicao;
-   *   ?comer=<refeicao>  lanca a refeicao (a opcao do dia) e deixa desfazer.
+   *   ?comer=<refeicao>  lanca a refeicao (a opcao do dia) e deixa desfazer;
+   *   ?fechar=1          abre o "Fechar o dia" de hoje (o aviso da noite).
    * Atende uma vez e limpa o parametro: senao voltar pra Dieta repetiria o pedido. O ref
    * segura o StrictMode, que roda o efeito duas vezes em desenvolvimento.
    */
   const [params, setParams] = useSearchParams()
   const pedidoOutra = params.get('outra')
   const pedidoComer = params.get('comer')
+  const pedidoFechar = params.get('fechar')
   const atendido = useRef(false)
   useEffect(() => {
     if (pedidoOutra === null) { atendido.current = false; return }
@@ -127,6 +129,17 @@ export default function Dieta() {
     atendidoComer.current = true
     atenderComer(pedidoComer)
   }, [pedidoComer, data, planos.length, mapa.size])
+  const atendidoFechar = useRef(false)
+  const abrirFechar = useEffectEvent(() => {
+    setParams({}, { replace: true })
+    queueMicrotask(() => { setData(hoje()); setFechando(true) })
+  })
+  useEffect(() => {
+    if (pedidoFechar === null) { atendidoFechar.current = false; return }
+    if (atendidoFechar.current) return
+    atendidoFechar.current = true
+    abrirFechar()
+  }, [pedidoFechar])
   const [refeicaoAlvo, setRefeicaoAlvo] = useState<string | null>(null)
   /** Trava do "comi a refeicao": um toque, um lancamento. */
   const lancando = useRef(false)
@@ -352,6 +365,8 @@ export default function Dieta() {
   async function fecharODia() {
     const { antes, ganho } = await fecharDia(data, perfil.metaKcal)
     setFechando(false)
+    // a oferta do aviso da noite aparece uma vez: quem fechou o dia ja a viu
+    if (ofertaFechar) void salvarPerfil({ ofertaFecharVista: true })
     vibrar([20, 40, 20])
     if (ganho) celebrar(ganho)
     toast('Dia fechado', 'ok', ganho ? 'Dia registrado: tudo anotado' : undefined, {
@@ -361,6 +376,9 @@ export default function Dieta() {
       },
     })
   }
+
+  /** Oferece o aviso da noite uma vez, a quem ainda nao viu nem ligou. */
+  const ofertaFechar = !perfil.ofertaFecharVista && !perfil.lembretes?.fechar?.ativo && !diaFechado
 
   async function reabrirODia() {
     const antes = await reabrirDia(data)
@@ -782,7 +800,8 @@ export default function Dieta() {
         onOutraCoisa={nome => setOutra({ noLugar: nome })}
         onPular={nome => { void pular(nome) }}
         onAlgoAMais={() => setOutra({ noLugar: null })}
-        onFechar={() => { void fecharODia() }} onReabrir={() => { void reabrirODia() }} />
+        onFechar={() => { void fecharODia() }} onReabrir={() => { void reabrirODia() }}
+        ofertaAviso={ofertaFechar} onDispensarOferta={() => { void salvarPerfil({ ofertaFecharVista: true }) }} />
 
       <SheetComiOutraCoisa aberto={!!outra} fechar={() => setOutra(null)} data={data}
         refeicoes={planos.filter(p => p.itens.length > 0).map(p => p.nome)}

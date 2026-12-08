@@ -317,6 +317,20 @@ export default function Lembretes() {
             </p>
           </Bloco>
 
+          {/* -------- fechar o dia -------- */}
+          <Bloco icone="lua" titulo="Fechar o dia"
+            sub={`Um aviso as ${c.fechar.horario} pra fechar o diario`}
+            ligado={c.fechar.ativo} onLigar={v => mudar({ fechar: { ...c.fechar, ativo: v } })}>
+            <label className="block">
+              <span className="block text-[11px] font-semibold text-muted mb-1.5">Horário do aviso</span>
+              <Input type="time" value={c.fechar.horario}
+                onChange={e => mudar({ fechar: { ...c.fechar, horario: e.target.value } })} />
+            </label>
+            <p className="text-[11px] text-muted mt-2.5 leading-relaxed">
+              O aviso abre direto o fechamento do dia. Se você já fechou o dia, ele não sai.
+            </p>
+          </Bloco>
+
           {/* -------- glicemia -------- */}
           {temDiarioGlicemia(perfil) && (
             <Bloco icone="sangue" titulo="Glicemia"

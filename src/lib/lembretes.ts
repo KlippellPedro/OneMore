@@ -193,7 +193,7 @@ export function lembretesDoDia(
   }
 
   // "Fechar o dia": um aviso a noite. Desligado por padrao - quem quer liga na tela de lembretes
-  if (c.fechar.ativo && /^d{2}:d{2}$/.test(c.fechar.horario)) {
+  if (c.fechar.ativo && /^\d{2}:\d{2}$/.test(c.fechar.horario)) {
     lista.push({
       id: `fechar-${data}`,
       tipo: 'fechar',

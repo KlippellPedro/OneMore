@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Sheet, Btn } from './ui'
 import { Icone } from './Icone'
 import { n0 } from '../lib/format'
@@ -23,6 +24,7 @@ export interface RefeicaoPendente {
 export function SheetFecharDia({
   aberto, fechar, titulo, total, meta, pendentes, fechado,
   onComerPlano, onOpcoes, onOutraCoisa, onPular, onAlgoAMais, onFechar, onReabrir,
+  ofertaAviso, onDispensarOferta,
 }: {
   aberto: boolean
   fechar: () => void
@@ -39,6 +41,9 @@ export function SheetFecharDia({
   onAlgoAMais: () => void
   onFechar: () => void
   onReabrir: () => void
+  /** Mostra a oferta (uma vez so) de um aviso de fechar o dia a noite. */
+  ofertaAviso?: boolean
+  onDispensarOferta?: () => void
 }) {
   const dif = total - meta
   return (
@@ -106,6 +111,22 @@ export function SheetFecharDia({
             e rende XP mesmo acima da meta: o que vale é registrar, não comer pouco.
           </p>
         </>
+      )}
+
+      {ofertaAviso && (
+        <div className="mt-4 p-3 rounded-xl bg-surface border border-line/60">
+          <p className="text-[13px] font-bold">Quer um aviso à noite?</p>
+          <p className="text-[11.5px] text-muted leading-snug mt-0.5 mb-2.5">
+            Um lembrete às 21:30 que abre direto aqui. Dá pra mudar o horário depois.
+          </p>
+          <div className="flex gap-2">
+            <Link to="/lembretes" onClick={onDispensarOferta}
+              className="h-9 px-4 inline-flex items-center rounded-xl grad-accent text-white text-[12.5px] font-bold">
+              Ver lembretes
+            </Link>
+            <Btn size="sm" variant="ghost" onClick={onDispensarOferta}>Agora não</Btn>
+          </div>
+        </div>
       )}
     </Sheet>
   )
