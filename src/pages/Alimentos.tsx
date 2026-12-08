@@ -310,11 +310,15 @@ function EditorAlimento({ alvo, fechar, onSalvo, onApagar }: {
         Sódio opcional por 100 {f.unidadeBase}. Para produto embalado, prefira o rótulo da marca.
       </p>
 
-      {base?.fonte ? (
+      {base?.fonte?.startsWith('TACO') ? (
         <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf"
           target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-accent mb-3">
           Fonte dos valores: {base.fonte} <Icone nome="link-externo" tamanho={12} />
         </a>
+      ) : base?.fonte ? (
+        // valor médio (ou fonte escrita por quem compartilhou o alimento): sem link, que
+        // levaria à TACO, e os números não vêm dela
+        <p className="text-[11px] text-muted mb-3">Fonte dos valores: {base.fonte}</p>
       ) : base && (
         <p className="text-[11px] text-muted mb-3">
           A fonte específica desta composição não está registrada. Para alimentos embalados, confira os valores da marca.

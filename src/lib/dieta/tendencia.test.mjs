@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   tendenciaDoPeso, ritmoReal, gastoMedido, checkinSemanal, proximoPasso, diasEntre, ALFA,
 } from './tendencia.ts'
-import { maisDias } from '../social/cartao.ts'
+import { maisDias } from '../app/datas.ts'
 
 const INICIO = '2026-10-01'
 const dia = n => maisDias(INICIO, n)

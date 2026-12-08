@@ -134,7 +134,8 @@ casa com cardio e core.
   traz cru (inhame, vagem e quiabo cozidos) ou em outra forma. A TACO publica o alimento como
   foi analisado: o cuscuz de milho dela vem **com sal** (248 mg de sódio), diferente da regra
   do catálogo de lançar o sal à parte, e a castanha de caju e a amêndoa vêm torradas e
-  salgadas. O app mostra "≈" nos valores aproximados.
+  salgadas. Na lista aparece "· TACO" ou "· valor médio"; a ficha mostra a fonte, e só a da
+  TACO leva ao PDF dela.
 - **Apelidos** (`apelidos.ts`): a busca acha o alimento pelo nome como a pessoa o chama
   ("ninho" acha *Leite em pó integral*, "esfirra" acha *Esfiha de carne*, "nutella" acha
   *Creme de avelã*). Ficam no código, e não no banco, pra chegarem também a quem já tem o

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  montarCartao, treinosNaSemana, gradeDeDias, segundaDe, quandoFoi, haQuanto, codigoDoTexto, paraIso,
+  montarCartao, treinosNaSemana, gradeDeDias, segundaDe, quandoFoi, codigoDoTexto,
   MAX_CHARS_FOTO_CARTAO,
 } from './cartao.ts'
 import { validarCartao, MAX_CHARS_FOTO } from '../../../servidor/amigos.js'
@@ -172,25 +172,15 @@ test('gradeDeDias: 4 semanas de segunda a domingo, terminando na semana de hoje'
   assert.ok(g[3][5].futuro && g[3][6].futuro)
 })
 
-test('quandoFoi e haQuanto falam como gente', () => {
+test('quandoFoi fala como gente', () => {
   assert.equal(quandoFoi('2026-11-27', HOJE), 'hoje')
   assert.equal(quandoFoi('2026-11-26', HOJE), 'ontem')
   assert.equal(quandoFoi('2026-11-24', HOJE), 'há 3 dias')
   assert.equal(quandoFoi('2026-11-02', HOJE), '02/11')
-  const agora = Date.UTC(2026, 10, 27, 12)
-  assert.equal(haQuanto(agora - 20_000, agora), 'agora')
-  assert.equal(haQuanto(agora - 5 * 60000, agora), 'há 5 min')
-  assert.equal(haQuanto(agora - 3 * 3600_000, agora), 'há 3 h')
-  assert.equal(haQuanto(agora - 30 * 3600_000, agora), 'ontem')
-  assert.equal(haQuanto(agora - 4 * 86400_000, agora), 'há 4 dias')
 })
 
 test('codigoDoTexto: aceita o link inteiro colado, ou so o codigo', () => {
   assert.equal(codigoDoTexto('https://onemore.app/#/amigos?convite=K7Q2-XP9M'), 'K7Q2-XP9M')
   assert.equal(codigoDoTexto('Me adiciona: https://x.y/#/amigos?convite=K7Q2-XP9M\nOu digite...'), 'K7Q2-XP9M')
   assert.equal(codigoDoTexto('  k7q2-xp9m '), 'k7q2-xp9m')
-})
-
-test('paraIso usa o dia local, nao o UTC', () => {
-  assert.equal(paraIso(new Date(2026, 10, 27, 23, 30)), '2026-11-27')
 })

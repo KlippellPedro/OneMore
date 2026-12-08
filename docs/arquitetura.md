@@ -93,7 +93,7 @@ Detalhes e como mexer: [Catálogos](catalogos.md).
 
 ### `src/lib/`: regras e clientes
 
-São 75 módulos e 41 testes, em **dez subpastas por domínio**. O teste de cada módulo mora ao
+São 76 módulos e 42 testes, em **dez subpastas por domínio**. O teste de cada módulo mora ao
 lado dele (`xp/nivel.ts` e `xp/nivel.test.mjs`). Módulo novo entra na pasta do seu assunto;
 pasta nova só se for um assunto novo. Quem importa usa o caminho com a pasta
 (`../lib/xp/xp`, ou `./xp.ts` entre vizinhos).
@@ -109,7 +109,7 @@ pasta nova só se for um assunto novo. Quem importa usa o caminho com a pasta
 | `onboarding/` | primeira abertura: `questionario` (regras puras), `aplicarQuestionario` (grava), `convites` (recados da Home) |
 | `social/` | `pulso`, `cartao`, `ranking`, `aoVivo`, `conversa`, `amigos`, `equipe`, `envios`, `mensagens`, `pacotes`, `painel`, `avisos`, `pessoa` |
 | `lembretes/` | `lembretes`, `push` |
-| `app/` | aparência, layout e PWA: `tema`, `secoes`, `layout`, `telas` (cada tela é um pedaço do JS), `telaLarga`, `ponteiro`, `pilhaVoltar`, `useRedefinirQuando`, `atualizacao`, `atualizacaoRegra`, `instalar`, `erros`, `som`, `imagem`, `arquivo`, `format`; o `pwaApi.test.mjs` confere o `vite.config.ts` (o service worker não responde `/api/` com o `index.html`) |
+| `app/` | aparência, layout e PWA: `tema`, `secoes`, `layout`, `telas` (cada tela é um pedaço do JS), `telaLarga`, `ponteiro`, `pilhaVoltar`, `useRedefinirQuando`, `atualizacao`, `atualizacaoRegra`, `instalar`, `erros`, `som`, `imagem`, `arquivo`, `format`, `datas` (contas de dia "AAAA-MM-DD", sem Dexie); o `pwaApi.test.mjs` confere o `vite.config.ts` (o service worker não responde `/api/` com o `index.html`) |
 
 ### `src/components/`
 

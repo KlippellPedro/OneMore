@@ -1,5 +1,5 @@
 import type { useEstadoSync } from '../../state/conta'
-import { haQuanto } from '../social/cartao'
+import { haQuanto } from '../app/datas'
 
 /** O que o icone da nuvem diz, em uma frase. Serve de rotulo pro leitor de tela. */
 export function textoDoSync(estado: ReturnType<typeof useEstadoSync>) {

@@ -1,5 +1,5 @@
 import type { MarcaDieta } from '../../db/types'
-import { maisDias } from '../social/cartao.ts'
+import { maisDias } from '../app/datas.ts'
 import { balancoDaSemana, type BalancoSemana } from './balanco.ts'
 import { ALVO_DIA, idDaMarca } from './opcoes.ts'
 

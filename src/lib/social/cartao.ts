@@ -1,6 +1,7 @@
 import type { Sessao } from '../../db/types'
 import type { MelhorExercicio } from '../../db/melhores'
 import { ehFotoValida } from '../app/imagem.ts'
+import { doIso, paraIso, maisDias } from '../app/datas.ts'
 
 /**
  * O cartao de amigos: o resumo que as pessoas que voce adicionou conseguem ver.
@@ -58,11 +59,6 @@ export const MAX_CHARS_FOTO_CARTAO = 16_000
 export const DIAS_NO_CARTAO = 35
 const ULTIMOS = 5
 const RECORDES = 3
-
-const doIso = (iso: string) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d) }
-export const paraIso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-export const maisDias = (iso: string, n: number) => { const d = doIso(iso); d.setDate(d.getDate() + n); return paraIso(d) }
 
 const um = (v: number) => Math.round(v * 10) / 10
 
@@ -176,17 +172,6 @@ export function quandoFoi(dia: string, hoje: string) {
   if (n < 7) return `há ${n} dias`
   const [, m, d] = dia.split('-')
   return `${d}/${m}`
-}
-
-/** "agora", "há 5 min", "há 2 h", "há 3 dias" - pra quando o cartao foi atualizado. */
-export function haQuanto(ts: number, agora = Date.now()) {
-  const min = Math.floor((agora - ts) / 60000)
-  if (min < 1) return 'agora'
-  if (min < 60) return `há ${min} min`
-  const h = Math.floor(min / 60)
-  if (h < 24) return `há ${h} h`
-  const dias = Math.floor(h / 24)
-  return dias === 1 ? 'ontem' : `há ${dias} dias`
 }
 
 /** Tira o codigo de um link de convite colado inteiro, ou devolve o texto como veio. */

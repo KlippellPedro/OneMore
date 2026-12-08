@@ -1,4 +1,5 @@
 import type { EventoXP, Sessao } from '../../db/types'
+import { doIso, paraIso, maisDias } from '../app/datas.ts'
 
 /**
  * A semana em numeros, comparada com a anterior NO MESMO TRECHO: quarta de
@@ -24,11 +25,6 @@ export interface ResumoSemanal {
   inicio: string
 }
 
-const doIso = (iso: string) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d) }
-const paraIso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const mais = (iso: string, n: number) => { const d = doIso(iso); d.setDate(d.getDate() + n); return paraIso(d) }
-
 function numeros(sessoes: Sessao[], eventos: EventoXP[], de: string, ate: string): NumerosSemana {
   const dentro = (iso: string) => iso >= de && iso <= ate
   const s = sessoes.filter(x => x.concluida && dentro(paraIso(new Date(x.inicio))))
@@ -47,10 +43,10 @@ function numeros(sessoes: Sessao[], eventos: EventoXP[], de: string, ate: string
 export function resumoSemanal(sessoes: Sessao[], eventos: EventoXP[], hoje: string): ResumoSemanal {
   const dow = doIso(hoje).getDay()          // 0 = domingo
   const dias = dow === 0 ? 7 : dow           // semana comeca na segunda
-  const inicio = mais(hoje, -(dias - 1))
+  const inicio = maisDias(hoje, -(dias - 1))
   return {
     atual: numeros(sessoes, eventos, inicio, hoje),
-    anterior: numeros(sessoes, eventos, mais(inicio, -7), mais(hoje, -7)),
+    anterior: numeros(sessoes, eventos, maisDias(inicio, -7), maisDias(hoje, -7)),
     dias,
     inicio,
   }

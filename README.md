@@ -59,7 +59,7 @@ Docker serve). O passo a passo, os testes e as convenções estão em
 | `npm run dev` | servidor de desenvolvimento |
 | `npm run build:site` | tipos + build do site (gera `site/`) |
 | `npm run lint` | `oxlint` (zero avisos) |
-| `npm test` | testes unitários (759, sem banco) |
+| `npm test` | testes unitários (762, sem banco) |
 | `npm run test:telas` | as telas num Chrome de verdade, no site compilado (44 etapas) |
 | `npm run test:api` | segurança da API de ponta a ponta (precisa de Postgres) |
 | `npm run servidor:local` | o servidor (site + API) na porta 8099 |

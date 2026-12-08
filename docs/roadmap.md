@@ -76,11 +76,10 @@ Escolhas deliberadas da versão atual, que podem ser revistas:
   crédito está no app e no README, mas falta um aviso junto dos arquivos
   (`public/exercicios/`) dizendo que foram modificadas e que continuam sob a mesma licença.
   Escolher a licença do código é decisão do dono do projeto.
-- **Datas soltas em `social/cartao.ts`.** Depois da divisão de `src/lib/` em subpastas
-  ([Arquitetura](arquitetura.md#srclib-regras-e-clientes)) ficou à vista que `dieta/` (`balanco`,
-  `compras`, `semanaDieta`, `tendencia`) e `sync/textoSync` dependem do `social/` só pra usar
-  `maisDias` e `haQuanto`, que são contas de data e não de amigos. Tirar as funções de data
-  pra um módulo próprio em `app/` desfaz essas dependências sem mudar comportamento.
+- **Dia em texto, em dois lugares.** `db/index.ts` tem `isoDia`, `diaMais` e `diffDias`; as
+  mesmas contas (`paraIso`, `maisDias`) vivem em `lib/app/datas.ts`, que não depende do
+  Dexie. Fundir os dois (e escolher um nome só) toca dezenas de arquivos sem ganho de
+  comportamento, então ficou como está.
 
 ## O que já saiu daqui
 

@@ -1,4 +1,4 @@
-import { maisDias } from '../social/cartao.ts'
+import { maisDias } from '../app/datas.ts'
 import { KCAL_POR_KG, metaPorRitmo, type Objetivo } from './objetivo.ts'
 
 /**

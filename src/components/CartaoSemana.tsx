@@ -3,7 +3,8 @@ import { db, hoje, salvarPerfil } from '../db'
 import { useMapaAlimentos, usePerfil } from '../state/hooks'
 import { FAIXA_KCAL, gastoDiario, macrosDoRegistro, tmb } from '../lib/dieta/nutricao'
 import { pisoDeCalorias } from '../lib/dieta/objetivo'
-import { maisDias, segundaDe } from '../lib/social/cartao'
+import { segundaDe } from '../lib/social/cartao'
+import { maisDias } from '../lib/app/datas'
 import {
   semanaDaDieta, alturaDaBarra, diluirNaSemana, TETO_DILUICAO, INICIAL_DIA, type DiaDaSemana, type TotaisDoDia,
 } from '../lib/dieta/semanaDieta'

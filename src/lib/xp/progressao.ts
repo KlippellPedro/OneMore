@@ -1,4 +1,5 @@
 import type { Sessao } from '../../db/types'
+import { paraIso } from '../app/datas.ts'
 
 /**
  * Quais exercicios estao subindo e quais empacaram.
@@ -38,12 +39,9 @@ export function calcularProgressao(sessoes: Sessao[]): Progressao[] {
 
   for (const s of sessoes) {
     if (!s.concluida) continue
-    // dia LOCAL - toISOString() e UTC e poe o treino das 21h em diante no dia
-    // seguinte no Brasil. E a regra do isoDia (db/index.ts), escrita aqui porque
-    // importar de ../db levaria o Dexie junto pros testes deste arquivo
-    const d = new Date(s.inicio)
-    const p = (n: number) => String(n).padStart(2, '0')
-    const dia = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+    // dia LOCAL - toISOString() e UTC e poe o treino das 21h em diante no dia seguinte
+    // no Brasil. Mesma regra do isoDia (db/index.ts); paraIso e puro, sem o Dexie
+    const dia = paraIso(new Date(s.inicio))
     const melhorNaSessao = new Map<string, number>()
     for (const g of s.series) {
       if (!g.feito || g.aquecimento || !g.carga) continue

@@ -10,7 +10,7 @@ import { ultimoSync } from '../lib/sync/sync'
 import { listarRecebidos, type Envio } from '../lib/social/envios'
 import { listarConversas, marcarComoLida, type ConversaDaLista } from '../lib/social/mensagens'
 import { previaDaConversa } from '../lib/social/conversa'
-import { haQuanto } from '../lib/social/cartao'
+import { haQuanto } from '../lib/app/datas'
 
 /**
  * O sino: tudo que espera uma resposta sua. Dois grupos:

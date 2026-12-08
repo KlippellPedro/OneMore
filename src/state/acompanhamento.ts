@@ -3,7 +3,7 @@ import { db, hoje } from '../db'
 import type { MarcaDieta, RegistroCorpo, RegistroDieta } from '../db/types'
 import { macrosDoRegistro, tmb } from '../lib/dieta/nutricao'
 import { gastoEstimado } from '../lib/dieta/objetivo'
-import { maisDias } from '../lib/social/cartao'
+import { maisDias } from '../lib/app/datas'
 import { MINIMO_DO_DIA, marcaDoDia } from '../lib/dieta/semanaDieta'
 import {
   tendenciaDoPeso, ritmoReal, gastoMedido, checkinSemanal, JANELA_GASTO,

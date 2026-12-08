@@ -1,6 +1,7 @@
 import type { Alimento, RegistroDieta, Sessao } from '../../db/types'
 // com .ts: o node --test importa este arquivo direto, e sem extensao ele nao acha o vizinho
-import { maisDias, paraIso, segundaDe, treinosNaSemana, type Cartao } from './cartao.ts'
+import { segundaDe, treinosNaSemana, type Cartao } from './cartao.ts'
+import { doIso, maisDias, paraIso } from '../app/datas.ts'
 import { REFEICAO_EXTRA } from '../dieta/opcoes.ts'
 
 /**
@@ -10,7 +11,6 @@ import { REFEICAO_EXTRA } from '../dieta/opcoes.ts'
  */
 
 const DIA_MS = 86400000
-const doIso = (iso: string) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d) }
 const diffDias = (de: string, ate: string) => Math.round((doIso(ate).getTime() - doIso(de).getTime()) / DIA_MS)
 
 /** Series que valem: feitas e fora do aquecimento. */

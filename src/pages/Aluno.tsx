@@ -11,7 +11,8 @@ import { hoje } from '../db'
 import { calcularMelhores } from '../db/melhores'
 import { lerAluno, removerAluno, type DetalheAluno } from '../lib/social/equipe'
 import { semanasDeTreino, constancia, historico, diasDeDieta, situacaoDoCartao } from '../lib/social/painel'
-import { haQuanto, quandoFoi } from '../lib/social/cartao'
+import { quandoFoi } from '../lib/social/cartao'
+import { haQuanto } from '../lib/app/datas'
 import { diaCurto, n0, n1, nq, pl } from '../lib/app/format'
 
 const OBJETIVO: Record<string, string> = { cutting: 'Perder gordura', manutencao: 'Manutenção', bulking: 'Ganhar massa' }

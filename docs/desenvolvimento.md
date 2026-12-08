@@ -72,7 +72,7 @@ docker rm -f onemore-pg
 | `npm run servidor:local` | o servidor (site + API) na porta 8099 |
 | `npm run servidor` | o servidor na porta 8080 (a que a Discloud usa) |
 | `npm run lint` | `oxlint` (precisa ficar com **zero** avisos) |
-| `npm test` | todos os testes unitários (61 arquivos, sem banco) |
+| `npm test` | todos os testes unitários (62 arquivos, sem banco) |
 | `npm run test:telas` | as telas num Chrome de verdade, no site compilado |
 | `npm run test:api` | segurança da API de ponta a ponta (precisa do servidor + Postgres) |
 
@@ -84,7 +84,7 @@ docker rm -f onemore-pg
 ### Unitários (`npm test`)
 
 `node --test` sobre `src/**/*.test.mjs`, `servidor/**/*.test.mjs` e
-`scripts/**/*.test.mjs`. São **759 testes em 61 arquivos**, e rodam em segundos, sem banco.
+`scripts/**/*.test.mjs`. São **762 testes em 62 arquivos**, e rodam em segundos, sem banco.
 Cobrem a lógica pura (fusão, XP, semana, dieta, restrições, validação da API, e-mail,
 catálogos).
 

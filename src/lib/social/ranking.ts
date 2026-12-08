@@ -1,4 +1,5 @@
-import { maisDias, quandoFoi, treinosNaSemana, type Cartao } from './cartao.ts'
+import { quandoFoi, treinosNaSemana, type Cartao } from './cartao.ts'
+import { maisDias } from '../app/datas.ts'
 import type { Amigo } from './amigos.ts'
 
 /**

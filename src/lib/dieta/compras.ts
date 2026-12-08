@@ -1,7 +1,7 @@
 import type { Alimento, PlanoRefeicao } from '../../db/types'
 import { equivalentes, type Substituto } from './substituicoes.ts'
 import { opcaoDoDia } from './opcoes.ts'
-import { maisDias } from '../social/cartao.ts'
+import { maisDias } from '../app/datas.ts'
 import { n0, n1 } from '../app/format.ts'
 
 /**

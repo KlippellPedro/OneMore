@@ -9,7 +9,7 @@ import {
   usarDietaRecebida, guardarDietaRecebida, type Envio, type TipoEnvio,
 } from '../lib/social/envios'
 import { lerPacoteTreino, lerPacoteDieta } from '../lib/social/pacotes'
-import { haQuanto } from '../lib/social/cartao'
+import { haQuanto } from '../lib/app/datas'
 import { macrosDe, somaMacros, ZERO } from '../lib/dieta/nutricao'
 import { diaCurto, n0, pl } from '../lib/app/format'
 import { useGestos } from '../lib/app/ponteiro'

@@ -1,5 +1,5 @@
 import type { Perfil } from '../../db/types'
-import { maisDias } from '../social/cartao.ts'
+import { maisDias } from '../app/datas.ts'
 import { n0, n1 } from '../app/format.ts'
 
 /**
