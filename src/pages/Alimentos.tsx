@@ -7,6 +7,7 @@ import { CATEGORIAS_ALIMENTO } from '../db/seedAlimentos'
 import { casaBusca } from '../db/apelidos'
 import { normalizar } from '../components/SeletorExercicio'
 import { Cabecalho } from '../components/Cabecalho'
+import { SheetPrato } from '../components/SheetPrato'
 import { Btn, Input, Chip, Sheet, Campo, Select, Confirmar, Card } from '../components/ui'
 import { BotaoFavorito, Icone } from '../components/Icone'
 import { useUI } from '../state/ui'
@@ -23,7 +24,11 @@ export default function Alimentos() {
   const [cat, setCat] = useState('todos')
   const [editar, setEditar] = useState<Alimento | 'novo' | null>(null)
   const [apagar, setApagar] = useState<string | null>(null)
+  /** Prato: 'novo' monta um, ou o prato (alimento com composicao) que esta sendo editado. */
+  const [prato, setPrato] = useState<Alimento | 'novo' | null>(null)
   const larga = useTelaLarga()
+
+  const abrir = (a: Alimento) => (a.composicao ? setPrato(a) : setEditar(a))
 
   const lista = useMemo(() => {
     const q = normalizar(busca.trim())
@@ -44,7 +49,12 @@ export default function Alimentos() {
   return (
     <div>
       <Cabecalho titulo="Alimentos" sub={`${todos.length} cadastrados`} voltarPara="/dieta"
-        acao={<Btn size="sm" variant="primary" onClick={() => setEditar('novo')}>+ Criar</Btn>} />
+        acao={
+          <div className="flex gap-1.5">
+            <Btn size="sm" onClick={() => setPrato('novo')}>+ Prato</Btn>
+            <Btn size="sm" variant="primary" onClick={() => setEditar('novo')}>+ Criar</Btn>
+          </div>
+        } />
 
       <div className="px-4 pt-3">
         <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar nome ou marca..." aria-label="Buscar alimento ou marca" type="search" className="mb-3 lg:max-w-[420px]" />
@@ -81,10 +91,10 @@ export default function Alimentos() {
                 {lista.map(a => {
                   const bate = conflitos(a.id, evitar)
                   return (
-                    <tr key={a.id} onClick={() => setEditar(a)}
+                    <tr key={a.id} onClick={() => abrir(a)}
                       className="border-b border-line/30 last:border-0 cursor-pointer hover:bg-surface-2 transition-colors">
                       <td className="px-4 py-2 max-w-[340px]">
-                        <button onClick={e => { e.stopPropagation(); setEditar(a) }}
+                        <button onClick={e => { e.stopPropagation(); abrir(a) }}
                           className="block max-w-full text-left font-semibold truncate">
                           {a.nome}
                           {a.custom && <span className="text-[10px] text-accent font-bold ml-1.5">MEU</span>}
@@ -116,7 +126,7 @@ export default function Alimentos() {
         <div className="space-y-1.5 pb-4">
           {lista.map(a => (
             <div key={a.id} className="flex items-center gap-2">
-              <button onClick={() => setEditar(a)}
+              <button onClick={() => abrir(a)}
                 className="flex-1 min-w-0 flex items-center gap-3 p-3 rounded-xl bg-surface border border-line/60 text-left active:bg-surface-2">
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px] font-semibold truncate">
@@ -148,6 +158,9 @@ export default function Alimentos() {
         </div>
         )}
       </div>
+
+      <SheetPrato aberto={!!prato} fechar={() => setPrato(null)} base={prato === 'novo' ? null : prato}
+        onSalvo={n => toast(`${n} salvo`, 'ok')} />
 
       <EditorAlimento alvo={editar} fechar={() => setEditar(null)}
         onApagar={id => { setEditar(null); setApagar(id) }}

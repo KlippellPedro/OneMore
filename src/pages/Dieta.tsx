@@ -24,6 +24,7 @@ import { SheetOpcoes } from '../components/SheetOpcoes'
 import { SheetFecharDia, type RefeicaoPendente } from '../components/SheetFecharDia'
 import { CartaoSemana } from '../components/CartaoSemana'
 import { CartaoCheckin } from '../components/CartaoCheckin'
+import { SheetPrato, type InicialDoPrato } from '../components/SheetPrato'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
 import { SheetSubstituir, type AlvoTroca } from '../components/Substituicoes'
 import { SheetMetas } from '../components/SheetMetas'
@@ -76,6 +77,8 @@ export default function Dieta() {
   /** Menu "mais" de uma refeicao (pulei, comi outra coisa no lugar, voltar ao plano). */
   const [menuRefeicao, setMenuRefeicao] = useState<string | null>(null)
   const [grupoAberto, setGrupoAberto] = useState<GrupoDeLancamentos | null>(null)
+  /** "Salvar como prato": o grupo do fora do plano vira um prato seu, pra lancar de uma vez da proxima. */
+  const [pratoInicial, setPratoInicial] = useState<InicialDoPrato | null>(null)
   /** Sheet "Fechar o dia". Some enquanto outra sheet (outra coisa, opcoes) esta aberta por cima e volta depois. */
   const [fechando, setFechando] = useState(false)
   /** Refeicao cuja sheet de opcoes (padrao, minhas opcoes, sugestoes) esta aberta. */
@@ -937,6 +940,16 @@ export default function Dieta() {
                 )
               })}
             </div>
+            {grupoAberto.registros.some(r => r.alimentoId !== ALIMENTO_RAPIDO && r.gramas > 0) && (
+              <Btn className="w-full mb-2" onClick={() => {
+                setPratoInicial({
+                  nome: grupoAberto.nome,
+                  itens: grupoAberto.registros.filter(r => r.alimentoId !== ALIMENTO_RAPIDO && r.gramas > 0)
+                    .map(r => ({ alimentoId: r.alimentoId, gramas: r.gramas })),
+                })
+                setGrupoAberto(null)
+              }}>Salvar como prato</Btn>
+            )}
             <Btn variant="danger" className="w-full" onClick={async () => {
               const tirados = grupoAberto.registros
               await apagarLinhas('dieta', tirados.map(r => r.id))
@@ -948,6 +961,9 @@ export default function Dieta() {
           </>
         )}
       </Sheet>
+
+      <SheetPrato aberto={!!pratoInicial} fechar={() => setPratoInicial(null)} inicial={pratoInicial}
+        onSalvo={n => toast(`${n} salvo em Alimentos`, 'ok', 'Já dá pra lançar de uma vez, ou usar no plano')} />
 
       <Confirmar aberto={!!desfazerAlvo} perigo titulo="Desfazer essa refeição?"
         texto="Tudo que foi lançado nela hoje sai do diário."

@@ -164,7 +164,17 @@ export interface Alimento {
   medidas: Medida[]
   custom?: boolean
   favorito?: boolean
+  /** Prato/receita da pessoa: de que e feito, pra poder editar. Os macros acima ja saem dessa conta (lib/pratos.ts). */
+  composicao?: ComposicaoPrato
   atualizadoEm: number
+}
+
+export interface ComposicaoPrato {
+  itens: { alimentoId: string; gramas: number }[]
+  /** Peso da receita pronta, de quem pesa a panela. Ausente = a soma dos ingredientes. */
+  pesoPronto?: number
+  /** Quantas porcoes a receita rende (2 ou mais). */
+  porcoes?: number
 }
 
 export type NomeRefeicao = string
