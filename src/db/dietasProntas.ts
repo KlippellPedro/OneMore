@@ -6,6 +6,8 @@ export interface RefeicaoPronta {
   itens: ItemRefeicao[]
   /** Por que essa refeicao e montada assim. Aparece ao abrir a dieta. */
   nota?: string
+  /** Outras formas de fazer a mesma refeicao: viram as opcoes dela ao aplicar a dieta. */
+  opcoes?: { nome: string; itens: ItemRefeicao[] }[]
 }
 
 export interface DietaPronta {
@@ -48,28 +50,64 @@ export const DIETAS_PRONTAS: DietaPronta[] = [
     refeicoes: [
       {
         nome: 'Café da manhã', horario: '07:00',
-        nota: 'Opção 2: 3 paes francês + 3 fatias de queijo + 3 ovos. Encaixe uma fruta.',
+        nota: 'Encaixe uma fruta. Tem uma opção com pão, queijo e ovo em "Opções" da refeição.',
         itens: [
           i('al_cuscuz-de-milho-cozido', 2, 'prato', 300),
           i('al_ovo-de-galinha-cozido', 3, 'unidade', 150),
         ],
+        opcoes: [{
+          nome: 'Pão, queijo e ovo',
+          itens: [
+            i('al_pao-frances', 3, 'unidade', 150),
+            i('al_queijo-mussarela', 3, 'fatia', 60),
+            i('al_ovo-de-galinha-cozido', 3, 'unidade', 150),
+          ],
+        }],
       },
       {
         nome: 'Almoço', horario: '12:30',
         nota:
-          'Opção 2: 200 g de macarrão + 120 g de sobrecoxa. Opção 3: 120 g de goma de '
-          + 'tapioca + 120 g de sobrecoxa + salada. A salada e a vontade - o alface e o '
-          + 'tomate aqui são só o mínimo pra conta não ficar zerada.',
+          'Tem duas opções em "Opções" da refeição (macarrão e tapioca). A salada e a vontade - '
+          + 'o alface e o tomate aqui são só o mínimo pra conta não ficar zerada.',
         itens: [
           i('al_arroz-branco-cozido', 250, 'g', 250),
           i('al_sobrecoxa-assada-sem-pele', 120, 'g', 120),
           i('al_alface', 1, 'prato', 60),
           i('al_tomate', 1, 'unidade média', 90),
         ],
+        opcoes: [
+          {
+            nome: 'Macarrão com sobrecoxa',
+            itens: [
+              i('al_macarrao-cozido', 200, 'g', 200),
+              i('al_sobrecoxa-assada-sem-pele', 120, 'g', 120),
+              i('al_alface', 1, 'prato', 60),
+              i('al_tomate', 1, 'unidade média', 90),
+            ],
+          },
+          {
+            nome: 'Tapioca com sobrecoxa',
+            itens: [
+              i('al_tapioca-goma-hidratada', 120, 'g', 120),
+              i('al_sobrecoxa-assada-sem-pele', 120, 'g', 120),
+              i('al_alface', 1, 'prato', 60),
+              i('al_tomate', 1, 'unidade média', 90),
+            ],
+          },
+        ],
       },
       {
         nome: 'Janta', horario: '20:00',
-        nota: 'Opção 2: repetir o almoço. As porções são estimativas do catálogo.',
+        nota: 'Se quiser, repita o almoço: ele está em "Opções" da refeição. As porções são estimativas do catálogo.',
+        opcoes: [{
+          nome: 'Repetir o almoço',
+          itens: [
+            i('al_arroz-branco-cozido', 250, 'g', 250),
+            i('al_sobrecoxa-assada-sem-pele', 120, 'g', 120),
+            i('al_alface', 1, 'prato', 60),
+            i('al_tomate', 1, 'unidade média', 90),
+          ],
+        }],
         itens: [
           i('al_pao-frances', 4, 'unidade', 200),
           i('al_hamburguer-bovino', 4, 'unidade', 320),

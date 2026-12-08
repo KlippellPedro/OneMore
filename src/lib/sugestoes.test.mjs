@@ -8,6 +8,7 @@ import { macrosDe, somaMacros } from './nutricao.ts'
 import { temConflito } from './restricoes.ts'
 import { MODELOS_REFEICAO } from '../db/refeicoesModelo.ts'
 import { ALIMENTOS_SEED } from '../db/seedAlimentos.ts'
+import { DIETAS_PRONTAS } from '../db/dietasProntas.ts'
 
 const alimentos = new Map(ALIMENTOS_SEED.map(a => [a.id, a]))
 const it = (id, gramas) => ({ alimentoId: 'al_' + id, qtd: 1, medida: 'g', gramas })
@@ -261,4 +262,26 @@ test('igualarAoPadrao: com carbo travado o carbo bate o do padrao, e item descon
   assert.ok(Math.abs(macrosDe_(igual).carb - alvo.carb) <= 5)
   const vazio = igualarAoPadrao([{ alimentoId: 'sumiu', qtd: 1, medida: 'g', gramas: 10 }], alvo, alimentos)
   assert.equal(vazio.length, 1, 'sem nada reconhecivel devolve como veio')
+})
+
+test('dietas prontas: todo alimento do padrao e das opcoes existe no catalogo, com porcao e sem nome repetido', () => {
+  for (const d of DIETAS_PRONTAS) {
+    for (const r of d.refeicoes) {
+      for (const it of [...r.itens, ...(r.opcoes ?? []).flatMap(o => o.itens)]) {
+        assert.ok(alimentos.has(it.alimentoId), `${d.id} / ${r.nome}: ${it.alimentoId} nao existe`)
+        assert.ok(it.gramas > 0 && it.qtd > 0, `${d.id} / ${r.nome}: ${it.alimentoId} sem porcao`)
+      }
+      const nomes = (r.opcoes ?? []).map(o => o.nome)
+      assert.equal(new Set(nomes).size, nomes.length, `${d.id} / ${r.nome}: opcao com nome repetido`)
+    }
+  }
+})
+
+test('dieta do Hibrido: as opcoes que eram texto agora sao opcoes, e nenhuma nota ficou repetindo "Opção 2"', () => {
+  const h = DIETAS_PRONTAS.find(d => d.id === 'dieta-hibrido')
+  const por = Object.fromEntries(h.refeicoes.map(r => [r.nome, r]))
+  assert.equal(por['Café da manhã'].opcoes.length, 1)
+  assert.equal(por['Almoço'].opcoes.length, 2)
+  assert.equal(por['Janta'].opcoes.length, 1)
+  for (const r of h.refeicoes) assert.ok(!/Opção [23]:/.test(r.nota ?? ''), r.nome)
 })

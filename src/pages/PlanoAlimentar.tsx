@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { db, uid, salvarPerfil, apagarLinha, restaurarLinhas, hoje } from '../db'
 import { trocarPlano } from '../lib/acoes'
+import { novaOpcao } from '../lib/opcoes'
 import { restricoesDoPerfil, temConflito, conflitos, textoConflito } from '../lib/restricoes'
 import type { Marcador } from '../db/marcadores'
 import { usePerfil, useMapaAlimentos, usePlanos, useDietasSalvas } from '../state/hooks'
@@ -171,7 +172,14 @@ export default function PlanoAlimentar() {
 
   /** Traz uma dieta pronta do catalogo do app pro plano em uso. */
   async function aplicarDietaPronta(d: DietaPronta) {
-    const copia = await trocarPlano(d.refeicoes, { nome: `Antes de "${d.nome}" (${diaMes()})`, auto: 'pronta' })
+    const agora = Date.now()
+    const copia = await trocarPlano(
+      d.refeicoes.map(({ nome, horario, itens, opcoes }) => ({
+        nome, horario, itens,
+        // as outras formas da refeicao chegam como opcoes de verdade, nao como texto
+        ...(opcoes?.length ? { opcoes: opcoes.map(o => novaOpcao(o.nome, o.itens, 'sugestao', uid(), agora)) } : {}),
+      })),
+      { nome: `Antes de "${d.nome}" (${diaMes()})`, auto: 'pronta' })
     setDietaPronta(null)
     avisarTroca(`"${d.nome}" aplicada`, undefined, copia)
   }
@@ -519,6 +527,11 @@ export default function PlanoAlimentar() {
                     <p className="text-[11.5px] text-muted leading-relaxed">
                       {r.itens.map(it => mapa.get(it.alimentoId)?.nome ?? '?').join(', ')}
                     </p>
+                    {r.opcoes && r.opcoes.length > 0 && (
+                      <p className="text-[11px] text-muted leading-relaxed mt-1.5">
+                        Opções: {r.opcoes.map(o => o.nome).join(' · ')}
+                      </p>
+                    )}
                     {conflitosRefeicao.length > 0 && (
                       <p className="text-[10.5px] text-warn leading-relaxed mt-1.5">
                         Itens que coincidem com seus filtros ({textoConflito(conflitosRefeicao)}): {alimentosConflitantes.join(', ')}.
