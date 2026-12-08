@@ -14,7 +14,11 @@ import type { Alimento } from './types'
  *    TACO 4a ed., conferidos item a item. "Tr" (traco) da TACO virou 0 e, onde a
  *    TACO nao traz o dado (NA), ficou o valor que ja estava. A TACO publica o
  *    alimento como foi analisado: o cuscuz de milho vem COM sal (248 mg) e a
- *    castanha de caju e a amendoa vem torradas e salgadas.
+ *    castanha de caju e a amendoa vem torradas e salgadas. Onde o nome cobre mais
+ *    de um item dela, valeu o mais comum: pastel de carne frito (o de queijo tem
+ *    422 kcal e 48,1 g de carboidrato), goiabada em pasta (nao a cascao), picanha
+ *    com gordura. A TACO calcula a kcal sem a fibra: e por isso que a feijoada
+ *    (117 kcal, 11,6 g de carboidrato, 5,1 g de fibra) fecha.
  *  - FONTE_MEDIA: a TACO nao tem o equivalente (produto de marca, prato,
  *    suplemento, ou so existe cru/em outro preparo): referencia tipica, que
  *    varia com a receita e a marca.
@@ -238,9 +242,9 @@ const L: Linha[] = [
 
   /* acai e complementos */
   ['Açaí na tigela (com xarope)', 'Doces e lanches', 125, 1.2, 20.0, 4.5, 2.0, 12, 'tigela 300 ml:300|tigela 500 ml:500|tigela 700 ml:700', undefined, FONTE_MEDIA],
-  ['Leite condensado', 'Doces e lanches', 321, 7.9, 54.4, 8.0, 0, 130, 'colher de sopa:20|fio (bisnaga):30', undefined, FONTE_MEDIA],
-  ['Leite em pó integral', 'Doces e lanches', 500, 25.4, 39.2, 26.9, 0, 370, 'colher de sopa:15', undefined, FONTE_MEDIA],
-  ['Paçoca', 'Doces e lanches', 500, 16.0, 52.0, 26.0, 4.0, 90, 'unidade:20', undefined, FONTE_MEDIA],
+  ['Leite condensado', 'Doces e lanches', 313, 7.7, 57.0, 6.7, 0, 94, 'colher de sopa:20|fio (bisnaga):30', undefined, FONTE_TACO],
+  ['Leite em pó integral', 'Doces e lanches', 497, 25.4, 39.2, 26.9, 0, 323, 'colher de sopa:15', undefined, FONTE_TACO],
+  ['Paçoca', 'Doces e lanches', 487, 16.0, 52.4, 26.1, 7.3, 167, 'unidade:20', undefined, FONTE_TACO],
   ['Creme de avelã', 'Doces e lanches', 535, 6.3, 57.5, 30.9, 3.4, 40, 'colher de sopa:20|colher de cha:7', undefined, FONTE_MEDIA],
   ['Farinha láctea', 'Doces e lanches', 380, 6.0, 82.0, 3.0, 1.0, 60, 'colher de sopa:15', undefined, FONTE_MEDIA],
   ['Granulado de chocolate', 'Doces e lanches', 445, 3.0, 72.0, 16.0, 2.0, 20, 'colher de sopa:15', undefined, FONTE_MEDIA],
@@ -252,10 +256,10 @@ const L: Linha[] = [
   ['X-tudo', 'Fast food e salgados', 251, 12.5, 21.0, 13.0, 1.4, 600, 'unidade:350', undefined, FONTE_MEDIA],
   ['Hambúrguer artesanal (sanduíche)', 'Fast food e salgados', 266, 15.0, 20.0, 14.0, 1.3, 480, 'unidade:250', undefined, FONTE_MEDIA],
   ['Cachorro-quente completo', 'Fast food e salgados', 228, 9.0, 22.0, 11.5, 1.5, 620, 'unidade:180|simples:130', undefined, FONTE_MEDIA],
-  ['Pastel frito (carne ou queijo)', 'Fast food e salgados', 309, 9.0, 30.0, 17.0, 1.5, 420, 'unidade:100|grande:150', undefined, FONTE_MEDIA],
+  ['Pastel frito (carne ou queijo)', 'Fast food e salgados', 388, 10.1, 43.8, 20.1, 1.0, 1040, 'unidade:100|grande:150', undefined, FONTE_TACO],
   ['Esfiha de carne', 'Fast food e salgados', 258, 11.0, 30.0, 10.5, 1.8, 480, 'unidade:90', undefined, FONTE_MEDIA],
-  ['Kibe frito', 'Fast food e salgados', 288, 15.0, 21.0, 16.0, 2.0, 520, 'unidade:80', undefined, FONTE_MEDIA],
-  ['Empada de frango', 'Fast food e salgados', 350, 7.5, 35.0, 20.0, 1.5, 560, 'unidade:60', undefined, FONTE_MEDIA],
+  ['Kibe frito', 'Fast food e salgados', 254, 14.9, 12.3, 15.8, 2.0, 836, 'unidade:80', undefined, FONTE_TACO],
+  ['Empada de frango', 'Fast food e salgados', 358, 6.9, 47.5, 15.6, 2.2, 525, 'unidade:60', undefined, FONTE_TACO],
   ['Misto quente', 'Fast food e salgados', 276, 13.0, 28.0, 12.5, 1.4, 700, 'unidade:130', undefined, FONTE_MEDIA],
   ['Pizza calabresa', 'Fast food e salgados', 282, 11.5, 31.0, 12.5, 1.8, 640, 'fatia:120', undefined, FONTE_MEDIA],
   ['Pizza portuguesa', 'Fast food e salgados', 259, 11.0, 29.0, 11.0, 1.8, 620, 'fatia:120', undefined, FONTE_MEDIA],
@@ -270,21 +274,21 @@ const L: Linha[] = [
 
   /* restaurante, churrasco e japones */
   ['Lasanha à bolonhesa', 'Pratos prontos', 168, 9.0, 16.0, 7.5, 1.2, 380, 'porção:300|fatia:250', undefined, FONTE_MEDIA],
-  ['Strogonoff de frango', 'Pratos prontos', 158, 12.0, 5.0, 10.0, 0.5, 330, 'concha:100|porção:200', undefined, FONTE_MEDIA],
-  ['Feijoada (com carnes)', 'Pratos prontos', 156, 10.0, 11.0, 8.0, 4.0, 520, 'concha:120|prato:300', undefined, FONTE_MEDIA],
+  ['Strogonoff de frango', 'Pratos prontos', 157, 17.6, 2.6, 8.0, 0.5, 99, 'concha:100|porção:200', undefined, FONTE_TACO],
+  ['Feijoada (com carnes)', 'Pratos prontos', 117, 8.7, 11.6, 6.5, 5.1, 278, 'concha:120|prato:300', undefined, FONTE_TACO],
   ['Escondidinho de carne seca', 'Pratos prontos', 152, 8.5, 16.0, 6.0, 1.5, 450, 'porção:250', undefined, FONTE_MEDIA],
-  ['Yakisoba', 'Pratos prontos', 131, 5.5, 17.0, 4.5, 1.5, 480, 'porção:300|prato:400', undefined, FONTE_MEDIA],
+  ['Yakisoba', 'Pratos prontos', 113, 7.5, 18.3, 2.6, 1.1, 794, 'porção:300|prato:400', undefined, FONTE_TACO],
   ['Frango à parmegiana', 'Pratos prontos', 220, 17.0, 11.0, 12.0, 0.8, 480, 'filé:150|porção:200', undefined, FONTE_MEDIA],
   ['Prato feito (arroz, feijão, bife e salada)', 'Pratos prontos', 168, 8.5, 20.0, 6.0, 3.0, 350, 'prato médio:450|prato grande:600', undefined, FONTE_MEDIA],
   ['Sushi (combinado)', 'Pratos prontos', 149, 6.0, 28.0, 1.5, 0.8, 420, 'peça:30|combinado (10 peças):300', undefined, FONTE_MEDIA],
   ['Temaki de salmão', 'Pratos prontos', 177, 8.0, 25.0, 5.0, 0.8, 380, 'unidade:140', undefined, FONTE_MEDIA],
   ['Hot roll', 'Pratos prontos', 230, 7.0, 28.0, 10.0, 0.8, 480, 'peça:35|8 peças:280', undefined, FONTE_MEDIA],
-  ['Macarrão à bolonhesa', 'Pratos prontos', 157, 7.0, 22.0, 4.5, 1.8, 330, 'prato:300|pegador:100', undefined, FONTE_MEDIA],
-  ['Picanha grelhada', 'Pratos prontos', 288, 27.0, 0.0, 20.0, 0, 60, 'fatia:100|porção:150', undefined, FONTE_MEDIA],
-  ['Linguiça toscana grelhada', 'Pratos prontos', 275, 16.0, 1.0, 23.0, 0, 900, 'unidade:90', undefined, FONTE_MEDIA],
+  ['Macarrão à bolonhesa', 'Pratos prontos', 120, 4.9, 22.5, 0.9, 0.8, 9, 'prato:300|pegador:100', undefined, FONTE_TACO],
+  ['Picanha grelhada', 'Pratos prontos', 289, 26.4, 0.0, 19.5, 0, 60, 'fatia:100|porção:150', undefined, FONTE_TACO],
+  ['Linguiça toscana grelhada', 'Pratos prontos', 296, 23.2, 0.0, 21.9, 0, 1456, 'unidade:90', undefined, FONTE_TACO],
   ['Pão de alho', 'Pratos prontos', 323, 7.0, 40.0, 15.0, 1.8, 600, 'unidade:60', undefined, FONTE_MEDIA],
   ['Espetinho de carne', 'Pratos prontos', 216, 22.0, 0.5, 14.0, 0, 450, 'espeto:100', undefined, FONTE_MEDIA],
-  ['Costela bovina assada', 'Pratos prontos', 330, 24.0, 0.0, 26.0, 0, 80, 'porção:150', undefined, FONTE_MEDIA],
+  ['Costela bovina assada', 'Pratos prontos', 373, 28.8, 0.0, 27.7, 0, 92, 'porção:150', undefined, FONTE_TACO],
 
   /* doces e petiscos */
   ['Brigadeiro', 'Doces e lanches', 408, 4.0, 62.0, 16.0, 1.0, 70, 'unidade:18|colher de sopa:30', undefined, FONTE_MEDIA],
@@ -299,8 +303,8 @@ const L: Linha[] = [
   ['Picolé de fruta', 'Doces e lanches', 83, 0.2, 20.0, 0.2, 0, 8, 'unidade:60', undefined, FONTE_MEDIA],
   ['Picolé cremoso', 'Doces e lanches', 182, 2.5, 25.0, 8.0, 0.3, 50, 'unidade:70', undefined, FONTE_MEDIA],
   ['Brownie', 'Doces e lanches', 456, 5.0, 55.0, 24.0, 2.0, 280, 'unidade:60', undefined, FONTE_MEDIA],
-  ['Doce de leite', 'Doces e lanches', 305, 5.5, 55.0, 7.0, 0, 100, 'colher de sopa:20', undefined, FONTE_MEDIA],
-  ['Goiabada', 'Doces e lanches', 295, 0.4, 74.0, 0.2, 2.0, 10, 'fatia:30', undefined, FONTE_MEDIA],
+  ['Doce de leite', 'Doces e lanches', 306, 5.5, 59.5, 6.0, 0, 120, 'colher de sopa:20', undefined, FONTE_TACO],
+  ['Goiabada', 'Doces e lanches', 269, 0.6, 74.1, 0.0, 3.7, 4, 'fatia:30', undefined, FONTE_TACO],
   ['Barra de cereal', 'Doces e lanches', 390, 5.0, 70.0, 10.0, 4.0, 150, 'unidade:22', undefined, FONTE_MEDIA],
   ['Salgadinho de pacote', 'Doces e lanches', 508, 6.0, 58.0, 28.0, 2.0, 700, 'pacote pequeno:50|pacote grande:100', undefined, FONTE_MEDIA],
   ['Pipoca de micro-ondas', 'Doces e lanches', 468, 8.0, 55.0, 24.0, 8.0, 800, 'saquinho (micro-ondas):100|balde de cinema médio:70', undefined, FONTE_MEDIA],
@@ -309,16 +313,16 @@ const L: Linha[] = [
   ['Milk-shake', 'Bebidas', 121, 3.5, 20.0, 3.0, 0, 70, 'copo 300 ml:300|copo 400 ml:400|copo 500 ml:500', 'ml', FONTE_MEDIA],
   ['Vinho tinto', 'Bebidas', 81, 0.1, 2.6, 0.0, 0, 4, 'taça (150 ml):150|copo (200 ml):200', 'ml', FONTE_MEDIA],
   ['Caipirinha', 'Bebidas', 96, 0.1, 10.0, 0.0, 0, 3, 'copo (250 ml):250|copo (300 ml):300', 'ml', FONTE_MEDIA],
-  ['Cerveja long neck e garrafa', 'Bebidas', 43, 0.5, 3.6, 0.0, 0, 4, 'long neck (355 ml):355|garrafa (600 ml):600|chope (300 ml):300', 'ml', FONTE_MEDIA],
+  ['Cerveja long neck e garrafa', 'Bebidas', 41, 0.6, 3.3, 0.0, 0, 4, 'long neck (355 ml):355|garrafa (600 ml):600|chope (300 ml):300', 'ml', FONTE_TACO],
   ['Destilado (whisky, vodka, cachaça)', 'Bebidas', 231, 0.0, 0.0, 0.0, 0, 1, 'dose (50 ml):50|dose (30 ml):30', 'ml', FONTE_MEDIA],
-  ['Refrigerante guaraná', 'Bebidas', 39, 0.0, 9.8, 0.0, 0, 8, 'lata (350 ml):350|copo:200|garrafa (600 ml):600', 'ml', FONTE_MEDIA],
+  ['Refrigerante guaraná', 'Bebidas', 39, 0.0, 10.0, 0.0, 0, 9, 'lata (350 ml):350|copo:200|garrafa (600 ml):600', 'ml', FONTE_TACO],
   ['Suco de caixinha', 'Bebidas', 51, 0.2, 12.5, 0.0, 0, 15, 'caixinha (200 ml):200|copo:200', 'ml', FONTE_MEDIA],
   ['Chá gelado industrializado', 'Bebidas', 32, 0.0, 8.0, 0.0, 0, 10, 'copo:200|lata (300 ml):300|garrafa (450 ml):450', 'ml', FONTE_MEDIA],
   ['Cappuccino', 'Bebidas', 58, 2.0, 8.0, 2.0, 0, 60, 'xícara (150 ml):150|copo (200 ml):200', 'ml', FONTE_MEDIA],
   ['Café com leite e açúcar', 'Bebidas', 55, 1.7, 7.5, 2.0, 0, 30, 'xícara (150 ml):150|copo (200 ml):200', 'ml', FONTE_MEDIA],
   ['Vitamina de fruta com leite', 'Bebidas', 80, 2.5, 13.0, 2.0, 0.5, 30, 'copo (300 ml):300', 'ml', FONTE_MEDIA],
-  ['Isotônico', 'Bebidas', 24, 0.0, 6.0, 0.0, 0, 45, 'garrafa (500 ml):500|copo:200', 'ml', FONTE_MEDIA],
-  ['Caldo de cana', 'Bebidas', 72, 0.2, 18.0, 0.0, 0, 5, 'copo (300 ml):300|copo (500 ml):500', 'ml', FONTE_MEDIA],
+  ['Isotônico', 'Bebidas', 26, 0.0, 6.4, 0.0, 0, 44, 'garrafa (500 ml):500|copo:200', 'ml', FONTE_TACO],
+  ['Caldo de cana', 'Bebidas', 65, 0.0, 18.2, 0.0, 0.1, 0, 'copo (300 ml):300|copo (500 ml):500', 'ml', FONTE_TACO],
 ]
 
 export const ALIMENTOS_SEED: Alimento[] = L.map(

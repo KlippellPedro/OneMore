@@ -44,8 +44,11 @@ test('as kcal fecham com os macros (4P + 4C + 9G) dentro de 15% - alcool a parte
       if (a.kcal < atwater - 1 || a.kcal - atwater > 260) ruins.push(`${a.nome}: ${a.kcal} kcal vs ${atwater.toFixed(0)} dos macros`)
       continue
     }
+    // a TACO calcula a kcal sem a fibra (so o carboidrato disponivel conta): a feijoada tem
+    // 5,1 g de fibra em 11,6 g de carboidrato e 117 kcal, que fecham sem a fibra
+    const semFibra = atwater - 4 * (a.fibra ?? 0)
     const folga = Math.max(8, atwater * 0.15)
-    if (Math.abs(a.kcal - atwater) > folga) ruins.push(`${a.nome}: ${a.kcal} kcal vs ${atwater.toFixed(0)} dos macros`)
+    if (Math.min(Math.abs(a.kcal - atwater), Math.abs(a.kcal - semFibra)) > folga) ruins.push(`${a.nome}: ${a.kcal} kcal vs ${atwater.toFixed(0)} dos macros`)
   }
   assert.deepEqual(ruins, [])
 })

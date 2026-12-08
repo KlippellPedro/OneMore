@@ -126,9 +126,9 @@ casa com cardio e core.
 
 - **249 alimentos** brasileiros, com macros por 100 g e **medidas caseiras** (colher de
   sopa, concha, fatia, unidade, scoop…).
-- **Fonte de cada número**: os 249 declaram a fonte. 112 trazem a **TACO** (4ª ed.,
+- **Fonte de cada número**: os 249 declaram a fonte. 131 trazem a **TACO** (4ª ed.,
   NEPA/UNICAMP, 2011): kcal, proteína, carboidrato, gordura, fibra e sódio conferidos item a
-  item (traço, "Tr", vira 0; onde a TACO não tem o dado, ficou o valor anterior). 137 são
+  item (traço, "Tr", vira 0; onde a TACO não tem o dado, ficou o valor anterior). 118 são
   marcados como **média de referência** (varia com receita, marca e porção) porque a TACO não
   tem o equivalente: comida de fora, produto de marca, suplemento, ou um preparo que ela só
   traz cru (inhame, vagem e quiabo cozidos) ou em outra forma. A TACO publica o alimento como

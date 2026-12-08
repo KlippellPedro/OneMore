@@ -113,7 +113,7 @@ aparelho é a fonte da verdade; a conta é backup e continuidade entre aparelhos
   derivadas do **Everkinetic**, sob
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). O crédito também aparece no
   app, em Configurações → Sobre.
-- **Alimentos**: 112 itens com valores da **TACO** (4ª edição, NEPA/UNICAMP, 2011) e 137 marcados
+- **Alimentos**: 131 itens com valores da **TACO** (4ª edição, NEPA/UNICAMP, 2011) e 118 marcados
   como média de referência (sem equivalente na TACO: marca, prato, suplemento); todos os 249
   declaram a fonte.
 - **Séries por músculo**: o peso de meia série pro músculo secundário vem de Pelland, Remmert,
