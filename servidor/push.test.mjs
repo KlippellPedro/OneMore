@@ -70,6 +70,11 @@ test('validarAgenda: descarta item a item, sem derrubar a agenda', () => {
   assert.deepEqual(r.map(a => a.id), ['ok'])
 })
 
+test('validarAgenda: aceita o aviso de fechar o dia e a rota com pedido (?fechar=1)', () => {
+  const r = validarAgenda([aviso({ id: 'fechar-2026-10-29', tipo: 'fechar', titulo: 'Fechar o dia', rota: '#/dieta?fechar=1' })], agora)
+  assert.deepEqual(r.map(a => [a.tipo, a.rota]), [['fechar', '#/dieta?fechar=1']])
+})
+
 test('validarAgenda: rota so dentro do app (vira o endereco aberto ao tocar)', () => {
   const r = validarAgenda([
     aviso({ id: 'a', rota: 'https://site-de-golpe.com' }),
@@ -105,7 +110,7 @@ test('opcoesEnvio vira os cabecalhos certos do Web Push, pra todo tipo de aviso'
     endpoint: 'https://fcm.googleapis.com/fcm/send/teste',
     keys: { p256dh: aparelho.getPublicKey().toString('base64url'), auth: randomBytes(16).toString('base64url') },
   }
-  for (const tipo of ['agua', 'refeicao', 'treino', 'glicemia', 'teste']) {
+  for (const tipo of ['agua', 'refeicao', 'treino', 'glicemia', 'fechar', 'teste']) {
     const r = webpush.generateRequestDetails(inscricao, JSON.stringify({ tipo, titulo: 'x' }), {
       ...opcoesEnvio(tipo),
       vapidDetails: { subject: 'mailto:suporte@onemore.app', publicKey: vapid.publicKey, privateKey: vapid.privateKey },

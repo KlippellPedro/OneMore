@@ -37,7 +37,7 @@ export const MAX_AVISOS = 200
 const HORIZONTE_MS = 4 * 24 * 60 * 60 * 1000
 /** Aviso que o servidor nao conseguiu entregar em meia hora ja perdeu o sentido. */
 const ATRASO_MAXIMO = '30 minutes'
-const TIPOS = new Set(['agua', 'refeicao', 'treino', 'glicemia'])
+const TIPOS = new Set(['agua', 'refeicao', 'treino', 'glicemia', 'fechar'])
 
 let chavePublica = null
 

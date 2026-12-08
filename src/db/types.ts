@@ -347,7 +347,7 @@ export interface EventoXP {
 /* LEMBRETES                                                           */
 /* ------------------------------------------------------------------ */
 
-export type TipoLembrete = 'agua' | 'refeicao' | 'treino' | 'glicemia'
+export type TipoLembrete = 'agua' | 'refeicao' | 'treino' | 'glicemia' | 'fechar'
 
 export interface ConfigLembretes {
   /** Chave geral: desliga tudo sem perder a configuracao de cada um. */
@@ -357,6 +357,8 @@ export interface ConfigLembretes {
   refeicoes: { ativo: boolean; antecedenciaMin: number }
   treino: { ativo: boolean; horario: string; dias: number[]; antecedenciaMin: number }
   glicemia: { ativo: boolean; horarios: string[] }
+  /** "Fechar o dia": um aviso a noite pra dizer que anotou tudo. Ausente em quem salvou antes - config() completa. */
+  fechar?: { ativo: boolean; horario: string }
 }
 
 /**
@@ -434,6 +436,8 @@ export interface Perfil {
   gastoMedido?: { kcal: number; em: string }
   /** Diluir o excesso ou a sobra nos dias seguintes da semana. Desligado por padrão. */
   compensarSemana?: boolean
+  /** Ja ofereceram o lembrete de "Fechar o dia" (aceitando ou nao): a oferta aparece uma vez so. */
+  ofertaFecharVista?: boolean
   lembretes?: ConfigLembretes
   /** Cor e fundo do app. Ausente = roxo padrao - ver lib/tema.ts. */
   tema?: Tema

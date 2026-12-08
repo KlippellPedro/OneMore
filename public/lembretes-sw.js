@@ -130,6 +130,12 @@ async function avaliar(bd, l) {
     return treinou ? null : l.corpo
   }
 
+  if (l.tipo === 'fechar') {
+    // dia ja fechado: nao cobra (`ler` devolve [] se o banco ainda nao tem a tabela)
+    const fechado = (await ler(bd, 'marcasDieta')).some(m => m.data === l.data && m.alvo === '_dia' && m.estado === 'fechado')
+    return fechado ? null : l.corpo
+  }
+
   if (l.tipo === 'glicemia') {
     const doDia = (await ler(bd, 'glicemia')).filter(g => g.data === l.data)
     return doDia.some(g => Math.abs(g.ts - l.ts) <= 60 * MIN) ? null : l.corpo

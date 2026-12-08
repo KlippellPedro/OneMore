@@ -4,6 +4,7 @@ import { temPush, temConta, inscricaoAtual, ligarPush, enviarAgenda, type AvisoP
 import type { ConfigLembretes, Lembrete, Perfil, PlanoRefeicao } from '../db/types'
 import { temDiarioGlicemia } from './saude'
 import { marcaDaRefeicao, opcaoDoDia } from './opcoes'
+import { marcaDoDia } from './semanaDieta'
 
 /**
  * Lembretes do celular: agua, refeicao, treino e glicemia.
@@ -26,15 +27,20 @@ export const LEMBRETES_PADRAO: ConfigLembretes = {
   refeicoes: { ativo: true, antecedenciaMin: 10 },
   treino: { ativo: false, horario: '19:00', dias: [1, 3, 5], antecedenciaMin: 30 },
   glicemia: { ativo: false, horarios: [] },
+  fechar: { ativo: false, horario: '21:30' },
 }
 
-export const config = (p: Perfil): ConfigLembretes => ({
+/** A config de lembretes sempre completa: quem salvou antes de um lembrete existir ganha o padrao dele. */
+export type ConfigCompleta = ConfigLembretes & { fechar: { ativo: boolean; horario: string } }
+
+export const config = (p: Perfil): ConfigCompleta => ({
   ...LEMBRETES_PADRAO,
   ...(p.lembretes ?? {}),
   agua: { ...LEMBRETES_PADRAO.agua, ...(p.lembretes?.agua ?? {}) },
   refeicoes: { ...LEMBRETES_PADRAO.refeicoes, ...(p.lembretes?.refeicoes ?? {}) },
   treino: { ...LEMBRETES_PADRAO.treino, ...(p.lembretes?.treino ?? {}) },
   glicemia: { ...LEMBRETES_PADRAO.glicemia, ...(p.lembretes?.glicemia ?? {}) },
+  fechar: { ...LEMBRETES_PADRAO.fechar!, ...(p.lembretes?.fechar ?? {}) },
 })
 
 /* ------------------------------------------------------------------ */
@@ -186,6 +192,19 @@ export function lembretesDoDia(
     })
   }
 
+  // "Fechar o dia": um aviso a noite. Desligado por padrao - quem quer liga na tela de lembretes
+  if (c.fechar.ativo && /^d{2}:d{2}$/.test(c.fechar.horario)) {
+    lista.push({
+      id: `fechar-${data}`,
+      tipo: 'fechar',
+      ts: quando(data, c.fechar.horario),
+      data,
+      titulo: 'Fechar o dia',
+      corpo: 'Anotou tudo hoje? Feche o dia em poucos toques.',
+      rota: '#/dieta?fechar=1',
+    })
+  }
+
   if (c.glicemia.ativo && temDiarioGlicemia(perfil)) {
     for (const h of c.glicemia.horarios) {
       if (!/^\d{2}:\d{2}$/.test(h)) continue
@@ -292,6 +311,12 @@ export async function aindaVale(l: Lembrete): Promise<{ vale: boolean; corpo: st
       .between(ini, ini + 24 * 60 * MIN, true, false)
       .filter(s => s.concluida === 1).count()
     return { vale: treinou === 0, corpo: l.corpo }
+  }
+
+  if (l.tipo === 'fechar') {
+    // dia ja fechado: nao cobra
+    const marcas = await db.marcasDieta.where('data').equals(l.data).toArray()
+    return { vale: !marcaDoDia(marcas, l.data), corpo: l.corpo }
   }
 
   if (l.tipo === 'glicemia') {
@@ -415,7 +440,7 @@ async function publicarAgora() {
 }
 
 /** Tabelas que mudam QUANDO um aviso toca ou SE ele ainda vale. */
-const MEXEM_NA_AGENDA = new Set(['agua', 'dieta', 'sessoes', 'glicemia', 'planos', 'perfil'])
+const MEXEM_NA_AGENDA = new Set(['agua', 'dieta', 'sessoes', 'glicemia', 'planos', 'perfil', 'marcasDieta'])
 
 /**
  * Liga o rodizio enquanto o app estiver aberto. Retorna a funcao de desligar.
