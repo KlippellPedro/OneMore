@@ -3,7 +3,7 @@ import { n0, n1, mesmoTexto } from './format'
 import { temPush, temConta, inscricaoAtual, ligarPush, enviarAgenda, type AvisoPush } from './push'
 import type { ConfigLembretes, Lembrete, Perfil, PlanoRefeicao } from '../db/types'
 import { temDiarioGlicemia } from './saude'
-import { marcaDaRefeicao } from './opcoes'
+import { marcaDaRefeicao, opcaoDoDia } from './opcoes'
 
 /**
  * Lembretes do celular: agua, refeicao, treino e glicemia.
@@ -152,6 +152,8 @@ export function lembretesDoDia(
     for (const p of planos) {
       if (!p.itens.length) continue
       const ts = quando(data, p.horario) - c.refeicoes.antecedenciaMin * MIN
+      // a forma que vale no dia (rodizio): o aviso diz o que e, e o "Comi" lanca ela
+      const dia = opcaoDoDia(p, data)
       lista.push({
         id: `refeição-${data}-${p.id}`,
         tipo: 'refeicao',
@@ -160,7 +162,9 @@ export function lembretesDoDia(
         titulo: c.refeicoes.antecedenciaMin > 0
           ? `${p.nome} em ${c.refeicoes.antecedenciaMin} min`
           : `Hora do ${p.nome.toLowerCase()}`,
-        corpo: `${p.horario} - ${p.itens.length} ite${p.itens.length === 1 ? 'm' : 'ns'} no plano`,
+        corpo: dia.opcao
+          ? `${p.horario} - hoje: ${dia.opcao.nome}`
+          : `${p.horario} - ${dia.itens.length} ite${dia.itens.length === 1 ? 'm' : 'ns'} no plano`,
         rota: '#/dieta',
         ref: p.nome,
       })
@@ -305,7 +309,7 @@ export async function aindaVale(l: Lembrete): Promise<{ vale: boolean; corpo: st
  * monta igual - quem mostra depende de o app estar aberto ou nao, e o aviso
  * tem que ser o mesmo nos dois casos.
  */
-export function opcoesNotificacao(tipo: string, corpo: string, rota: string, ts: number): NotificationOptions {
+export function opcoesNotificacao(tipo: string, corpo: string, rota: string, ts: number, ref?: string): NotificationOptions {
   return {
     body: corpo,
     icon: 'icon-192.png',
@@ -318,15 +322,20 @@ export function opcoesNotificacao(tipo: string, corpo: string, rota: string, ts:
     renotify: true,
     timestamp: ts,
     lang: 'pt-BR',
-    data: { rota },
+    // `ref` e a refeicao: o botao "Comi" abre a Dieta ja lancando ela (ver Dieta.tsx, ?comer=)
+    data: { rota, ...(ref ? { ref } : {}) },
     // so Android/desktop mostram botao; no iPhone e ignorado e o toque abre o app
-    actions: tipo === 'agua' ? [{ action: 'beber', title: '+250 ml' }] : [],
+    actions: tipo === 'agua'
+      ? [{ action: 'beber', title: '+250 ml' }]
+      : tipo === 'refeicao' && ref
+        ? [{ action: 'comi', title: 'Comi' }, { action: 'outra', title: 'Outra coisa' }]
+        : [],
   } as NotificationOptions
 }
 
 async function mostrar(l: Lembrete, corpo: string) {
   const reg = await navigator.serviceWorker.ready
-  await reg.showNotification(l.titulo, opcoesNotificacao(l.tipo, corpo, l.rota, l.ts))
+  await reg.showNotification(l.titulo, opcoesNotificacao(l.tipo, corpo, l.rota, l.ts, l.ref))
   await db.lembretes.update(l.id, { disparadoEm: Date.now() })
 }
 

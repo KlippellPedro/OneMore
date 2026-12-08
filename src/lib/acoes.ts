@@ -2,7 +2,7 @@ import { db, uid, hoje, getPerfil, salvarPerfil, apagarLinha, apagarLinhas, rest
 import { calcularMelhores, dobrarSessao, porExercicio, type SerieAnterior } from '../db/melhores'
 import type {
   Rotina, Sessao, SerieLog, Alimento, MomentoGlicemia, EventoXP, SemanaSalva, RegistroDieta, RegistroGlicemia,
-  DietaSalva, RefeicaoSalva, MarcaDieta, OpcaoRefeicao, ModoOpcoes,
+  DietaSalva, RefeicaoSalva, MarcaDieta, OpcaoRefeicao, ModoOpcoes, PlanoRefeicao,
 } from '../db/types'
 import type { Programa } from '../db/programas'
 import {
@@ -16,8 +16,10 @@ import { MAX_OPCOES } from './pacotes'
 import { darXP, reconstruirGamificacao, XP, type GanhoXP } from './xp'
 import { macrosDe, totalDoDia, diaBatido, paraGramas } from './nutricao'
 import { problemaNaGlicemia } from './glicemia'
-import { REFEICAO_EXTRA, ALIMENTO_RAPIDO, ALVO_DIA, idDaMarca, horaValida } from './opcoes'
-import { semAcento } from './format'
+import {
+  REFEICAO_EXTRA, ALIMENTO_RAPIDO, ALVO_DIA, OPCAO_PADRAO, idDaMarca, horaValida, formaDaRefeicao, pendentesDaRefeicao,
+} from './opcoes'
+import { semAcento, mesmoTexto } from './format'
 
 /* ------------------------------------------------------------------ */
 /* TREINO                                                              */
@@ -431,6 +433,33 @@ export async function copiarRefeicoes(
   }
   if (novos.length) await db.dieta.bulkPut(novos)
   return novos
+}
+
+/**
+ * "Comi essa refeicao": lanca o que ainda falta dela, na forma que vale hoje - a opcao do
+ * rodizio, ou a que ja foi lancada. O que ja estava lancado (uma troca de item, por
+ * exemplo) nao entra de novo. Le do banco, nao da tela: a lista da tela pode estar um
+ * toque atrasada. Devolve o que entrou (o Desfazer tira so isso); vazio = nao havia o que lancar.
+ */
+export async function comerRefeicao(
+  plano: PlanoRefeicao, data: string, mapa: Map<string, Alimento>,
+): Promise<{ ids: string[] }> {
+  const doDia = await db.dieta.where('data').equals(data).toArray()
+  const marca = await db.marcasDieta.get(idDaMarca(data, plano.nome))
+  const regsDaRefeicao = doDia.filter(r => mesmoTexto(r.refeicao, plano.nome))
+  const forma = formaDaRefeicao(plano, regsDaRefeicao, data)
+  const faltam = pendentesDaRefeicao(forma.itens, regsDaRefeicao, marca)
+  if (!faltam.length) return { ids: [] }
+  // numa refeicao com opcoes, o lancamento leva o id da forma: o padrao tambem
+  const opcao = plano.opcoes?.length ? { id: forma.opcao?.id ?? OPCAO_PADRAO, nome: forma.opcao?.nome } : undefined
+  for (const item of faltam) {
+    const a = mapa.get(item.alimentoId)
+    // as gramas do plano, nao as da medida aproximada - ver registrarAlimento
+    if (a) await registrarAlimento(data, plano.nome, a, item.qtd, item.medida, undefined, item.gramas, opcao)
+  }
+  const antes = new Set(doDia.map(r => r.id))
+  const depois = await db.dieta.where('data').equals(data).toArray()
+  return { ids: depois.filter(r => !antes.has(r.id)).map(r => r.id) }
 }
 
 /* ---------------- fora do plano ---------------- */

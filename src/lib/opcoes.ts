@@ -261,6 +261,50 @@ export function formaDaRefeicao(
   return { ...opcaoDoDia(refeicao, data), escolhida: false }
 }
 
+export interface PendenteDoDia<P> {
+  plano: P
+  /** O que ainda falta comer, na forma que vale hoje. */
+  faltam: ItemRefeicao[]
+  forma: FormaDaRefeicao
+}
+
+/**
+ * As refeicoes do plano que ainda nao tem resposta numa data: nao foram comidas (ou so em
+ * parte) e nao foram puladas nem trocadas. Usa a forma que vale no dia - a opcao do
+ * rodizio, ou a que a pessoa ja lancou. Mesma regra do cartao da Dieta, do "Fechar o
+ * dia" e do aviso na Inicio: uma conta so pra todos.
+ */
+export function pendentesDoDia<P extends { nome: string; itens: ItemRefeicao[]; opcoes?: OpcaoRefeicao[]; modo?: ModoOpcoes }>(
+  planos: P[], registros: RegistroDieta[], marcas: MarcaDieta[], data: string,
+): PendenteDoDia<P>[] {
+  return planos.flatMap(plano => {
+    const chave = semAcento(plano.nome)
+    const regs = registros.filter(r => semAcento(r.refeicao) === chave)
+    const forma = formaDaRefeicao(plano, regs, data)
+    if (!forma.itens.length) return []
+    const faltam = pendentesDaRefeicao(forma.itens, regs, marcaDaRefeicao(marcas, plano.nome))
+    return faltam.length ? [{ plano, faltam, forma }] : []
+  })
+}
+
+/**
+ * A refeicao pendente mais perto do horario de agora, pra destacar e pro aviso da Inicio.
+ * Prefere as que ainda vem (ou comecaram ha ate uma hora); se so sobraram as que ja
+ * passaram, pega a mais recente delas.
+ */
+export function proximaRefeicao<P extends { horario: string }>(pendentes: P[], agora: Date): P | null {
+  if (!pendentes.length) return null
+  const minAgora = agora.getHours() * 60 + agora.getMinutes()
+  const comDif = pendentes.map(p => {
+    const [h, m] = p.horario.split(':').map(Number)
+    return { p, diff: h * 60 + (m || 0) - minAgora }
+  })
+  const futuras = comDif.filter(x => x.diff >= -60)
+  const lista = futuras.length ? futuras : comDif
+  lista.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff))
+  return lista[0].p
+}
+
 /**
  * Liga ou desliga um dia da semana numa opcao. O mesmo dia nao fica em duas
  * opcoes: ao ligar, ele sai das outras (a que ganha o dia e a escolhida agora).

@@ -4,6 +4,7 @@ import {
   REFEICAO_EXTRA, ALVO_DIA, idDaMarca, marcaDaRefeicao, pendentesDaRefeicao, refeicaoResolvida,
   foraDasRefeicoes, agruparLancamentos, horaValida, deSempre,
   diasDesde2020, diaDaSemana, opcaoDoDia, comDiaDaOpcao, novaOpcao, formaDaRefeicao, OPCAO_PADRAO,
+  pendentesDoDia, proximaRefeicao,
 } from './opcoes.ts'
 import { macrosDosItens, diferenca } from './nutricao.ts'
 
@@ -272,4 +273,49 @@ test('diferenca: sinal e arredondamento, e "igual" quando nao muda', () => {
   assert.equal(diferenca(465, 500), '−35')
   assert.equal(diferenca(500.4, 500), 'igual')
   assert.equal(diferenca(499.6, 500), 'igual')
+})
+
+const plano = (nome, horario, itens, extra = {}) => ({ nome, horario, itens, ...extra })
+
+test('pendentesDoDia: so o que nao foi comido, pulado nem trocado', () => {
+  const planos = [
+    plano('Café da manhã', '07:00', [item('a')]),
+    plano('Almoço', '12:30', [item('b')]),
+    plano('Lanche', '16:00', [item('c')]),
+    plano('Janta', '20:00', [item('d')]),
+    plano('Vazia', '22:00', []),
+  ]
+  const registros = [reg('1', 'Cafe da manha', 'a')]
+  const marcas = [marca('Almoço', 'pulada'), marca('Lanche', 'trocada')]
+  const p = pendentesDoDia(planos, registros, marcas, '2026-12-08')
+  assert.deepEqual(p.map(x => x.plano.nome), ['Janta'])
+  assert.deepEqual(p[0].faltam.map(i => i.alimentoId), ['d'])
+})
+
+test('pendentesDoDia: refeicao comida so em parte continua pendente, com o que falta', () => {
+  const planos = [plano('Almoço', '12:30', [item('b'), item('c')])]
+  const p = pendentesDoDia(planos, [reg('1', 'Almoço', 'b')], [], '2026-12-08')
+  assert.deepEqual(p[0].faltam.map(i => i.alimentoId), ['c'])
+})
+
+test('pendentesDoDia: usa a forma do dia (rodizio) e nao so o padrao', () => {
+  const opcao = { id: 'o1', nome: 'Macarrão', itens: [item('m')], origem: 'minha', criadoEm: 1 }
+  const planos = [plano('Almoço', '12:30', [item('b')], { opcoes: [opcao], modo: 'dias' })]
+  // 2026-12-08 e terca (2): a opcao e a de terca
+  const com = [{ ...planos[0], opcoes: [{ ...opcao, dias: [2] }] }]
+  const p = pendentesDoDia(com, [], [], '2026-12-08')
+  assert.deepEqual(p[0].faltam.map(i => i.alimentoId), ['m'])
+  assert.equal(p[0].forma.opcao?.id, 'o1')
+})
+
+test('proximaRefeicao: a mais perto do horario, preferindo as que ainda vem', () => {
+  const pend = [{ horario: '07:00' }, { horario: '12:30' }, { horario: '20:00' }]
+  const as = (h, m) => new Date(2026, 11, 8, h, m)
+  assert.equal(proximaRefeicao(pend, as(11, 50)).horario, '12:30')
+  assert.equal(proximaRefeicao(pend, as(6, 0)).horario, '07:00')
+  // 20:30: a janta comecou ha 30 min e ainda vale; a do almoco ja passou
+  assert.equal(proximaRefeicao(pend, as(20, 30)).horario, '20:00')
+  // so sobraram as que ja passaram ha muito: a mais recente
+  assert.equal(proximaRefeicao([{ horario: '07:00' }, { horario: '12:30' }], as(22, 0)).horario, '12:30')
+  assert.equal(proximaRefeicao([], as(12, 0)), null)
 })

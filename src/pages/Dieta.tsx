@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { db, hoje, diaMais, restaurarLinhas, apagarLinhas } from '../db'
 import { textoDoDia } from '../lib/dietas'
@@ -9,13 +9,14 @@ import {
 import {
   totalDoDia, macrosDe, macrosDoRegistro, macrosDosItens, somaMacros, ZERO, type Macros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
 import {
-  registrarAlimento, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
+  registrarAlimento, comerRefeicao, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
   marcarRefeicao, desmarcarRefeicao, desfazerLancamento, fecharDia, reabrirDia, copiarRefeicoes,
   type ResultadoLancamento, type DestinoLancamento,
 } from '../lib/acoes'
 import {
   marcaDaRefeicao, pendentesDaRefeicao, foraDasRefeicoes, agruparLancamentos, idDaMarca, ALIMENTO_RAPIDO,
-  REFEICAO_EXTRA, formaDaRefeicao, OPCAO_PADRAO, type GrupoDeLancamentos, type FormaDaRefeicao,
+  REFEICAO_EXTRA, formaDaRefeicao, OPCAO_PADRAO, pendentesDoDia as pendentesDe, proximaRefeicao,
+  type GrupoDeLancamentos, type FormaDaRefeicao,
 } from '../lib/opcoes'
 import { SheetComiOutraCoisa, type TotalLancado } from '../components/SheetComiOutraCoisa'
 import { CartaoImpacto, type DadosImpacto } from '../components/CartaoImpacto'
@@ -83,20 +84,49 @@ export default function Dieta() {
   } | null>(null)
 
   /**
-   * O atalho do icone do app ("Comi outra coisa") e o botao da Inicio abrem a Dieta com
-   * ?outra=1. Abre a sheet uma vez e limpa o parametro: senao voltar pra Dieta abriria de
-   * novo. O ref segura o StrictMode, que roda o efeito duas vezes em desenvolvimento.
+   * O atalho do icone do app ("Comi outra coisa"), o botao da Inicio e os botoes do aviso de
+   * refeicao abrem a Dieta com um pedido na URL:
+   *   ?outra=1           abre o "Comi outra coisa";
+   *   ?outra=<refeicao>  abre ele ja no lugar dessa refeicao;
+   *   ?comer=<refeicao>  lanca a refeicao (a opcao do dia) e deixa desfazer.
+   * Atende uma vez e limpa o parametro: senao voltar pra Dieta repetiria o pedido. O ref
+   * segura o StrictMode, que roda o efeito duas vezes em desenvolvimento.
    */
   const [params, setParams] = useSearchParams()
-  const pediuOutra = params.get('outra') === '1'
+  const pedidoOutra = params.get('outra')
+  const pedidoComer = params.get('comer')
   const atendido = useRef(false)
   useEffect(() => {
-    if (!pediuOutra) { atendido.current = false; return }
+    if (pedidoOutra === null) { atendido.current = false; return }
     if (atendido.current) return
+    // o plano ainda carregando: com o nome de uma refeicao, espera pra saber qual e
+    if (pedidoOutra !== '1' && !planos.length) return
     atendido.current = true
+    // nome de refeicao so vale se ela existe no plano; senao abre sem lugar
+    const plano = pedidoOutra === '1' ? undefined : planos.find(p => mesmoTexto(p.nome, pedidoOutra))
     setParams({}, { replace: true })
-    setOutra({ noLugar: null })
-  }, [pediuOutra, setParams])
+    // adiado um tique: abrir a sheet no meio do efeito refaria a tela duas vezes seguidas
+    queueMicrotask(() => setOutra({ noLugar: plano?.nome ?? null }))
+  }, [pedidoOutra, planos, setParams])
+
+  const atendidoComer = useRef(false)
+  const voltarPraHoje = useEffectEvent(() => queueMicrotask(() => setData(hoje())))
+  const atenderComer = useEffectEvent((nome: string) => {
+    setParams({}, { replace: true })
+    const plano = planos.find(p => mesmoTexto(p.nome, nome))
+    if (!plano) return toast('Não achei essa refeição no plano', 'erro')
+    void comer(plano, true)
+  })
+  useEffect(() => {
+    if (!pedidoComer) { atendidoComer.current = false; return }
+    if (atendidoComer.current) return
+    // o aviso e de hoje: se a tela estava num dia antigo, volta pra hoje e atende na proxima
+    if (data !== hoje()) { voltarPraHoje(); return }
+    // plano e alimentos ainda carregando (abriu pelo aviso com o app fechado)
+    if (!planos.length || !mapa.size) return
+    atendidoComer.current = true
+    atenderComer(pedidoComer)
+  }, [pedidoComer, data, planos.length, mapa.size])
   const [refeicaoAlvo, setRefeicaoAlvo] = useState<string | null>(null)
   /** Trava do "comi a refeicao": um toque, um lancamento. */
   const lancando = useRef(false)
@@ -140,14 +170,7 @@ export default function Dieta() {
   const gruposFora = agruparLancamentos(foraDoPlano)
 
   /** O que do plano ainda nao tem resposta hoje: nao foi comido e nao foi pulado nem trocado. */
-  const pendentesDoDia = planos.flatMap(p => {
-    const regs = registros.filter(r => mesmoTexto(r.refeicao, p.nome))
-    // a forma de hoje (rodizio ou o que ja foi lancado), nao so o padrao
-    const f = formaDaRefeicao(p, regs, data)
-    if (!f.itens.length) return []
-    const faltam = pendentesDaRefeicao(f.itens, regs, marcaDaRefeicao(marcas, p.nome))
-    return faltam.length ? [{ plano: p, faltam }] : []
-  })
+  const pendentesDoDia = pendentesDe(planos, registros, marcas, data)
   const refeicoesPendentes: RefeicaoPendente[] = pendentesDoDia.map(({ plano, faltam }) => ({
     nome: plano.nome, horario: plano.horario, itens: faltam.length,
     kcal: macrosDosItens(faltam, mapa).kcal, temOpcoes: !!plano.opcoes?.length,
@@ -160,19 +183,7 @@ export default function Dieta() {
     .filter(nome => !registros.some(r => mesmoTexto(r.refeicao, nome)) && !marcaDaRefeicao(marcas, nome))
 
   /** Refeicao do plano ainda pendente mais proxima do horario atual - so pra destacar na lista. */
-  const proximaNome = (() => {
-    if (!ehHoje || !pendentesDoDia.length) return null
-    const agora = new Date()
-    const minAgora = agora.getHours() * 60 + agora.getMinutes()
-    const comDif = pendentesDoDia.map(({ plano: p }) => {
-      const [h, m] = p.horario.split(':').map(Number)
-      return { p, diff: (h * 60 + m) - minAgora }
-    })
-    const futuras = comDif.filter(x => x.diff >= -60)
-    const lista = futuras.length ? futuras : comDif
-    lista.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff))
-    return lista[0].p.nome
-  })()
+  const proximaNome = ehHoje ? proximaRefeicao(pendentesDoDia.map(x => x.plano), new Date())?.nome ?? null : null
 
   /** Comer algo numa refeicao marcada como pulada desfaz a marca: ela deixou de ser pulada. */
   async function tirarPulada(refeicao: string) {
@@ -191,31 +202,26 @@ export default function Dieta() {
     setRefeicaoAlvo(null)
   }
 
-  async function comer(plano: PlanoRefeicao) {
+  /**
+   * "Comi essa refeicao" (o check do cartao, o botao do aviso): lanca o que falta na forma de
+   * hoje. `aviso`: sempre mostra o toast com Desfazer, mesmo com festa de XP - quem tocou no
+   * botao da notificacao nao viu o cartao e precisa de um jeito de voltar.
+   */
+  async function comer(plano: PlanoRefeicao, aviso = false) {
     // dois toques no check antes de a tela redesenhar lancavam a refeicao em dobro
     if (lancando.current) return
     lancando.current = true
     try {
-      // o que ja foi lancado (a troca de um item, por exemplo) nao entra de novo.
-      // Le do banco, nao da tela: a lista da tela pode estar um toque atrasada
-      const doDia = await db.dieta.where('data').equals(data).toArray()
-      const marca = await db.marcasDieta.get(idDaMarca(data, plano.nome))
-      const regsDaRefeicao = doDia.filter(r => mesmoTexto(r.refeicao, plano.nome))
-      // a forma de hoje: a que ela ja lancou, ou a que o rodizio indica
-      const forma = formaDaRefeicao(plano, regsDaRefeicao, data)
-      const faltam = pendentesDaRefeicao(forma.itens, regsDaRefeicao, marca)
-      if (!faltam.length) return
+      const { ids } = await comerRefeicao(plano, data, mapa)
+      if (!ids.length) return aviso ? toast(`${plano.nome} já estava resolvida`, 'ok') : undefined
       vibrar([20, 40, 20])
-      // numa refeicao com opcoes, o lancamento leva o id da forma: o padrao tambem
-      const opcao = plano.opcoes?.length ? { id: forma.opcao?.id ?? OPCAO_PADRAO, nome: forma.opcao?.nome } : undefined
-      for (const item of faltam) {
-        const a = mapa.get(item.alimentoId)
-        // as gramas do plano, nao as da medida aproximada - ver registrarAlimento
-        if (a) await registrarAlimento(data, plano.nome, a, item.qtd, item.medida, undefined, item.gramas, opcao)
-      }
       const ganhos = await checarMetasDoDia(data)
-      if (ganhos.length) ganhos.forEach(celebrar)
-      else toast(`${plano.nome} marcada como comida`, 'ok')
+      ganhos.forEach(celebrar)
+      if (!ganhos.length || aviso) {
+        toast(`${plano.nome} marcada como comida`, 'ok', undefined, {
+          rotulo: 'Desfazer', fazer: () => { void apagarLinhas('dieta', ids) },
+        })
+      }
     } finally {
       lancando.current = false
     }

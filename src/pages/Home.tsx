@@ -1,13 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, hoje, isoDia } from '../db'
+import { db, hoje, isoDia, apagarLinhas } from '../db'
+import type { PlanoRefeicao } from '../db/types'
 import {
   useNivel, useRotinas, useSessaoAtiva, useRegistrosDoDia,
-  useAguaDoDia, useMapaAlimentos, useMapaExercicios, useGlicemiaDoDia,
+  useAguaDoDia, useMapaAlimentos, useMapaExercicios, useGlicemiaDoDia, usePlanos, useMarcasDoDia,
 } from '../state/hooks'
-import { totalDoDia } from '../lib/nutricao'
-import { iniciarSessao, addAgua, volumeSessao } from '../lib/acoes'
+import { totalDoDia, macrosDosItens } from '../lib/nutricao'
+import { pendentesDoDia, proximaRefeicao } from '../lib/opcoes'
+import { iniciarSessao, addAgua, volumeSessao, comerRefeicao, checarMetasDoDia } from '../lib/acoes'
 import { multiplicadorStreak, streakVivo, infoRank, XP } from '../lib/xp'
 import { useUI, vibrar } from '../state/ui'
 import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
@@ -44,6 +46,8 @@ export default function Home() {
   const mapaAl = useMapaAlimentos()
   const mapaEx = useMapaExercicios()
   const glicemias = useGlicemiaDoDia()
+  const planos = usePlanos()
+  const marcas = useMarcasDoDia()
   const [medir, setMedir] = useState(false)
   const [verRanks, setVerRanks] = useState(false)
   const hj = hoje()
@@ -98,6 +102,24 @@ export default function Home() {
     vibrar(20)
     const id = await iniciarSessao(sugerida)
     nav(`/sessao/${id}`)
+  }
+
+  /**
+   * A proxima refeicao do plano que ainda nao tem resposta hoje, com o que vale no dia (a
+   * opcao do rodizio). O check lanca ela - o mesmo que "Comi" do aviso de refeicao.
+   */
+  const pendentes = pendentesDoDia(planos, registros, marcas, hj)
+  const proximaPlano = proximaRefeicao(pendentes.map(p => ({ ...p, horario: p.plano.horario })), new Date())
+
+  async function comerProxima(plano: PlanoRefeicao) {
+    vibrar([20, 40, 20])
+    const { ids } = await comerRefeicao(plano, hj, mapaAl)
+    if (!ids.length) return
+    const ganhos = await checarMetasDoDia(hj)
+    ganhos.forEach(celebrar)
+    toast(`${plano.nome} marcada como comida`, 'ok', undefined, {
+      rotulo: 'Desfazer', fazer: () => { void apagarLinhas('dieta', ids) },
+    })
   }
 
   async function beber(ml: number) {
@@ -207,6 +229,24 @@ export default function Home() {
           <MacroMini nome="Gordura" atual={total.gord} meta={perfil.metaGord} cor="#9b7fc7" />
         </div>
       </Card>
+      {proximaPlano && (
+        <div className="mt-2 flex items-center gap-3 p-3 rounded-2xl bg-surface border border-line/60">
+          <button onClick={() => comerProxima(proximaPlano.plano)} aria-label={`Comi ${proximaPlano.plano.nome}`}
+            className="toque w-10 h-10 shrink-0 rounded-full border-2 border-accent/50 text-accent flex items-center justify-center active:bg-accent/15">
+            <Icone nome="check" tamanho={18} traco={2.4} />
+          </button>
+          <Link to="/dieta" className="flex-1 min-w-0">
+            <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Próxima refeição</p>
+            <p className="text-[13.5px] font-bold truncate">{proximaPlano.plano.nome} · {proximaPlano.plano.horario}</p>
+            <p className="text-[11.5px] text-muted truncate">
+              {proximaPlano.forma.opcao
+                ? `hoje: ${proximaPlano.forma.opcao.nome}`
+                : `${proximaPlano.faltam.length} ${proximaPlano.faltam.length === 1 ? 'item' : 'itens'}`}
+              {' · '}{n0(macrosDosItens(proximaPlano.faltam, mapaAl).kcal)} kcal
+            </p>
+          </Link>
+        </div>
+      )}
       {/* comer fora do plano acontece: um toque da Inicio ate o lancamento */}
       <Link to="/dieta?outra=1"
         className="mt-2 flex items-center justify-center gap-2 min-h-11 rounded-xl border border-dashed border-line text-[12.5px] font-semibold text-muted active:bg-surface-2">

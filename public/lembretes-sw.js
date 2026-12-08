@@ -76,7 +76,7 @@ const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').
  * Como o aviso aparece. TEM que bater com opcoesNotificacao em lib/lembretes.ts:
  * o mesmo aviso sai daqui (app fechado) ou de la (app aberto).
  */
-function opcoes(tipo, corpo, rota, ts, tag) {
+function opcoes(tipo, corpo, rota, ts, tag, ref) {
   return {
     body: corpo,
     icon: 'icon-192.png',
@@ -88,8 +88,13 @@ function opcoes(tipo, corpo, rota, ts, tag) {
     renotify: true,
     timestamp: ts,
     lang: 'pt-BR',
-    data: { rota },
-    actions: tipo === 'agua' ? [{ action: 'beber', title: '+250 ml' }] : [],
+    // `ref` e a refeicao: os botoes "Comi" e "Outra coisa" abrem a Dieta com ela (ver Dieta.tsx)
+    data: ref ? { rota, ref } : { rota },
+    actions: tipo === 'agua'
+      ? [{ action: 'beber', title: '+250 ml' }]
+      : tipo === 'refeicao' && ref
+        ? [{ action: 'comi', title: 'Comi' }, { action: 'outra', title: 'Outra coisa' }]
+        : [],
   }
 }
 
@@ -156,7 +161,7 @@ async function checarLembretes() {
     }
     if (corpo) {
       try {
-        await self.registration.showNotification(l.titulo, opcoes(l.tipo, corpo, l.rota, l.ts))
+        await self.registration.showNotification(l.titulo, opcoes(l.tipo, corpo, l.rota, l.ts, undefined, l.ref))
       } catch {
         // permissao revogada no meio do caminho: para por aqui e deixa os
         // proximos pendentes, em vez de marcar como avisado sem ter avisado
@@ -233,7 +238,8 @@ async function entregarPush(aviso) {
     return cumprirSemMostrar()
   }
 
-  await self.registration.showNotification(aviso.titulo, opcoes(aviso.tipo, corpo, aviso.rota, aviso.ts))
+  // o aviso do servidor nao leva a refeicao: ela vem da agenda local, quando o app a guardou
+  await self.registration.showNotification(aviso.titulo, opcoes(aviso.tipo, corpo, aviso.rota, aviso.ts, undefined, l && l.ref))
   if (bd && l) await marcarDisparado(bd, l)
 }
 
@@ -252,9 +258,12 @@ self.addEventListener('notificationclick', event => {
   event.notification.close()
   // o botao "+250 ml" abre o app ja registrando a agua (ver Home.tsx) - a conta
   // do XP e da meta mora no app, nao aqui
-  const rota = event.action === 'beber'
-    ? '#/?beber=250'
-    : (event.notification.data && event.notification.data.rota) || '#/'
+  // "Comi" e "Outra coisa" da refeicao abrem a Dieta com o pedido - quem lanca e o app
+  const dados = event.notification.data || {}
+  let rota = dados.rota || '#/'
+  if (event.action === 'beber') rota = '#/?beber=250'
+  else if (event.action === 'comi' && dados.ref) rota = '#/dieta?comer=' + encodeURIComponent(dados.ref)
+  else if (event.action === 'outra' && dados.ref) rota = '#/dieta?outra=' + encodeURIComponent(dados.ref)
   const url = new URL(rota, self.registration.scope).href
   event.waitUntil((async () => {
     const abertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
