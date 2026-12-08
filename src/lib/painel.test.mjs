@@ -76,6 +76,22 @@ test('diasDeDieta: kcal e proteina por dia, nos ultimos 7', () => {
   ], alimentos, HOJE, 7)
   assert.equal(r.length, 7)
   assert.equal(r[0].dia, '2026-11-21')
-  assert.deepEqual(r[6], { dia: '2026-11-27', kcal: 425, prot: 36, registros: 2 })
+  assert.deepEqual(r[6], { dia: '2026-11-27', kcal: 425, prot: 36, registros: 2, fora: 0, fechado: false })
   assert.equal(r[5].registros, 0)
+})
+
+test('diasDeDieta: soma o que foi fora do plano e marca os dias fechados', () => {
+  const alimentos = new Map([['arroz', { kcal: 130, prot: 2.5 }], ['acai', { kcal: 125, prot: 1 }]])
+  const r = diasDeDieta([
+    { id: '1', data: '2026-11-27', refeicao: 'Almoço', alimentoId: 'arroz', gramas: 200 },
+    { id: '2', data: '2026-11-27', refeicao: 'Fora do plano', extra: true, alimentoId: 'acai', gramas: 400 },
+    { id: '3', data: '2026-11-26', refeicao: 'Almoço', alimentoId: 'arroz', gramas: 100 },
+  ], alimentos, HOJE, 7, ['2026-11-27', '2026-11-20'])
+  assert.equal(r[6].fora, 500)
+  assert.equal(r[6].kcal, 760)
+  assert.equal(r[6].fechado, true)
+  assert.equal(r[5].fora, 0)
+  assert.equal(r[5].fechado, false)
+  // fora da janela de 7 dias: nao entra
+  assert.equal(r.some(d => d.dia === '2026-11-20'), false)
 })

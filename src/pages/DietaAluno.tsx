@@ -4,14 +4,26 @@ import { Cabecalho } from '../components/Cabecalho'
 import { Card, Btn, Input, Campo, Sheet, Confirmar, Vazio, Switch, Barra } from '../components/ui'
 import { Icone } from '../components/Icone'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
+import { EditorOpcao } from '../components/EditorOpcao'
+import { uid } from '../db'
+import { alvoDaRefeicao } from '../lib/sugestoes'
 import { useUI, vibrar } from '../state/ui'
 import { useAlimentos, usePlanos, useDietasSalvas } from '../state/hooks'
 import { lerAluno, prescrever, type DetalheAluno } from '../lib/equipe'
 import { pacoteDeDieta, lerPacoteDieta, type MetasDieta } from '../lib/pacotes'
 import { retratoDoPlano } from '../lib/dietas'
-import { macrosDe, somaMacros, paraGramas, nomeMedida, ZERO } from '../lib/nutricao'
+import { macrosDe, macrosDosItens, somaMacros, paraGramas, nomeMedida, ZERO } from '../lib/nutricao'
 import { n0, nq } from '../lib/format'
-import type { Alimento, RefeicaoSalva } from '../db/types'
+import type { Alimento, OpcaoRefeicao, RefeicaoSalva } from '../db/types'
+
+/** Fora do componente: o lint nao confunde com chamada no render. */
+const agora = () => Date.now()
+
+function tiraOpcao(r: RefeicaoSalva, id: string): RefeicaoSalva {
+  const opcoes = (r.opcoes ?? []).filter(o => o.id !== id)
+  // sem opcoes o rodizio nao tem o que alternar
+  return opcoes.length ? { ...r, opcoes } : { ...r, opcoes: undefined, modo: undefined }
+}
 
 /**
  * O treinador monta o plano alimentar de um aluno. Mesmo esquema do treino
@@ -50,6 +62,9 @@ export default function DietaAluno() {
   const [novo, setNovo] = useState<{ refeicao: number; alimento: Alimento } | null>(null)
   const [editando, setEditando] = useState<{ refeicao: number; idx: number } | null>(null)
   const [refeicaoAberta, setRefeicaoAberta] = useState<number | null>(null)
+  /** Opcoes da refeicao (alternativas ao padrao): a lista, e o editor de uma delas. */
+  const [opcoesDe, setOpcoesDe] = useState<number | null>(null)
+  const [editorOpcao, setEditorOpcao] = useState<{ refeicao: number; opcao: OpcaoRefeicao | null } | null>(null)
   const [descartar, setDescartar] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
@@ -138,6 +153,8 @@ export default function DietaAluno() {
   const itemEditado = editando && plano ? plano.refeicoes[editando.refeicao]?.itens[editando.idx] : undefined
   const alimentoEditado = itemEditado ? mapa.get(itemEditado.alimentoId) ?? null : null
   const refeicao = refeicaoAberta != null && plano ? plano.refeicoes[refeicaoAberta] : null
+  const refOpcoes = opcoesDe != null && plano ? plano.refeicoes[opcoesDe] : null
+  const editorRef = editorOpcao && plano ? plano.refeicoes[editorOpcao.refeicao] : null
 
   return (
     <div>
@@ -235,6 +252,10 @@ export default function DietaAluno() {
                   <button onClick={() => setBuscarEm(ri)} className="w-full h-11 text-[12.5px] font-semibold text-accent active:bg-surface-2">
                     + Alimento
                   </button>
+                  <button onClick={() => setOpcoesDe(ri)}
+                    className="w-full h-10 text-[12px] font-semibold text-muted border-t border-line/40 active:bg-surface-2">
+                    {r.opcoes?.length ? `Opções pro aluno (${r.opcoes.length})` : '+ Opções pro aluno'}
+                  </button>
                 </Card>
               ))}
             </div>
@@ -275,6 +296,74 @@ export default function DietaAluno() {
           ))}
         </div>
       </Sheet>
+
+      <Sheet aberto={!!refOpcoes && !editorOpcao} fechar={() => setOpcoesDe(null)} titulo={refOpcoes ? `Opções de ${refOpcoes.nome}` : 'Opções'}>
+        {refOpcoes && opcoesDe != null && (
+          <>
+            <p className="text-[12px] text-muted leading-relaxed mb-3">
+              Alternativas pra essa refeição. O aluno vê o padrão e estas opções, e escolhe a do dia (ou o app alterna entre elas).
+            </p>
+            <div className="rounded-2xl border border-line/70 cartao overflow-hidden mb-3">
+              {(refOpcoes.opcoes ?? []).length === 0 && (
+                <p className="px-3.5 py-4 text-[12.5px] text-muted text-center">Nenhuma opção ainda.</p>
+              )}
+              {(refOpcoes.opcoes ?? []).map(o => (
+                <div key={o.id} className="flex items-center gap-2 px-3.5 py-2.5 border-b border-line/40 last:border-0">
+                  <button onClick={() => setEditorOpcao({ refeicao: opcoesDe, opcao: o })} className="flex-1 min-w-0 text-left">
+                    <p className="text-[13px] font-semibold truncate">{o.nome}</p>
+                    <p className="text-[10.5px] text-muted">
+                      {o.itens.length} {o.itens.length === 1 ? 'alimento' : 'alimentos'} · {n0(macrosDosItens(o.itens, mapa).kcal)} kcal
+                    </p>
+                  </button>
+                  <button aria-label={`Tirar ${o.nome}`}
+                    onClick={() => mudar(p => ({ ...p, refeicoes: p.refeicoes.map((r, i) => (i !== opcoesDe ? r : tiraOpcao(r, o.id))) }))}
+                    className="w-10 h-10 shrink-0 flex items-center justify-center text-muted active:text-bad">
+                    <Icone nome="lixeira" tamanho={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <Btn className="w-full mb-3" disabled={(refOpcoes.opcoes ?? []).length >= 8 || refOpcoes.itens.length === 0}
+              onClick={() => setEditorOpcao({ refeicao: opcoesDe, opcao: null })}>
+              + Nova opção
+            </Btn>
+            {refOpcoes.itens.length === 0 && (
+              <p className="text-[11px] text-muted mb-3">Coloque os alimentos do padrão antes de criar opções.</p>
+            )}
+            {(refOpcoes.opcoes ?? []).length > 0 && (
+              <div className="flex items-center gap-3">
+                <div className="flex-1">
+                  <p className="text-[13px] font-semibold">Alternar entre elas</p>
+                  <p className="text-[11px] text-muted">O diário do aluno abre com uma forma diferente a cada dia, sem repetir em dias seguidos.</p>
+                </div>
+                <Switch ligado={refOpcoes.modo === 'alternar'} rotulo="Alternar entre as opções"
+                  onChange={v => mudar(p => ({ ...p, refeicoes: p.refeicoes.map((r, i) => (i !== opcoesDe ? r : { ...r, modo: v ? 'alternar' : 'padrao' })) }))} />
+              </div>
+            )}
+          </>
+        )}
+      </Sheet>
+
+      {editorOpcao && editorRef && (
+        <EditorOpcao fechar={() => setEditorOpcao(null)} opcao={editorOpcao.opcao} travaCarbo={false}
+          plano={{ id: `tmp-${editorOpcao.refeicao}`, nome: editorRef.nome, horario: editorRef.horario, itens: editorRef.itens, ordem: editorRef.ordem, atualizadoEm: 0, opcoes: editorRef.opcoes, modo: editorRef.modo }}
+          alvo={alvoDaRefeicao(editorRef.itens, mapa)}
+          aoSalvar={(nome, itens) => {
+            const { refeicao: ri, opcao } = editorOpcao
+            mudar(p => ({
+              ...p,
+              refeicoes: p.refeicoes.map((r, i) => {
+                if (i !== ri) return r
+                const lista = r.opcoes ?? []
+                const opcoes = opcao
+                  ? lista.map(o => (o.id === opcao.id ? { ...o, nome: nome.trim(), itens } : o))
+                  : [...lista, { id: uid(), nome: nome.trim(), itens, origem: 'treinador' as const, criadoEm: agora() }]
+                return { ...r, opcoes }
+              }),
+            }))
+            setEditorOpcao(null)
+          }} />
+      )}
 
       <Sheet aberto={!!refeicao} fechar={() => setRefeicaoAberta(null)} titulo="Refeição">
         {refeicao && refeicaoAberta != null && (

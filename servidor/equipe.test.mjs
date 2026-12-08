@@ -118,6 +118,25 @@ test('dadosDoAluno: dieta liberada traz plano, 60 dias de registro, agua, metas 
   assert.equal(d.corpo, undefined)
 })
 
+test('dadosDoAluno: dieta liberada traz so os dias fechados dos ultimos 60 dias e o alvo de peso; sem a permissao nada disso sai', () => {
+  const b = backup()
+  b.perfil[0].pesoAlvo = 70
+  b.perfil[0].ritmoKgSemana = 0.25
+  b.marcasDieta = [
+    { id: '2026-11-26|_dia', data: '2026-11-26', alvo: '_dia', estado: 'fechado', metaKcal: 2300 },
+    { id: '2026-11-26|almoco', data: '2026-11-26', alvo: 'Almoço', estado: 'pulada' },
+    { id: '2026-08-01|_dia', data: '2026-08-01', alvo: '_dia', estado: 'fechado' },
+  ]
+  const d = dadosDoAluno(b, { dieta: true }, AGORA)
+  assert.deepEqual(d.diasFechados, [{ data: '2026-11-26', metaKcal: 2300 }])
+  assert.equal(d.perfil.pesoAlvo, 70)
+  assert.equal(d.perfil.ritmoKgSemana, 0.25)
+  const sem = dadosDoAluno(b, { corpo: true }, AGORA)
+  assert.equal(sem.diasFechados, undefined)
+  assert.equal(sem.perfil.pesoAlvo, undefined)
+  assert.doesNotMatch(JSON.stringify(sem), /_dia/)
+})
+
 test('dadosDoAluno: alimento criado que so aparece numa opcao da refeicao tambem vai', () => {
   const b = backup()
   b.planos[0].opcoes = [{ id: 'o1', nome: 'Outra', itens: [{ alimentoId: 'so-na-opcao', gramas: 50 }] }]

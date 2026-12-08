@@ -80,7 +80,7 @@ const diaIso = ts => new Date(ts).toISOString().slice(0, 10)
 /** Campos do perfil por permissao. Nome, objetivo e gamificacao vao sempre (sao do treino). */
 const PERFIL_TREINO = ['nome', 'objetivo', 'metaTreinosSemana', 'xp', 'streak', 'melhorStreak', 'ultimoDiaAtivo']
 const PERFIL_CORPO = ['sexo', 'nascimento', 'idade', 'alturaCm', 'pesoKg']
-const PERFIL_DIETA = ['metaKcal', 'metaProt', 'metaCarb', 'metaGord', 'metaAgua']
+const PERFIL_DIETA = ['metaKcal', 'metaProt', 'metaCarb', 'metaGord', 'metaAgua', 'pesoAlvo', 'ritmoKgSemana']
 
 function escolher(o, campos) {
   const saida = {}
@@ -128,6 +128,10 @@ export function dadosDoAluno(dados, permissoes, agora = Date.now()) {
     saida.dieta = registros
     saida.planos = planos
     saida.agua = lista(d.agua).filter(a => typeof a.data === 'string' && a.data >= desdeDieta)
+    // so os dias que o aluno disse "fechei": o resto das marcas (refeicao pulada ou trocada) fica com ele
+    saida.diasFechados = lista(d.marcasDieta)
+      .filter(m => m && typeof m.data === 'string' && m.data >= desdeDieta && m.alvo === '_dia' && m.estado === 'fechado')
+      .map(m => ({ data: m.data, metaKcal: typeof m.metaKcal === 'number' ? m.metaKcal : undefined }))
     saida.alimentos = lista(d.alimentos).filter(a => a.custom && alimentosUsados.has(a.id))
   }
   return saida
@@ -325,6 +329,7 @@ const CONSULTA_ALUNO = `
     'planos', payload->'dados'->'planos',
     'dieta', payload->'dados'->'dieta',
     'agua', payload->'dados'->'agua',
+    'marcasDieta', payload->'dados'->'marcasDieta',
     'alimentos', payload->'dados'->'alimentos'
   ) as dados, atualizado_em
   from dados where usuario_id = $1`

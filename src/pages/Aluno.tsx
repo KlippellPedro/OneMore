@@ -56,7 +56,7 @@ export default function Aluno() {
   const dieta = useMemo(() => {
     if (!dados?.dieta) return null
     const alimentos = new Map([...mapaAl, ...(dados.alimentos ?? []).map(a => [a.id, a] as const)])
-    return diasDeDieta(dados.dieta, alimentos, hj, 7)
+    return diasDeDieta(dados.dieta, alimentos, hj, 7, (dados.diasFechados ?? []).map(f => f.data))
   }, [dados, mapaAl, hj])
 
   if (erro) {
@@ -135,6 +135,7 @@ export default function Aluno() {
             {perfil.objetivo && (
               <p className="text-[12px] text-muted mb-4 px-1">
                 Objetivo: <b className="text-txt/85">{OBJETIVO[perfil.objetivo] ?? perfil.objetivo}</b>
+                {perfil.pesoAlvo ? ` - alvo de ${String(perfil.pesoAlvo).replace('.', ',')} kg${perfil.ritmoKgSemana ? ` a ${String(perfil.ritmoKgSemana).replace('.', ',')} kg por semana` : ''}` : ''}
                 {meta ? ` - meta de ${pl(meta, 'treino')} por semana` : ''}
               </p>
             )}
@@ -262,7 +263,8 @@ export default function Aluno() {
                       const alt = metaKcal ? Math.min(1.25, x.kcal / metaKcal) : x.kcal ? 1 : 0
                       const perto = metaKcal && Math.abs(x.kcal - metaKcal) / metaKcal <= 0.1
                       return (
-                        <div key={x.dia} className="flex-1 flex flex-col items-center justify-end h-full" title={`${x.dia}: ${x.kcal} kcal`}>
+                        <div key={x.dia} className="flex-1 flex flex-col items-center justify-end h-full"
+                          title={`${x.dia}: ${x.kcal} kcal${x.fora ? ` (${x.fora} fora do plano)` : ''}${x.fechado ? ' - dia fechado' : ''}`}>
                           <div className="w-full rounded-md"
                             style={{
                               height: `${Math.max(alt * 80, x.kcal ? 4 : 2)}%`,
@@ -274,11 +276,16 @@ export default function Aluno() {
                   </div>
                   <div className="flex gap-1.5">
                     {dieta.map(x => (
-                      <p key={x.dia} className="flex-1 text-center text-[10px] text-muted">{diaCurto(new Date(`${x.dia}T12:00`).getDay())}</p>
+                      <p key={x.dia} className="flex-1 text-center text-[10px] text-muted">
+                        {diaCurto(new Date(`${x.dia}T12:00`).getDay())}{x.fechado ? ' ✓' : ''}
+                      </p>
                     ))}
                   </div>
                   <p className="text-[11.5px] text-muted mt-2 leading-relaxed">
                     {metaKcal ? `Meta ${n0(metaKcal)} kcal (verde = até 10% da meta). ` : ''}
+                    Dias fechados (✓, o aluno disse que anotou tudo): {dieta.filter(x => x.fechado).length} de {dieta.length}.
+                    {dieta.some(x => x.fora > 0) && ` Fora do plano: ${n0(dieta.reduce((t, x) => t + x.fora, 0))} kcal em ${dieta.filter(x => x.fora > 0).length} ${dieta.filter(x => x.fora > 0).length === 1 ? 'dia' : 'dias'}.`}
+                    {' '}Dia sem registro não é dia de 0 kcal: é dia que o aluno não anotou.{' '}
                     Média nos dias registrados: {(() => {
                       const com = dieta.filter(x => x.registros)
                       if (!com.length) return 'nenhum registro'

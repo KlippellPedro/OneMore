@@ -54,6 +54,8 @@ export interface DadosAluno {
   planos?: PlanoRefeicao[]
   agua?: Agua[]
   alimentos?: Alimento[]
+  /** Dias dos ultimos 60 em que o aluno fechou o diario (so com a permissao de dieta). */
+  diasFechados?: { data: string; metaKcal?: number }[]
 }
 
 export interface DetalheAluno {

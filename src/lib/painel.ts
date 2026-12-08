@@ -1,6 +1,7 @@
 import type { Alimento, RegistroDieta, Sessao } from '../db/types'
 // com .ts: o node --test importa este arquivo direto, e sem extensao ele nao acha o vizinho
 import { maisDias, paraIso, segundaDe, treinosNaSemana, type Cartao } from './cartao.ts'
+import { REFEICAO_EXTRA } from './opcoes.ts'
 
 /**
  * As contas do painel do treinador. Puro (sem Dexie), testado em
@@ -113,13 +114,27 @@ export function historico(sessoes: Sessao[], limite = 30): TreinoFeito[] {
     })
 }
 
-export interface DiaDeDieta { dia: string; kcal: number; prot: number; registros: number }
+export interface DiaDeDieta {
+  dia: string; kcal: number; prot: number; registros: number
+  /** Parte das calorias que foi lancada fora do plano ("comi um acai"). */
+  fora: number
+  /** O aluno disse que fechou o dia: anotou tudo. Dia sem registro e sem fechar nao e dia de 0 kcal. */
+  fechado: boolean
+}
 
-/** Calorias e proteina registradas nos ultimos `n` dias, do mais velho pra hoje. */
+/**
+ * Calorias e proteina registradas nos ultimos `n` dias, do mais velho pra hoje, com o quanto foi
+ * fora do plano e se o dia foi fechado (`fechados`: as datas que o aluno fechou).
+ */
 export function diasDeDieta(
   registros: RegistroDieta[], alimentos: Map<string, Pick<Alimento, 'kcal' | 'prot'>>, hoje: string, n = 7,
+  fechados: Iterable<string> = [],
 ): DiaDeDieta[] {
-  const dias = Array.from({ length: n }, (_, i) => ({ dia: maisDias(hoje, -(n - 1 - i)), kcal: 0, prot: 0, registros: 0 }))
+  const fechadas = new Set(fechados)
+  const dias = Array.from({ length: n }, (_, i) => {
+    const dia = maisDias(hoje, -(n - 1 - i))
+    return { dia, kcal: 0, prot: 0, registros: 0, fora: 0, fechado: fechadas.has(dia) }
+  })
   const porDia = new Map(dias.map(d => [d.dia, d]))
   for (const r of registros) {
     const d = porDia.get(r.data)
@@ -134,6 +149,7 @@ export function diasDeDieta(
     d.kcal += kcal
     d.prot += prot
     d.registros++
+    if (r.extra || r.refeicao === REFEICAO_EXTRA) d.fora += kcal
   }
-  return dias.map(d => ({ ...d, kcal: Math.round(d.kcal), prot: Math.round(d.prot) }))
+  return dias.map(d => ({ ...d, kcal: Math.round(d.kcal), prot: Math.round(d.prot), fora: Math.round(d.fora) }))
 }
