@@ -41,6 +41,16 @@ test('problemaNoPacote: tem teto de tamanho', () => {
   assert.ok(problemaNoPacote('treino', treino({ descricao: 'x'.repeat(LIMITE_PACOTE) })))
 })
 
+test('problemaNoPacote: dieta com opcoes por refeicao passa; opcao demais ou torta nao', () => {
+  const opcao = (extra = {}) => ({ id: 'o1', nome: 'Macarrão', itens: [{ alimentoId: 'macarrao', gramas: 100 }], ...extra })
+  const comOpcoes = opcoes => dieta({ refeicoes: [{ ...dieta().refeicoes[0], opcoes }] })
+  assert.equal(problemaNoPacote('dieta', comOpcoes([opcao(), opcao({ id: 'o2' })])), null)
+  assert.ok(problemaNoPacote('dieta', comOpcoes(Array.from({ length: 9 }, () => opcao()))))
+  assert.ok(problemaNoPacote('dieta', comOpcoes('x')))
+  assert.ok(problemaNoPacote('dieta', comOpcoes([null])))
+  assert.ok(problemaNoPacote('dieta', comOpcoes([opcao({ itens: Array.from({ length: 41 }, () => ({})) })])))
+})
+
 /* ---------- o que o treinador ve ---------- */
 
 const AGORA = Date.UTC(2026, 10, 27, 12)
@@ -106,6 +116,14 @@ test('dadosDoAluno: dieta liberada traz plano, 60 dias de registro, agua, metas 
   assert.deepEqual(d.alimentos.map(a => a.id), ['meu-alimento'])
   assert.equal(d.perfil.metaKcal, 2300)
   assert.equal(d.corpo, undefined)
+})
+
+test('dadosDoAluno: alimento criado que so aparece numa opcao da refeicao tambem vai', () => {
+  const b = backup()
+  b.planos[0].opcoes = [{ id: 'o1', nome: 'Outra', itens: [{ alimentoId: 'so-na-opcao', gramas: 50 }] }]
+  b.alimentos.push({ id: 'so-na-opcao', nome: 'Receita da vó', custom: true })
+  const d = dadosDoAluno(b, { dieta: true }, AGORA)
+  assert.deepEqual(d.alimentos.map(a => a.id).sort(), ['meu-alimento', 'so-na-opcao'])
 })
 
 /**

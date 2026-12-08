@@ -1,6 +1,7 @@
-import type { Alimento, ItemRefeicao, Medida, RefeicaoSalva, Rotina } from '../db/types'
+import type { Alimento, ItemRefeicao, Medida, ModoOpcoes, OpcaoRefeicao, RefeicaoSalva, Rotina } from '../db/types'
 // com .ts: o node --test importa este arquivo direto, e sem extensao ele nao acha o vizinho
 import { lerArquivoSemana, paraArquivo, type ArquivoSemana, type ConteudoSemana, type SemanaLida } from './semana.ts'
+import { extrasDaRefeicao } from './dietas.ts'
 
 /**
  * Pacote: o treino ou a dieta que viaja de uma conta pra outra (amigo, ou
@@ -73,13 +74,23 @@ export interface PacoteDieta {
 
 export interface DietaLida { nome: string; refeicoes: RefeicaoSalva[]; alimentos: Alimento[]; metas?: MetasDieta }
 
+/** Os alimentos de uma dieta, contando os das opcoes: quem recebe precisa deles tambem. */
+export const alimentosUsadosNas = (refeicoes: Pick<RefeicaoSalva, 'itens' | 'opcoes'>[]) =>
+  new Set(refeicoes.flatMap(r => [...r.itens, ...(r.opcoes ?? []).flatMap(o => o.itens)].map(i => i.alimentoId)))
+
+/** No maximo de opcoes por refeicao e de itens por opcao que um pacote aceita. */
+export const MAX_OPCOES = 8
+export const MAX_ITENS_OPCAO = 40
+
 export function pacoteDeDieta(
   nome: string, refeicoes: RefeicaoSalva[], alimentos: Alimento[], metas?: MetasDieta, agora = new Date(),
 ): PacoteDieta {
-  const usados = new Set(refeicoes.flatMap(r => r.itens.map(i => i.alimentoId)))
+  const usados = alimentosUsadosNas(refeicoes)
   const p: PacoteDieta = {
     app: 'onemore', tipo: 'dieta', versao: 1, criadoEm: agora.toISOString(), nome,
-    refeicoes: refeicoes.map((r, i) => ({ nome: r.nome, horario: r.horario, ordem: i, itens: r.itens.map(it => ({ ...it })) })),
+    refeicoes: refeicoes.map((r, i) => ({
+      nome: r.nome, horario: r.horario, ordem: i, itens: r.itens.map(it => ({ ...it })), ...extrasDaRefeicao(r),
+    })),
     alimentos: alimentos.filter(a => a.custom && usados.has(a.id)).map(a => ({ ...a, favorito: undefined })),
   }
   if (metas) p.metas = { ...metas }
@@ -106,6 +117,30 @@ function lerItem(v: unknown): ItemRefeicao | null {
 }
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/** Opcoes de uma refeicao recebida. Opcao sem nome ou sem nenhum item valido nao entra. */
+function lerOpcoes(v: unknown, ri: number): OpcaoRefeicao[] {
+  if (!Array.isArray(v)) return []
+  const saida: OpcaoRefeicao[] = []
+  for (const bruta of v.filter(obj).slice(0, MAX_OPCOES)) {
+    const nome = texto(bruta.nome, 60)
+    const itens = (Array.isArray(bruta.itens) ? bruta.itens : []).map(lerItem)
+      .filter((x): x is ItemRefeicao => !!x).slice(0, MAX_ITENS_OPCAO)
+    if (!nome || !itens.length) continue
+    const o: OpcaoRefeicao = {
+      id: texto(bruta.id, 120) ?? `op-${ri}-${saida.length}`,
+      nome, itens,
+      origem: bruta.origem === 'sugestao' || bruta.origem === 'treinador' ? bruta.origem : 'minha',
+      criadoEm: numero(bruta.criadoEm, 0, Number.MAX_SAFE_INTEGER) ?? 0,
+    }
+    if (Array.isArray(bruta.dias)) {
+      const dias = [...new Set(bruta.dias.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))]
+      if (dias.length) o.dias = dias
+    }
+    saida.push(o)
+  }
+  return saida
+}
 
 function lerAlimento(v: unknown): Alimento | null {
   if (!obj(v)) return null
@@ -144,14 +179,23 @@ function lerAlimento(v: unknown): Alimento | null {
 export function lerPacoteDieta(json: unknown): DietaLida {
   if (!obj(json) || json.app !== 'onemore' || json.tipo !== 'dieta') throw new Error('Isso não é uma dieta do OneMore.')
   const refeicoes = (Array.isArray(json.refeicoes) ? json.refeicoes : []).filter(obj).slice(0, 12)
-    .map((r, i): RefeicaoSalva => ({
-      nome: texto(r.nome, 60) ?? `Refeição ${i + 1}`,
-      horario: typeof r.horario === 'string' && HORA.test(r.horario) ? r.horario : '12:00',
-      ordem: i,
-      itens: (Array.isArray(r.itens) ? r.itens : []).map(lerItem).filter((x): x is ItemRefeicao => !!x).slice(0, 40),
-    }))
+    .map((r, i): RefeicaoSalva => {
+      const salva: RefeicaoSalva = {
+        nome: texto(r.nome, 60) ?? `Refeição ${i + 1}`,
+        horario: typeof r.horario === 'string' && HORA.test(r.horario) ? r.horario : '12:00',
+        ordem: i,
+        itens: (Array.isArray(r.itens) ? r.itens : []).map(lerItem).filter((x): x is ItemRefeicao => !!x).slice(0, 40),
+      }
+      const opcoes = lerOpcoes(r.opcoes, i)
+      if (opcoes.length) {
+        salva.opcoes = opcoes
+        const modo: ModoOpcoes | undefined = r.modo === 'alternar' || r.modo === 'dias' ? r.modo : undefined
+        if (modo) salva.modo = modo
+      }
+      return salva
+    })
   if (!refeicoes.length) throw new Error('Essa dieta não tem nenhuma refeição.')
-  const usados = new Set(refeicoes.flatMap(r => r.itens.map(i => i.alimentoId)))
+  const usados = alimentosUsadosNas(refeicoes)
   const alimentos = (Array.isArray(json.alimentos) ? json.alimentos : []).map(lerAlimento)
     .filter((a): a is Alimento => !!a && usados.has(a.id))
   const lida: DietaLida = { nome: texto(json.nome, 80) ?? 'Dieta recebida', refeicoes, alimentos }

@@ -177,6 +177,26 @@ export interface ItemRefeicao {
   gramas: number          // sempre resolvido em gramas
 }
 
+/**
+ * Outra forma de fazer a mesma refeicao ("Tapioca com ovo" no lugar do pao com
+ * ovo). Mora DENTRO da refeicao do plano, nao numa tabela: dieta salva, copia
+ * automatica, dieta do treinador e PDF levam as opcoes junto, sem tabela nova
+ * no sync.
+ */
+export interface OpcaoRefeicao {
+  id: string
+  nome: string
+  itens: ItemRefeicao[]
+  /** Criada pela pessoa, salva de uma sugestao do app ou mandada pelo treinador. */
+  origem: 'minha' | 'sugestao' | 'treinador'
+  /** Dias da semana (0 = domingo) em que ela e a opcao do dia. So vale com modo 'dias'. */
+  dias?: number[]
+  criadoEm: number
+}
+
+/** Qual opcao aparece no dia: sempre o padrao, rodizio entre elas, ou por dia da semana. */
+export type ModoOpcoes = 'padrao' | 'alternar' | 'dias'
+
 export interface PlanoRefeicao {
   id: string
   nome: NomeRefeicao      // "Café da manhã"
@@ -184,6 +204,10 @@ export interface PlanoRefeicao {
   itens: ItemRefeicao[]
   ordem: number
   atualizadoEm: number
+  /** Ate 8. Ausente = so o padrao. */
+  opcoes?: OpcaoRefeicao[]
+  /** Ausente = 'padrao'. */
+  modo?: ModoOpcoes
 }
 
 /** Um cardapio inteiro guardado com nome, pra trocar de dieta sem perder a anterior. */
@@ -202,7 +226,14 @@ export interface DietaSalva {
   atualizadoEm: number
 }
 
-export interface RefeicaoSalva { nome: NomeRefeicao; horario: string; itens: ItemRefeicao[]; ordem: number }
+export interface RefeicaoSalva {
+  nome: NomeRefeicao
+  horario: string
+  itens: ItemRefeicao[]
+  ordem: number
+  opcoes?: OpcaoRefeicao[]
+  modo?: ModoOpcoes
+}
 
 /** Nutrientes da porcao consumida, congelados no momento do lancamento. */
 export interface NutrientesConsumidos {
@@ -240,6 +271,8 @@ export interface RegistroDieta {
    * indice [data+refeicao] e nao calar o lembrete de refeicao nenhuma.
    */
   extra?: boolean
+  /** Opcao da refeicao que gerou esse lancamento. Ausente = o padrao ou um lancamento avulso. */
+  opcaoId?: string
   /** Lancamentos que entraram juntos (acai + granola + leite condensado) dividem o mesmo grupo. */
   grupo?: string
   /** Nome do grupo na tela: "Açaí na tigela + 3". */

@@ -101,6 +101,58 @@ test('lerPacoteDieta: item estragado cai, horario estranho vira meio-dia, meta a
   assert.equal(lida.metas, undefined)
 })
 
+const opcaoMarmita = {
+  id: 'op1', nome: 'Marmita pronta', origem: 'minha', dias: [2, 4], criadoEm: 5,
+  itens: [{ alimentoId: 'marmita', qtd: 1, medida: 'pote', gramas: 300 }],
+}
+const comOpcoes = [
+  { ...refeicoes[0], itens: [{ alimentoId: 'arroz', qtd: 150, medida: 'g', gramas: 150 }], opcoes: [opcaoMarmita], modo: 'dias' },
+  refeicoes[1],
+]
+
+test('pacote de dieta: as opcoes da refeicao viajam, e o alimento criado que so elas usam tambem', () => {
+  const p = JSON.parse(JSON.stringify(pacoteDeDieta('Com opções', comOpcoes, [minhaMarmita, arroz])))
+  assert.deepEqual(p.refeicoes[0].opcoes, [opcaoMarmita])
+  assert.equal(p.refeicoes[0].modo, 'dias')
+  assert.equal(p.refeicoes[1].opcoes, undefined, 'refeicao sem opcao nao ganha campo')
+  assert.deepEqual(p.alimentos.map(a => a.id), ['marmita'])
+  assert.equal(problemaNoPacote('dieta', p), null)
+  const lida = lerPacoteDieta(p)
+  assert.deepEqual(lida.refeicoes[0].opcoes, [opcaoMarmita])
+  assert.equal(lida.refeicoes[0].modo, 'dias')
+  assert.deepEqual(lida.alimentos.map(a => a.id), ['marmita'])
+})
+
+test('lerPacoteDieta: opcao estragada cai, o excesso corta em 8 e modo sem opcao some', () => {
+  const bruta = (nome, itens) => ({ id: nome, nome, itens })
+  const lida = lerPacoteDieta({
+    app: 'onemore', tipo: 'dieta', nome: 'X',
+    refeicoes: [
+      {
+        nome: 'A', horario: '08:00', itens: [], modo: 'alternar',
+        opcoes: [
+          bruta('boa', [{ alimentoId: 'arroz', gramas: 100 }]),
+          bruta('', [{ alimentoId: 'arroz', gramas: 100 }]),          // sem nome
+          bruta('vazia', [{ alimentoId: '', gramas: 100 }]),          // nenhum item valido
+          null,
+          { nome: 'dias ruins', origem: 'invasor', dias: [1, 1, 9, -1, 'x'], itens: [{ alimentoId: 'arroz', gramas: 10 }] },
+          ...Array.from({ length: 12 }, (_, i) => bruta('extra' + i, [{ alimentoId: 'arroz', gramas: 10 }])),
+        ],
+      },
+      { nome: 'B', horario: '10:00', itens: [], modo: 'dias', opcoes: [] },
+    ],
+  })
+  const [a, b] = lida.refeicoes
+  assert.equal(a.opcoes[0].nome, 'boa')
+  assert.equal(a.opcoes[1].nome, 'dias ruins')
+  assert.equal(a.opcoes[1].origem, 'minha', 'origem desconhecida vira minha')
+  assert.deepEqual(a.opcoes[1].dias, [1])
+  assert.ok(a.opcoes.length <= 8)
+  assert.equal(a.modo, 'alternar')
+  assert.equal(b.opcoes, undefined)
+  assert.equal(b.modo, undefined)
+})
+
 test('lerPacoteDieta: recusa o que nao e dieta', () => {
   assert.throws(() => lerPacoteDieta({ app: 'onemore', tipo: 'semana' }))
   assert.throws(() => lerPacoteDieta({ app: 'onemore', tipo: 'dieta', refeicoes: [] }))

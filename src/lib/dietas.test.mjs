@@ -25,6 +25,51 @@ test('mesmo cardapio ignora a posicao numerica, mas nao o conteudo', () => {
   assert.ok(!mesmoCardapio(a, c))
 })
 
+const opcao = (id, itens, extra = {}) => ({ id, nome: 'Opção ' + id, itens, origem: 'minha', criadoEm: 1, ...extra })
+
+test('retrato do plano leva as opcoes e o modo, em copia', () => {
+  const p = [{ ...plano('Café', 1, [item('pao')]), opcoes: [opcao('o1', [item('tapioca')], { dias: [2] })], modo: 'dias' }]
+  const [r] = retratoDoPlano(p)
+  assert.equal(r.opcoes.length, 1)
+  assert.equal(r.opcoes[0].id, 'o1')
+  assert.deepEqual(r.opcoes[0].dias, [2])
+  assert.equal(r.modo, 'dias')
+  r.opcoes[0].itens[0].qtd = 99
+  r.opcoes[0].dias.push(5)
+  assert.equal(p[0].opcoes[0].itens[0].qtd, 1, 'itens da opcao sao copia')
+  assert.deepEqual(p[0].opcoes[0].dias, [2], 'dias tambem')
+})
+
+test('retrato do plano nao inventa campo: sem opcao, sem opcoes nem modo', () => {
+  const [r] = retratoDoPlano([{ ...plano('Café', 1, [item('pao')]), modo: 'alternar', opcoes: [] }])
+  assert.equal('opcoes' in r, false)
+  assert.equal('modo' in r, false, 'modo sem opcao nao significa nada')
+})
+
+test('mesmo cardapio enxerga opcoes: plano com opcao NAO e igual a dieta salva sem ela', () => {
+  const base = [plano('Café', 1, [item('pao')])]
+  const semOpcao = retratoDoPlano(base)
+  const comOpcao = retratoDoPlano([{ ...base[0], opcoes: [opcao('o1', [item('tapioca')])] }])
+  assert.ok(!mesmoCardapio(semOpcao, comOpcao))
+  assert.ok(!mesmoCardapio(comOpcao, semOpcao))
+  // mudar o item de dentro da opcao, o modo ou os dias tambem e outro cardapio
+  const outroItem = retratoDoPlano([{ ...base[0], opcoes: [opcao('o1', [item('tapioca', { gramas: 80 })])] }])
+  assert.ok(!mesmoCardapio(comOpcao, outroItem))
+  const outroModo = retratoDoPlano([{ ...base[0], opcoes: [opcao('o1', [item('tapioca')])], modo: 'alternar' }])
+  assert.ok(!mesmoCardapio(comOpcao, outroModo))
+  const outrosDias = retratoDoPlano([{ ...base[0], opcoes: [opcao('o1', [item('tapioca')], { dias: [1] })], modo: 'dias' }])
+  const diasDiferentes = retratoDoPlano([{ ...base[0], opcoes: [opcao('o1', [item('tapioca')], { dias: [3] })], modo: 'dias' }])
+  assert.ok(!mesmoCardapio(outrosDias, diasDiferentes))
+  // a mesma coisa continua igual a si mesma
+  assert.ok(mesmoCardapio(comOpcao, retratoDoPlano([{ ...base[0], opcoes: [opcao('o1', [item('tapioca')])] }])))
+})
+
+test('mesmo cardapio: sem opcoes, lista vazia e modo padrao sao a mesma coisa (dieta antiga continua igual)', () => {
+  const velha = [{ nome: 'Café', horario: '08:00', itens: [item('pao')], ordem: 0 }]
+  const nova = retratoDoPlano([{ ...plano('Café', 1, [item('pao')]), opcoes: [], modo: 'padrao' }])
+  assert.ok(mesmoCardapio(velha, nova))
+})
+
 test('copias automaticas de dieta seguem a mesma retencao das semanas', () => {
   const ds = Array.from({ length: 7 }, (_, i) => ({ id: 'd' + i, auto: 'gerar', criadoEm: i }))
   ds.push({ id: 'minha', criadoEm: 0 })

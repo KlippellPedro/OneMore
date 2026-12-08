@@ -61,6 +61,11 @@ export function problemaNoPacote(tipo, conteudo) {
     const r = conteudo.refeicoes
     if (!Array.isArray(r) || !r.length || r.length > 12) return 'A dieta precisa ter de 1 a 12 refeições.'
     if (r.some(x => !obj(x) || !Array.isArray(x.itens) || x.itens.length > 40)) return 'Refeição inválida.'
+    // opcoes da refeicao (ate 8, ate 40 itens cada): o app de quem recebe revalida campo a campo
+    const opcaoRuim = o => !obj(o) || !Array.isArray(o.itens) || o.itens.length > 40
+    if (r.some(x => x.opcoes != null && (!Array.isArray(x.opcoes) || x.opcoes.length > 8 || x.opcoes.some(opcaoRuim)))) {
+      return 'Opção de refeição inválida.'
+    }
     if (conteudo.alimentos != null && (!Array.isArray(conteudo.alimentos) || conteudo.alimentos.length > 300)) {
       return 'Lista de alimentos inválida.'
     }
@@ -117,7 +122,9 @@ export function dadosDoAluno(dados, permissoes, agora = Date.now()) {
     const desdeDieta = diaIso(agora - 60 * DIA_MS)
     const registros = lista(d.dieta).filter(r => typeof r.data === 'string' && r.data >= desdeDieta)
     const planos = lista(d.planos)
-    const alimentosUsados = new Set([...registros, ...planos.flatMap(x => lista(x.itens))].map(i => i.alimentoId))
+    // os itens das opcoes de cada refeicao tambem contam: o treinador precisa ver o alimento criado que elas usam
+    const itensDoPlano = planos.flatMap(x => [...lista(x.itens), ...lista(x.opcoes).flatMap(o => lista(o.itens))])
+    const alimentosUsados = new Set([...registros, ...itensDoPlano].map(i => i.alimentoId))
     saida.dieta = registros
     saida.planos = planos
     saida.agua = lista(d.agua).filter(a => typeof a.data === 'string' && a.data >= desdeDieta)

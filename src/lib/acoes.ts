@@ -11,7 +11,7 @@ import {
 } from './semana'
 import { baixarJSON } from './arquivo'
 import { repsIniciais } from './treino'
-import { retratoDoPlano, mesmoCardapio } from './dietas'
+import { retratoDoPlano, mesmoCardapio, extrasDaRefeicao } from './dietas'
 import { darXP, reconstruirGamificacao, XP, type GanhoXP } from './xp'
 import { macrosDe, totalDoDia, diaBatido, paraGramas } from './nutricao'
 import { problemaNaGlicemia } from './glicemia'
@@ -561,6 +561,7 @@ export async function trocarPlano(
   await db.planos.bulkPut(refeicoes.map((r, i) => ({
     id: uid(), nome: r.nome, horario: r.horario, itens: r.itens.map(it => ({ ...it })),
     ordem: r.ordem ?? i, atualizadoEm: agora,
+    ...extrasDaRefeicao(r),   // as opcoes viajam junto: sem isso o Desfazer perdia o que a pessoa montou
   })))
   return copia
 }
