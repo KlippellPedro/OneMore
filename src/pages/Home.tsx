@@ -22,6 +22,7 @@ import { BarraTopo } from '../components/BarraTopo'
 import { useTelaLarga } from '../lib/telaLarga'
 import { CartaoTreinoEmAndamento } from '../components/CancelarTreino'
 import { AvisosDaHome } from '../components/AvisosDaHome'
+import { CartaoCheckin } from '../components/CartaoCheckin'
 import { n0, n1, pl, peso, dataCurta, duracao, clamp, horaDe } from '../lib/format'
 
 interface Missao {
@@ -205,6 +206,7 @@ export default function Home() {
     <Secao titulo="Dieta de hoje" cor={SECOES.dieta.cor} acao={
       <Link to="/dieta" className="toque text-[12px] font-semibold text-accent">Abrir</Link>
     }>
+      <CartaoCheckin />
       <Card className="p-4" onClick={() => nav('/dieta')}>
         <div className="flex items-center gap-4 mb-4">
           <Anel valor={total.kcal / perfil.metaKcal} cor="var(--color-accent)" tamanho={76} espessura={7}>

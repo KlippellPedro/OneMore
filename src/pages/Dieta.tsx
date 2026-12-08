@@ -23,6 +23,7 @@ import { CartaoImpacto, type DadosImpacto } from '../components/CartaoImpacto'
 import { SheetOpcoes } from '../components/SheetOpcoes'
 import { SheetFecharDia, type RefeicaoPendente } from '../components/SheetFecharDia'
 import { CartaoSemana } from '../components/CartaoSemana'
+import { CartaoCheckin } from '../components/CartaoCheckin'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
 import { SheetSubstituir, type AlvoTroca } from '../components/Substituicoes'
 import { SheetMetas } from '../components/SheetMetas'
@@ -42,6 +43,7 @@ import { LIMITE_SODIO_OMS } from '../lib/nutricao'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 import { previsao } from '../lib/objetivo'
 import { marcaDoDia } from '../lib/semanaDieta'
+import { proximoPasso, type PendenteDica } from '../lib/tendencia'
 import type { Marcador } from '../db/marcadores'
 import { useGestos } from '../lib/ponteiro'
 import { temDiarioGlicemia } from '../lib/saude'
@@ -189,6 +191,29 @@ export default function Dieta() {
     kcal: macrosDosItens(faltam, mapa).kcal, temOpcoes: !!plano.opcoes?.length,
   }))
   const diaFechado = !!marcaDoDia(marcas, data)
+
+  /** Uma dica por vez pro resto do dia (so hoje): some sozinha quando resolvida. */
+  const dica = ehHoje && !diaFechado ? (() => {
+    const agora = new Date()
+    const pendentesDica: PendenteDica[] = pendentesDoDia.map(({ plano, faltam, forma }) => {
+      const kcal = macrosDosItens(faltam, mapa).kcal
+      const rico = faltam.map(i => mapa.get(i.alimentoId)).filter((a): a is Alimento => !!a && a.prot >= 15)
+        .sort((a, b) => b.prot - a.prot)[0]
+      const leve = (plano.opcoes ?? []).filter(o => o.id !== forma.opcao?.id)
+        .map(o => ({ opcao: o.nome, economiaKcal: kcal - macrosDosItens(o.itens, mapa).kcal }))
+        .sort((a, b) => b.economiaKcal - a.economiaKcal)[0]
+      return {
+        nome: plano.nome, kcal,
+        proteina: rico ? { alimento: rico.nome, protPor100g: rico.prot } : undefined,
+        maisLeve: leve && leve.economiaKcal > 0 ? leve : undefined,
+      }
+    })
+    return proximoPasso({
+      hora: agora.getHours() + agora.getMinutes() / 60, objetivo: perfil.objetivo, kcal: total.kcal, prot: total.prot,
+      metaKcal: perfil.metaKcal, metaProt: perfil.metaProt, aguaMl: agua?.ml ?? 0, metaAguaMl: perfil.metaAgua,
+      pendentes: pendentesDica,
+    })
+  })() : null
   /** Refeicoes que ontem teve e hoje ainda nao: nem comida, nem pulada, nem trocada. */
   const faltamDeOntem = [...new Set(registrosOntem.filter(r => !r.extra).map(r => r.refeicao))]
     // so refeicao que existe no plano de hoje: a de um plano antigo nao volta como orfa
@@ -572,6 +597,24 @@ export default function Dieta() {
         </div>
 
         <div className="lg:col-start-1 lg:row-start-1 min-w-0">
+        {/* -------- check-in da semana e proximo passo -------- */}
+        {ehHoje && <CartaoCheckin />}
+        {dica && (
+          <div className="flex items-center gap-3 p-3 mb-3 rounded-2xl bg-surface border border-line/60">
+            <Icone nome="sino" tamanho={17} className="text-accent shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Próximo passo</p>
+              <p className="text-[12.5px] leading-snug mt-0.5">{dica.texto}</p>
+            </div>
+            {dica.acao && (
+              <Btn size="sm" onClick={() => {
+                if (dica.acao?.tipo === 'trocar') setOpcoesDe({ nome: dica.acao.refeicao })
+                else if (dica.acao?.tipo === 'agua') void beberAgua(dica.acao.ml)
+              }}>{dica.acao.rotulo}</Btn>
+            )}
+          </div>
+        )}
+
         {/* -------- refeicoes -------- */}
         <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2 px-1">
           Refeições do dia

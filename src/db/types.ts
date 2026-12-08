@@ -438,6 +438,8 @@ export interface Perfil {
   compensarSemana?: boolean
   /** Ja ofereceram o lembrete de "Fechar o dia" (aceitando ou nao): a oferta aparece uma vez so. */
   ofertaFecharVista?: boolean
+  /** Segunda-feira da semana cujo check-in ja foi respondido ou dispensado: nao aparece duas vezes na semana. */
+  checkinSemana?: string
   lembretes?: ConfigLembretes
   /** Cor e fundo do app. Ausente = roxo padrao - ver lib/tema.ts. */
   tema?: Tema

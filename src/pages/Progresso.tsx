@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, hoje, isoDia, diaMais } from '../db'
+import { db, hoje, isoDia, diaMais, salvarPerfil } from '../db'
 import { usePerfil, useNivel } from '../state/hooks'
 import { coletarStats, CONQUISTAS } from '../lib/xp'
 import { registrarCorpo, volumeSessao } from '../lib/acoes'
-import { Grafico, Barras } from '../components/Grafico'
+import { Barras } from '../components/Grafico'
+import { GraficoPeso } from '../components/GraficoPeso'
+import { useAcompanhamento } from '../state/acompanhamento'
+import { previsao } from '../lib/objetivo'
+import { MIN_DIAS_CONFIAVEIS } from '../lib/tendencia'
 import { Titulo } from '../components/Cabecalho'
 import { Card, Btn, Sheet, Campo, Input, Barra, Chip, Vazio } from '../components/ui'
 import { useUI } from '../state/ui'
@@ -51,6 +55,8 @@ export default function Progresso() {
     [concluidas, perfil.xp, perfil.conquistas.length],
   )
   const corpo = useLiveQuery(() => db.corpo.orderBy('data').toArray(), [], []) ?? []
+  const { serie, ritmo, gasto, gastoAtual } = useAcompanhamento()
+  const tendencia = serie.length ? serie[serie.length - 1].tendencia : null
   // metas batidas das duas ultimas semanas - o resumo semanal conta dia a dia
   const eventos = useLiveQuery(
     () => db.xp.where('data').aboveOrEqual(diaMais(hoje(), -14)).toArray(), [], [],
@@ -268,10 +274,48 @@ export default function Progresso() {
                 <Btn size="sm" variant="primary" onClick={() => setRegistrarPeso(true)}>Registrar</Btn>
               </div>
               {pesoPontos.length > 1
-                ? <Grafico pontos={pesoPontos} cor="var(--color-good)" sufixo=" kg" altura={150} />
+                ? <GraficoPeso serie={serie.slice(-120)} pesoAlvo={perfil.objetivo === 'manutencao' ? undefined : perfil.pesoAlvo} altura={160} />
                 : <p className="text-[12.5px] text-muted py-6 text-center">
                     Registre seu peso alguns dias para ver a curva.
                   </p>}
+              {tendencia !== null && pesoPontos.length > 1 && (
+                <ResumoTendencia tendencia={tendencia} ritmo={ritmo?.kgSemana ?? null} perfil={perfil} />
+              )}
+            </Card>
+
+            <Card className="p-4 mb-3">
+              <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2">Seu gasto medido</h2>
+              {gasto.status === 'juntando' ? (
+                <>
+                  <p className="text-[13px] font-semibold">Juntando dados</p>
+                  <p className="text-[12px] text-muted leading-relaxed mt-1 mb-2">
+                    O app mede quantas calorias você gasta de verdade comparando o que comeu com o que o peso fez.
+                    Já tem {gasto.confiaveis} de {MIN_DIAS_CONFIAVEIS} dias fechados e {gasto.pesagens} de 6 pesagens nas últimas 4 semanas.
+                    Feche o dia na Dieta e pese-se de vez em quando.
+                  </p>
+                  <Barra valor={Math.min(1, gasto.confiaveis / MIN_DIAS_CONFIAVEIS)} cor="var(--color-accent)" altura={5} />
+                </>
+              ) : (
+                <>
+                  <p className="text-[22px] font-black leading-tight tabular-nums">
+                    {n0(gasto.mistura ?? gasto.kcal)}<span className="text-[13px] text-muted font-medium ml-1">kcal por dia</span>
+                  </p>
+                  <p className="text-[12px] text-muted leading-relaxed mt-1">
+                    Comendo em média {n0(gasto.kcalMedia)} kcal e com o peso {gasto.deltaKg < -0.05 ? 'caindo' : gasto.deltaKg > 0.05 ? 'subindo' : 'estável'}
+                    {' '}({n1(Math.abs(gasto.deltaKg))} kg em {gasto.dias} dias), o corpo mostrou gastar cerca de {n0(gasto.kcal)}.
+                    {gasto.confianca < 1 && ` Mistura com a fórmula (${n0(gastoAtual)}) até ter 28 dias confiáveis.`}
+                    {' '}É estimativa: dias sem anotar tudo puxam o número pra baixo.
+                  </p>
+                  <div className="flex gap-2 mt-3">
+                    {perfil.gastoMedido
+                      ? <Btn size="sm" onClick={() => { void salvarPerfil({ gastoMedido: undefined }) }}>Voltar pra fórmula</Btn>
+                      : <Btn size="sm" variant="primary" onClick={() => { void salvarPerfil({ gastoMedido: { kcal: gasto.mistura ?? gasto.kcal, em: hoje() } }) }}>Usar nas contas do objetivo</Btn>}
+                  </div>
+                  {perfil.gastoMedido && (
+                    <p className="text-[11px] text-muted mt-2">Em uso: {n0(perfil.gastoMedido.kcal)} kcal (de {dataCurta(perfil.gastoMedido.em)}). Vale na próxima vez que você aplicar o objetivo.</p>
+                  )}
+                </>
+              )}
             </Card>
 
             {corpo.length > 0 && (
@@ -324,6 +368,40 @@ function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; de
 }
 
 /* ------------------------------------------------------------------ */
+
+/** Tendencia, ritmo real contra o pedido e a previsao com o ritmo REAL (a do objetivo usa o pedido). */
+function ResumoTendencia({ tendencia, ritmo, perfil }: {
+  tendencia: number; ritmo: number | null; perfil: ReturnType<typeof usePerfil>
+}) {
+  const sinal = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const pedido = perfil.objetivo === 'manutencao' ? null : perfil.ritmoKgSemana ?? null
+  const certaDirecao = ritmo !== null && ((perfil.objetivo === 'cutting' && ritmo < -0.05) || (perfil.objetivo === 'bulking' && ritmo > 0.05))
+  const p = ritmo !== null && perfil.pesoAlvo && perfil.objetivo !== 'manutencao' && certaDirecao
+    ? previsao({ pesoKg: tendencia, pesoAlvo: perfil.pesoAlvo, ritmoKgSemana: Math.abs(ritmo) })
+    : null
+  return (
+    <div className="mt-3 pt-3 border-t border-line/40 grid grid-cols-2 gap-3">
+      <div>
+        <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Tendência</p>
+        <p className="text-[15px] font-black tabular-nums">{n1(tendencia)} kg</p>
+        <p className="text-[10.5px] text-muted leading-snug">O peso sem a oscilação de água</p>
+      </div>
+      <div>
+        <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Ritmo real</p>
+        <p className="text-[15px] font-black tabular-nums">{ritmo === null ? '—' : `${sinal(ritmo)} kg/sem`}</p>
+        <p className="text-[10.5px] text-muted leading-snug">
+          {ritmo === null ? 'Precisa de umas 3 semanas de pesagens' : pedido ? `Pedido: ${String(pedido).replace('.', ',')} kg/sem` : 'Últimas 3 semanas'}
+        </p>
+      </div>
+      {p && <p className="col-span-2 text-[11.5px] text-muted leading-relaxed">Nesse ritmo: {p.texto}.</p>}
+      {ritmo !== null && perfil.pesoAlvo && perfil.objetivo !== 'manutencao' && !certaDirecao && (
+        <p className="col-span-2 text-[11.5px] text-warn leading-relaxed">
+          O peso não está indo na direção do objetivo ainda. Olhe o check-in da semana na Dieta.
+        </p>
+      )}
+    </div>
+  )
+}
 
 function SheetPeso({ aberto, fechar, pesoAtual, onSalvo }: {
   aberto: boolean; fechar: () => void; pesoAtual: number
