@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   REFEICAO_EXTRA, ALVO_DIA, idDaMarca, marcaDaRefeicao, pendentesDaRefeicao, refeicaoResolvida,
-  foraDasRefeicoes, agruparLancamentos, horaValida,
+  foraDasRefeicoes, agruparLancamentos, horaValida, deSempre,
 } from './opcoes.ts'
 
 const item = (alimentoId, gramas = 100) => ({ alimentoId, qtd: 1, medida: 'g', gramas })
@@ -86,4 +86,71 @@ test('horaValida: aceita HH:MM, completa o zero e recusa o resto', () => {
   assert.equal(horaValida('12:60'), undefined)
   assert.equal(horaValida('abc'), undefined)
   assert.equal(horaValida(undefined), undefined)
+})
+
+/* ---------------- de sempre ---------------- */
+
+const nut = (kcal) => ({ kcal, prot: 0, carb: 0, gord: 0, fibra: 0, sodio: 0 })
+const extra = (id, data, alimentoId, kcal, resto = {}) => ({
+  id, data, refeicao: REFEICAO_EXTRA, extra: true, alimentoId, qtd: 1, medida: 'g', gramas: 100,
+  alimentoNome: alimentoId, nutrientes: nut(kcal), ts: Number(id.replace(/\D/g, '')) || 1, atualizadoEm: 1, ...resto,
+})
+
+test('deSempre: junta os lancamentos iguais de dias diferentes e conta as vezes', () => {
+  const regs = [
+    extra('r1', '2026-12-01', 'acai', 500, { grupo: 'g1', grupoNome: 'acai + 1' }),
+    extra('r2', '2026-12-01', 'granola', 120, { grupo: 'g1' }),
+    extra('r3', '2026-12-05', 'acai', 500, { grupo: 'g2', grupoNome: 'acai + 1' }),
+    extra('r4', '2026-12-05', 'granola', 120, { grupo: 'g2' }),
+    extra('r5', '2026-12-06', 'pizza', 280),
+  ]
+  const r = deSempre(regs, '2026-11-01')
+  assert.equal(r.length, 2)
+  assert.equal(r[0].vezes, 2)
+  assert.equal(r[0].ultima, '2026-12-05')
+  assert.equal(r[0].kcal, 620)
+  assert.deepEqual(r[0].itens.map(i => i.alimentoId), ['acai', 'granola'])
+  assert.equal(r[1].vezes, 1)
+  assert.equal(r[1].nome, 'pizza')
+})
+
+test('deSempre: quantidade diferente nao e o mesmo combo, e a ordem dos itens nao importa', () => {
+  const regs = [
+    extra('r1', '2026-12-01', 'acai', 500, { qtd: 1, medida: 'tigela 500 ml', grupo: 'a', grupoNome: 'x' }),
+    extra('r2', '2026-12-01', 'leite', 60, { grupo: 'a' }),
+    extra('r3', '2026-12-02', 'acai', 700, { qtd: 1, medida: 'tigela 700 ml', grupo: 'b', grupoNome: 'x' }),
+    extra('r4', '2026-12-02', 'leite', 60, { grupo: 'b' }),
+    // mesma coisa do dia 1, so que lancada na ordem inversa
+    extra('r6', '2026-12-03', 'leite', 60, { grupo: 'c', grupoNome: 'x' }),
+    extra('r7', '2026-12-03', 'acai', 500, { qtd: 1, medida: 'tigela 500 ml', grupo: 'c' }),
+  ]
+  const r = deSempre(regs, '2026-12-01')
+  assert.equal(r.length, 2)
+  assert.equal(r.find(c => c.itens.some(i => i.medida === 'tigela 500 ml')).vezes, 2)
+})
+
+test('deSempre: so olha o fora do plano e so dentro da janela', () => {
+  const regs = [
+    extra('r1', '2026-09-01', 'velho', 300),
+    { ...extra('r2', '2026-12-02', 'arroz', 130), extra: undefined, refeicao: 'Almoço' },
+    extra('r3', '2026-12-03', 'sorvete', 200),
+  ]
+  assert.deepEqual(deSempre(regs, '2026-11-01').map(c => c.itens[0].alimentoId), ['sorvete'])
+  assert.deepEqual(deSempre([], '2026-11-01'), [])
+})
+
+test('deSempre: desempata pelo mais recente, respeita o limite e trata "so sei as calorias"', () => {
+  const regs = [
+    extra('r1', '2026-12-01', 'a', 100),
+    extra('r2', '2026-12-04', 'b', 100),
+    extra('r3', '2026-12-03', 'c', 100),
+    extra('r4', '2026-12-02', 'rapido', 900, { alimentoNome: 'Festa da firma' }),
+    extra('r5', '2026-12-06', 'rapido', 900, { alimentoNome: 'festa da firma' }),
+  ]
+  const r = deSempre(regs, '2026-12-01', 3)
+  assert.equal(r.length, 3)
+  assert.equal(r[0].itens[0].alimentoId, 'rapido', 'repetiu, vem primeiro')
+  assert.equal(r[0].vezes, 2)
+  assert.deepEqual(r.slice(1).map(c => c.itens[0].alimentoId), ['b', 'c'])
+  assert.deepEqual(deSempre(regs, '2026-12-01', 0), [])
 })

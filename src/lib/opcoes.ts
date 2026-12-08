@@ -97,3 +97,80 @@ export function horaValida(v: unknown): string | undefined {
   const min = Number(m[2])
   return h <= 23 && min <= 59 ? `${String(h).padStart(2, '0')}:${m[2]}` : undefined
 }
+
+/** Um item de um combo "de sempre": o que a tela precisa pra lancar de novo com um toque. */
+export interface ItemDoCombo {
+  /** ALIMENTO_RAPIDO quando foi "so sei as calorias". */
+  alimentoId: string
+  nome: string
+  qtd: number
+  medida: string
+  /** Do que foi gravado na epoca: serve de plano B se o alimento saiu do catalogo. */
+  kcal: number
+  prot: number
+  carb: number
+  gord: number
+}
+
+export interface ComboFrequente {
+  /** Identifica o combo (mesmos itens e quantidades), igual entre dias diferentes. */
+  chave: string
+  nome: string
+  /** Quantas vezes apareceu na janela. */
+  vezes: number
+  /** Dia (YYYY-MM-DD) da ultima vez. */
+  ultima: string
+  kcal: number
+  itens: ItemDoCombo[]
+}
+
+const arredonda = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * "De sempre": o que a pessoa costuma comer fora do plano, pra repetir com um
+ * toque ("acai com granola e leite condensado", de novo). Olha so os lancamentos
+ * fora do plano a partir de `desde` e junta os que sao IGUAIS - mesmos itens, mesmas
+ * quantidades. Quem mais repete vem primeiro; empate fica com o mais recente.
+ *
+ * Entra tambem o que so apareceu uma vez: no comeco a lista seria vazia, e "o que
+ * eu comi ontem a noite" ja ajuda. A tela mostra o "3x" so quando repetiu.
+ */
+export function deSempre(registros: RegistroDieta[], desde: string, limite = 6): ComboFrequente[] {
+  const extras = registros.filter(r => r.extra === true && r.data >= desde)
+  const porData = new Map<string, RegistroDieta[]>()
+  for (const r of extras) porData.set(r.data, [...(porData.get(r.data) ?? []), r])
+
+  const combos = new Map<string, ComboFrequente>()
+  for (const [data, doDia] of porData) {
+    for (const g of agruparLancamentos(doDia)) {
+      const itens: ItemDoCombo[] = g.registros.map(r => ({
+        alimentoId: r.alimentoId,
+        nome: r.alimentoNome ?? 'Alimento',
+        qtd: r.qtd,
+        medida: r.medida,
+        kcal: r.nutrientes?.kcal ?? 0,
+        prot: r.nutrientes?.prot ?? 0,
+        carb: r.nutrientes?.carb ?? 0,
+        gord: r.nutrientes?.gord ?? 0,
+      }))
+      const chave = itens
+        .map(i => i.alimentoId === ALIMENTO_RAPIDO
+          ? `rapido:${semAcento(i.nome)}:${Math.round(i.kcal)}`
+          : `${i.alimentoId}:${arredonda(i.qtd)}:${semAcento(i.medida)}`)
+        .sort().join('|')
+      const kcal = itens.reduce((t, i) => t + i.kcal, 0)
+      const atual = combos.get(chave)
+      if (!atual) {
+        combos.set(chave, { chave, nome: g.nome, vezes: 1, ultima: data, kcal, itens })
+      } else {
+        atual.vezes += 1
+        // a ultima vez manda: nome e itens refletem como a pessoa lancou por ultimo
+        if (data >= atual.ultima) { atual.ultima = data; atual.nome = g.nome; atual.kcal = kcal; atual.itens = itens }
+      }
+    }
+  }
+
+  return [...combos.values()]
+    .sort((a, b) => b.vezes - a.vezes || (a.ultima < b.ultima ? 1 : a.ultima > b.ultima ? -1 : 0))
+    .slice(0, Math.max(0, limite))
+}
