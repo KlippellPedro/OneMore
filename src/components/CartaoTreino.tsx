@@ -48,7 +48,7 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
             </p>
             <p className="text-[12px] flex items-center gap-1.5" style={{ color: rank.cor }}>
               Nível {nivel} · Rank {rank.nome}
-              <span className="font-mono text-[10px] px-1.5 rounded border" style={{ borderColor: rank.cor }}>{rank.letra}</span>
+              <span className="font-mono text-[11px] px-1.5 rounded border" style={{ borderColor: rank.cor }}>{rank.letra}</span>
             </p>
           </div>
           <div className={`flex items-center gap-1 text-[13px] font-bold ${streak ? 'text-warn' : 'text-muted'}`}
@@ -66,11 +66,11 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
       </div>
 
       <div className="mb-3.5">
-        <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted mb-1.5">Últimas 4 semanas</p>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-muted mb-1.5">Últimas 4 semanas</p>
         <div className="flex items-end gap-4">
           <div className="grid gap-[3px] shrink-0" style={{ gridTemplateColumns: 'repeat(7, 18px)' }}>
             {INICIAIS.map((l, i) => (
-              <span key={i} className="text-[9px] text-muted/80 text-center leading-none pb-0.5">{l}</span>
+              <span key={i} className="text-[11px] text-muted/80 text-center leading-none pb-0.5">{l}</span>
             ))}
             {grade.flat().map(d => (
               <div key={d.dia} title={d.dia}
@@ -87,7 +87,7 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
 
       {c.ultimos.length > 0 && (
         <div className="mb-1">
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted mb-1">Últimos treinos</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted mb-1">Últimos treinos</p>
           {c.ultimos.slice(0, 3).map((t, i) => (
             <div key={i} className="flex items-baseline gap-2 py-1.5 border-b border-line/40 last:border-0">
               <p className="text-[13px] font-semibold flex-1 min-w-0 truncate">{t.nome}</p>
@@ -102,7 +102,7 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
 
       {c.recordes.length > 0 && (
         <div className="mt-3">
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted mb-1.5">Maiores cargas</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted mb-1.5">Maiores cargas</p>
           <div className="flex flex-wrap gap-1.5">
             {c.recordes.map(r => (
               <span key={r.nome} className="text-[11.5px] px-2.5 py-1 rounded-full bg-surface-2 border border-line">
@@ -117,7 +117,7 @@ export function CartaoTreino({ cartao: c, hoje: hj, atualizado, onRemover, propr
         <p className="text-[12px] text-muted">Nenhum treino nas últimas semanas.</p>
       )}
 
-      {atualizado && <p className="text-[10.5px] text-muted/80 mt-3">Atualizado {atualizado}</p>}
+      {atualizado && <p className="text-[11px] text-muted/80 mt-3">Atualizado {atualizado}</p>}
     </Card>
   )
 }
@@ -126,7 +126,7 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div className="rounded-xl bg-surface-2/60 border border-line/60 px-2 py-2 text-center">
       <p className="text-[16px] font-black tabular-nums leading-tight">{valor}</p>
-      <p className="text-[10.5px] text-muted">{rotulo}</p>
+      <p className="text-[11px] text-muted">{rotulo}</p>
     </div>
   )
 }

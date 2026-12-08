@@ -3,15 +3,14 @@ import { useTelaLarga } from '../lib/telaLarga'
 import { db, uid, apagarLinha, restaurarLinhas } from '../db'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 import { useAlimentos, usePerfil } from '../state/hooks'
-import { CATEGORIAS_ALIMENTO } from '../db/seedAlimentos'
+import { CATEGORIAS_ALIMENTO } from '../db/categoriasAlimento'
 import { casaBusca } from '../db/apelidos'
-import { normalizar } from '../components/SeletorExercicio'
 import { Cabecalho } from '../components/Cabecalho'
 import { SheetPrato } from '../components/SheetPrato'
 import { Btn, Input, Chip, Sheet, Campo, Select, Confirmar, Card } from '../components/ui'
 import { BotaoFavorito, Icone } from '../components/Icone'
 import { useUI } from '../state/ui'
-import { n0, n1, mesmoTexto, compararTexto } from '../lib/format'
+import { n0, n1, mesmoTexto, compararTexto, normalizar } from '../lib/format'
 import type { Alimento, Medida } from '../db/types'
 import { useGestos } from '../lib/ponteiro'
 
@@ -77,7 +76,7 @@ export default function Alimentos() {
           <div className="cartao rounded-2xl border border-line/60 overflow-hidden mb-4">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="text-[10.5px] uppercase tracking-wider text-muted text-left border-b border-line/50">
+                <tr className="text-[11px] uppercase tracking-wider text-muted text-left border-b border-line/50">
                   <th className="font-bold px-4 py-2.5">Alimento</th>
                   <th className="font-bold px-3 py-2.5">Categoria</th>
                   <th className="font-bold px-3 py-2.5 text-right">kcal</th>
@@ -97,11 +96,11 @@ export default function Alimentos() {
                         <button onClick={e => { e.stopPropagation(); abrir(a) }}
                           className="block max-w-full text-left font-semibold truncate">
                           {a.nome}
-                          {a.custom && <span className="text-[10px] text-accent font-bold ml-1.5">MEU</span>}
+                          {a.custom && <span className="text-[11px] text-accent font-bold ml-1.5">MEU</span>}
                         </button>
-                        {a.marca && <p className="text-[10px] text-muted mt-0.5 truncate">{a.marca}</p>}
+                        {a.marca && <p className="text-[11px] text-muted mt-0.5 truncate">{a.marca}</p>}
                         {bate.length > 0 && (
-                          <p className="text-[10.5px] font-semibold text-warn mt-0.5 truncate">{textoConflito(bate)}</p>
+                          <p className="text-[11px] font-semibold text-warn mt-0.5 truncate">{textoConflito(bate)}</p>
                         )}
                       </td>
                       <td className="px-3 py-2 text-muted whitespace-nowrap">{a.categoria}</td>
@@ -131,9 +130,9 @@ export default function Alimentos() {
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px] font-semibold truncate">
                     {a.nome}
-                    {a.custom && <span className="text-[10px] text-accent font-bold ml-1.5">MEU</span>}
+                    {a.custom && <span className="text-[11px] text-accent font-bold ml-1.5">MEU</span>}
                   </p>
-                  {a.marca && <p className="text-[10.5px] text-muted truncate">{a.marca}</p>}
+                  {a.marca && <p className="text-[11px] text-muted truncate">{a.marca}</p>}
                   <p className="text-[11px] text-muted truncate">
                     {n0(a.kcal)} kcal - P {n1(a.prot)} C {n1(a.carb)} G {n1(a.gord)}
                   </p>
@@ -141,7 +140,7 @@ export default function Alimentos() {
                     const bate = conflitos(a.id, evitar)
                     if (!bate.length) return null
                     return (
-                      <p className="text-[10.5px] font-semibold text-warn mt-0.5 truncate">
+                      <p className="text-[11px] font-semibold text-warn mt-0.5 truncate">
                         {textoConflito(bate)}
                       </p>
                     )

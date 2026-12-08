@@ -1,26 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { registrarGlicemia, classificarGlicemia, FAIXA_ALVO } from '../lib/acoes'
-import { problemaNaGlicemia } from '../lib/glicemia'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { problemaNaGlicemia, MOMENTOS, nomeMomento } from '../lib/glicemia'
 import { useUI, vibrar } from '../state/ui'
 import { Sheet, Campo, Input, Btn, Chip, Card } from './ui'
 import { n0, horaDe } from '../lib/format'
 import type { MomentoGlicemia, RegistroGlicemia } from '../db/types'
-
-export const MOMENTOS: { id: MomentoGlicemia; nome: string }[] = [
-  { id: 'jejum', nome: 'Jejum' },
-  { id: 'antes-refeicao', nome: 'Antes de comer' },
-  { id: 'depois-refeicao', nome: 'Depois de comer' },
-  { id: 'pre-treino', nome: 'Pré-treino' },
-  { id: 'durante-treino', nome: 'Durante o treino' },
-  { id: 'pos-treino', nome: 'Pós-treino' },
-  { id: 'antes-dormir', nome: 'Antes de dormir' },
-  { id: 'madrugada', nome: 'Madrugada' },
-  { id: 'hipo', nome: 'Hipo' },
-  { id: 'outro', nome: 'Outro' },
-]
-
-export const nomeMomento = (m: MomentoGlicemia) =>
-  MOMENTOS.find(x => x.id === m)?.nome ?? m
 
 /**
  * Formulario de glicemia. O app anota o que aconteceu - valor, contexto e,
@@ -41,12 +26,12 @@ export function SheetGlicemia({ aberto, fechar, momentoInicial, carboSugerido }:
   const [carbo, setCarbo] = useState('')
   const [obs, setObs] = useState('')
 
-  useEffect(() => {
+  useRedefinirQuando([aberto], () => {
     if (!aberto) return
     setValor(''); setUnidades(''); setObs('')
     setMomento(momentoInicial ?? sugerirMomento())
     setCarbo(carboSugerido ? String(Math.round(carboSugerido)) : '')
-  }, [aberto])
+  })
 
   const num = Number(valor)
   const cls = num > 0 ? classificarGlicemia(num) : null
@@ -156,7 +141,7 @@ export function LinhaGlicemia({ r, onClick }: { r: RegistroGlicemia; onClick?: (
       <span className="w-1.5 h-8 rounded-full shrink-0" style={{ background: cls.cor }} />
       <div className="flex-1 min-w-0">
         <p className="text-[14px] font-bold tabular-nums">
-          {n0(r.valor)} <span className="text-[10px] text-muted font-medium">mg/dL</span>
+          {n0(r.valor)} <span className="text-[11px] text-muted font-medium">mg/dL</span>
         </p>
         <p className="text-[11px] text-muted truncate">
           {horaDe(r.ts)} - {nomeMomento(r.momento)}
@@ -165,7 +150,7 @@ export function LinhaGlicemia({ r, onClick }: { r: RegistroGlicemia; onClick?: (
         </p>
         {r.obs && <p className="text-[11px] text-muted/80 italic truncate">{r.obs}</p>}
       </div>
-      <span className="text-[10.5px] font-bold shrink-0" style={{ color: cls.cor }}>{cls.rotulo}</span>
+      <span className="text-[11px] font-bold shrink-0" style={{ color: cls.cor }}>{cls.rotulo}</span>
     </button>
   )
 }

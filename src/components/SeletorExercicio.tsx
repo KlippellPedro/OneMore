@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useExercicios } from '../state/hooks'
-import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/seedExercicios'
-import { Sheet, Input, Chip, Btn, useAutoFoco } from './ui'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/catalogoExercicios'
+import { Sheet, Input, Chip, Btn } from './ui'
+import { useAutoFoco } from './useAutoFoco'
 import { Icone } from './Icone'
 import { FormExercicio } from './FormExercicio'
 import { ImagemExercicio } from './ImagemExercicio'
-import { pl, compararTexto } from '../lib/format'
+import { pl, compararTexto, normalizar } from '../lib/format'
 import type { Exercicio, GrupoMuscular } from '../db/types'
 import { useGestos } from '../lib/ponteiro'
-
-export function normalizar(s: string) {
-  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-}
 
 export function Seletor({
   aberto, fechar, onEscolher, onEscolherVarios, titulo = 'Escolher exercício', jaEscolhidos = [],
@@ -43,7 +41,7 @@ export function Seletor({
   const varios = !!onEscolherVarios
 
   // cada abertura comeca do zero - marcacao de ontem nao e escolha de hoje
-  useEffect(() => { if (!aberto) setMarcados([]) }, [aberto])
+  useRedefinirQuando([aberto], () => { if (!aberto) setMarcados([]) })
 
   const lista = useMemo(() => {
     const q = normalizar(busca.trim())
@@ -113,7 +111,7 @@ export function Seletor({
                   </div>
                   {e.favorito && <Icone nome="estrela" preenchido tamanho={15} className="text-xp shrink-0" />}
                   {noTreino && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-good/15 text-good shrink-0">NO TREINO</span>
+                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-good/15 text-good shrink-0">NO TREINO</span>
                   )}
                   {varios && !noTreino && (
                     <span className={`w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center text-[12px] font-black ${

@@ -15,7 +15,8 @@ import { Grupo, ListaItem } from '../components/ListaItem'
 import { Segmentado } from '../components/Segmentado'
 import { Esqueleto } from '../components/Esqueleto'
 import { ContaDiferente } from '../components/ContaDiferente'
-import { NuvemSync, textoDoSync } from '../components/AcoesConta'
+import { NuvemSync } from '../components/AcoesConta'
+import { textoDoSync } from '../lib/textoSync'
 import { Btn, Campo, Card, Confirmar, Input, Sheet } from '../components/ui'
 
 /**

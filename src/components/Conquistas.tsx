@@ -129,7 +129,7 @@ function BarraDaConquista({ q, stats, atual }: { q: Conquista; stats: StatsConqu
   return (
     <div className="mt-1.5 flex items-center gap-2">
       <div className="flex-1"><Barra valor={fracaoDaConquista(q, stats)} altura={4} cor="var(--color-muted)" /></div>
-      <span className="text-[10px] text-muted tabular-nums shrink-0">
+      <span className="text-[11px] text-muted tabular-nums shrink-0">
         {n0(Math.min(atual, q.alvo))}/{n0(q.alvo)}
       </span>
     </div>

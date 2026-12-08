@@ -4,7 +4,7 @@ import { db, hoje, diaMais } from '../db'
 import { usePerfil } from '../state/hooks'
 import { estatisticasGlicemia, FAIXA_ALVO, classificarGlicemia } from '../lib/acoes'
 import { GraficoGlicemia } from '../components/GraficoGlicemia'
-import { nomeMomento } from '../components/Glicemia'
+import { nomeMomento } from '../lib/glicemia'
 import { n0, dataCurta, horaDe } from '../lib/format'
 import type { RegistroGlicemia } from '../db/types'
 

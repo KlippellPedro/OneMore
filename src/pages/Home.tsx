@@ -10,13 +10,13 @@ import {
 import { totalDoDia, macrosDosItens } from '../lib/nutricao'
 import { pendentesDoDia, proximaRefeicao } from '../lib/opcoes'
 import { iniciarSessao, addAgua, volumeSessao, comerRefeicao, checarMetasDoDia } from '../lib/acoes'
-import { multiplicadorStreak, streakVivo, infoRank, XP } from '../lib/xp'
+import { multiplicadorStreak, streakVivo, infoRank, textoProximoRank, XP } from '../lib/xp'
 import { useUI, vibrar } from '../state/ui'
 import { Card, Btn, Barra, Anel, Secao } from '../components/ui'
 import { SECOES } from '../lib/secoes'
 import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
-import { SheetRanks, textoProximoRank } from '../components/Ranks'
+import { SheetRanks } from '../components/Ranks'
 import { temDiarioGlicemia } from '../lib/saude'
 import { BarraTopo } from '../components/BarraTopo'
 import { useTelaLarga } from '../lib/telaLarga'
@@ -172,7 +172,7 @@ export default function Home() {
               </p>
             </div>
             {treinouHoje && (
-              <span className="shrink-0 text-[10px] font-bold px-2 py-1 rounded-full bg-good/15 text-good">
+              <span className="shrink-0 text-[11px] font-bold px-2 py-1 rounded-full bg-good/15 text-good">
                 JÁ TREINOU
               </span>
             )}
@@ -211,7 +211,7 @@ export default function Home() {
         <div className="flex items-center gap-4 mb-4">
           <Anel valor={total.kcal / perfil.metaKcal} cor="var(--color-accent)" tamanho={76} espessura={7}>
             <span className="text-[17px] font-black leading-none">{n0(total.kcal)}</span>
-            <span className="text-[9px] text-muted mt-0.5">de {n0(perfil.metaKcal)}</span>
+            <span className="text-[11px] text-muted mt-0.5">de {n0(perfil.metaKcal)}</span>
           </Anel>
           <div className="flex-1 min-w-0">
             <p className={`text-[13px] font-bold ${restante < -100 ? 'text-bad' : 'text-txt'}`}>
@@ -238,7 +238,7 @@ export default function Home() {
             <Icone nome="check" tamanho={18} traco={2.4} />
           </button>
           <Link to="/dieta" className="flex-1 min-w-0">
-            <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Próxima refeição</p>
+            <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Próxima refeição</p>
             <p className="text-[13.5px] font-bold truncate">{proximaPlano.plano.nome} · {proximaPlano.plano.horario}</p>
             <p className="text-[11.5px] text-muted truncate">
               {proximaPlano.forma.opcao
@@ -381,7 +381,7 @@ export default function Home() {
             title="Dias seguidos treinando">
             <Icone nome="chama" tamanho={15} className="text-accent" />
             <span className="text-sm font-black text-accent">{streak}</span>
-            <span className="text-[10px] text-accent/70 font-semibold">{streak === 1 ? 'dia' : 'dias'}</span>
+            <span className="text-[11px] text-accent/70 font-semibold">{streak === 1 ? 'dia' : 'dias'}</span>
           </div>
         )} />
 
@@ -414,7 +414,7 @@ export default function Home() {
           </div>
           {streak > 1 && (
             <div className="text-right shrink-0">
-              <p className="text-[10px] text-muted uppercase tracking-wide">Bônus</p>
+              <p className="text-[11px] text-muted uppercase tracking-wide">Bônus</p>
               <p className="text-sm font-black text-xp">{multiplicadorStreak(streak).toFixed(2)}x</p>
             </div>
           )}
@@ -454,10 +454,10 @@ function MacroMini({ nome, atual, meta, cor }: { nome: string; atual: number; me
   return (
     <div>
       <div className="flex items-baseline justify-between mb-1.5">
-        <span className="text-[10.5px] text-muted font-medium">{nome}</span>
-        <span className="text-[10.5px] text-muted">{n0(meta)}g</span>
+        <span className="text-[11px] text-muted font-medium">{nome}</span>
+        <span className="text-[11px] text-muted">{n0(meta)}g</span>
       </div>
-      <p className="text-[15px] font-bold leading-none mb-1.5">{n0(atual)}<span className="text-[10px] text-muted font-medium">g</span></p>
+      <p className="text-[15px] font-bold leading-none mb-1.5">{n0(atual)}<span className="text-[11px] text-muted font-medium">g</span></p>
       <Barra valor={clamp(atual / meta, 0, 1.2)} cor={cor} altura={5} />
     </div>
   )

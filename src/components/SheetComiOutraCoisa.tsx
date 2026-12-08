@@ -10,10 +10,10 @@ import {
 } from '../lib/acoes'
 import { macrosDe, paraGramas, somaMacros, ZERO, nomeMedida, type Macros } from '../lib/nutricao'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
-import { n0, n1, compararTexto } from '../lib/format'
-import { Sheet, Input, Chip, Btn, Stepper, Select, useAutoFoco } from './ui'
+import { n0, n1, compararTexto, normalizar } from '../lib/format'
+import { Sheet, Input, Chip, Btn, Stepper, Select } from './ui'
+import { useAutoFoco } from './useAutoFoco'
 import { Icone } from './Icone'
-import { normalizar } from './SeletorExercicio'
 import { vibrar } from '../state/ui'
 import type { Alimento } from '../db/types'
 
@@ -203,16 +203,16 @@ function Conteudo({ fechar, data, refeicoes, noLugarInicial, onLancado }: Props)
                         {linha.tipo === 'alimento' ? linha.alimento.nome : linha.nome}
                       </p>
                       {linha.tipo === 'rapido' && (
-                        <p className="text-[10.5px] text-muted">só as calorias</p>
+                        <p className="text-[11px] text-muted">só as calorias</p>
                       )}
                       {bate.length > 0 && (
-                        <p className="text-[10.5px] font-semibold text-warn mt-0.5 flex items-center gap-1">
+                        <p className="text-[11px] font-semibold text-warn mt-0.5 flex items-center gap-1">
                           <Icone nome="alerta" tamanho={10} />{textoConflito(bate)}
                         </p>
                       )}
                     </div>
                     <p className="text-[13px] font-bold tabular-nums text-accent shrink-0 pt-0.5">
-                      {n0(m.kcal)} <span className="text-[10px] font-medium text-muted">kcal</span>
+                      {n0(m.kcal)} <span className="text-[11px] font-medium text-muted">kcal</span>
                     </p>
                     <button onClick={() => setCesta(c => c.filter(x => x.key !== key))}
                       aria-label={`Tirar ${linha.tipo === 'alimento' ? linha.alimento.nome : linha.nome}`}
@@ -262,7 +262,7 @@ function Conteudo({ fechar, data, refeicoes, noLugarInicial, onLancado }: Props)
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13.5px] font-semibold truncate">{c.nome}</span>
-                  <span className="block text-[10.5px] text-muted">
+                  <span className="block text-[11px] text-muted">
                     {n0(c.kcal)} kcal{c.vezes > 1 ? ` · ${c.vezes}x nos últimos 60 dias` : ''}
                   </span>
                 </span>
@@ -297,7 +297,7 @@ function Conteudo({ fechar, data, refeicoes, noLugarInicial, onLancado }: Props)
                   className="w-full flex items-center gap-3 p-3 rounded-xl bg-surface border border-line/60 text-left active:bg-surface-2">
                   <span className="flex-1 min-w-0">
                     <span className="block text-[13.5px] font-semibold truncate">{a.nome}</span>
-                    <span className="block text-[10.5px] text-muted truncate">
+                    <span className="block text-[11px] text-muted truncate">
                       {p ? `${p.nome} (${n0(p.gramas)} ${a.unidadeBase})` : `100 ${a.unidadeBase}`}
                       {' · '}{n0(kcal)} kcal
                     </span>

@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 import { db } from '../db'
 import { useAlimentos, usePerfil } from '../state/hooks'
-import { CATEGORIAS_ALIMENTO } from '../db/seedAlimentos'
+import { CATEGORIAS_ALIMENTO } from '../db/categoriasAlimento'
 import { casaBusca } from '../db/apelidos'
 import { macrosDe, paraGramas } from '../lib/nutricao'
-import { Sheet, Input, Chip, Btn, Campo, Stepper, useAutoFoco } from './ui'
+import { Sheet, Input, Chip, Btn, Campo, Stepper } from './ui'
+import { useAutoFoco } from './useAutoFoco'
 import { BotaoFavorito, Icone } from './Icone'
-import { normalizar } from './SeletorExercicio'
-import { n0, n1, compararTexto } from '../lib/format'
+import { n0, n1, compararTexto, normalizar } from '../lib/format'
 import type { Alimento, RegistroDieta } from '../db/types'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
+
+/** Um `[]` novo a cada render fazia o useMemo de quem depende dele recalcular sempre. */
+const SEM_REGISTROS: RegistroDieta[] = []
 
 /** Passo 1: achar o alimento. */
 export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adicionar alimento' }: {
@@ -21,9 +25,9 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
   const [cat, setCat] = useState<string>('todos')
   const ref = useAutoFoco<HTMLInputElement>(aberto)
   const registrosRecentes = useLiveQuery(
-    () => aberto ? db.dieta.orderBy('ts').reverse().limit(100).toArray() : Promise.resolve([] as RegistroDieta[]),
-    [aberto], [],
-  ) ?? []
+    () => aberto ? db.dieta.orderBy('ts').reverse().limit(100).toArray() : Promise.resolve(SEM_REGISTROS),
+    [aberto], SEM_REGISTROS,
+  ) ?? SEM_REGISTROS
   const idsRecentes = useMemo(() => {
     const vistos = new Set<string>()
     const ids: string[] = []
@@ -33,9 +37,7 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
     return ids
   }, [registrosRecentes])
 
-  useEffect(() => {
-    if (!aberto) { setBusca(''); setCat('todos') }
-  }, [aberto])
+  useRedefinirQuando([aberto], () => { if (!aberto) { setBusca(''); setCat('todos') } })
 
   const lista = useMemo(() => {
     const q = normalizar(busca.trim())
@@ -68,7 +70,7 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
         </div>
       </div>
 
-      <p className="text-[10.5px] text-muted px-1 mb-2">
+      <p className="text-[11px] text-muted px-1 mb-2">
         {lista.length} {lista.length === 1 ? 'alimento' : 'alimentos'}
         {cat === 'recentes' ? ' usados recentemente' : ''}
       </p>
@@ -88,7 +90,7 @@ export function SeletorAlimento({ aberto, fechar, onEscolher, titulo = 'Adiciona
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px] font-semibold truncate">{a.nome}</p>
-                  <p className="text-[10px] text-muted truncate">
+                  <p className="text-[11px] text-muted truncate">
                     {a.marca ? `${a.marca} · ` : ''}{a.categoria}
                     {a.fonte?.startsWith('TACO') ? ' · TACO' : a.fonte?.startsWith('Média') ? ' · valor médio' : ''}
                   </p>
@@ -133,14 +135,14 @@ export function SheetQuantidade({ alimento, fechar, onConfirmar, qtdInicial, med
   const [qtd, setQtd] = useState(100)
   const [medida, setMedida] = useState('g')
 
-  useEffect(() => {
+  useRedefinirQuando([alimento?.id], () => {
     if (!alimento) return
     if (medidaInicial) { setMedida(medidaInicial); setQtd(qtdInicial ?? 1); return }
     // abre ja na medida caseira mais util, se existir
     const primeira = alimento.medidas[0]
     if (primeira) { setMedida(primeira.nome); setQtd(1) }
     else { setMedida(alimento.unidadeBase); setQtd(100) }
-  }, [alimento?.id])
+  })
 
   if (!alimento) return null
 
@@ -207,7 +209,7 @@ export function SheetQuantidade({ alimento, fechar, onConfirmar, qtdInicial, med
 function Bloco({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
     <div className="rounded-xl bg-surface border border-line/60 p-2.5 text-center">
-      <p className="text-[9.5px] uppercase tracking-wider text-muted font-semibold">{rotulo}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">{rotulo}</p>
       <p className={`text-[15px] font-black tabular-nums mt-0.5 ${destaque ? 'text-accent' : ''}`}>{valor}</p>
     </div>
   )

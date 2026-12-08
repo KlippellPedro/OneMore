@@ -144,7 +144,7 @@ export default function PerfilAmigo() {
           {c ? (
             <p className="texto-apoio mt-1 flex flex-wrap items-center justify-center gap-x-1.5" style={{ color: rank.cor }}>
               Nível {nivel} · Rank {rank.nome}
-              <span className="font-mono text-[10px] px-1.5 rounded border" style={{ borderColor: rank.cor }}>{rank.letra}</span>
+              <span className="font-mono text-[11px] px-1.5 rounded border" style={{ borderColor: rank.cor }}>{rank.letra}</span>
               {streak > 0 && (
                 <span className="inline-flex items-center gap-0.5 text-warn font-semibold">
                   · <Icone nome="chama" tamanho={14} /> {pl(streak, 'dia')} seguidos

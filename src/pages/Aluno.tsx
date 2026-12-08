@@ -40,6 +40,7 @@ export default function Aluno() {
       setErro((e as Error).message)
     }
   }, [id])
+  // oxlint-disable-next-line react/set-state-in-effect -- o setState de carregar() vem depois de um await, nao na hora
   useEffect(() => { carregar() }, [carregar])
 
   const dados = d?.dados ?? null
@@ -148,7 +149,7 @@ export default function Aluno() {
                 <div className="grid grid-cols-8 gap-1 mt-3">
                   {semanas.map(x => (
                     <div key={x.inicio} className="text-center">
-                      <div className={`h-6 rounded-md flex items-center justify-center text-[10.5px] font-bold ${
+                      <div className={`h-6 rounded-md flex items-center justify-center text-[11px] font-bold ${
                         meta && x.treinos >= meta ? 'text-white' : 'text-muted bg-surface-2'}`}
                         style={meta && x.treinos >= meta ? { background: 'var(--cor-secao, var(--color-accent))' } : undefined}>
                         {x.treinos}
@@ -156,7 +157,7 @@ export default function Aluno() {
                     </div>
                   ))}
                 </div>
-                <p className="text-[10.5px] text-muted mt-1.5">Treinos por semana, nas últimas 8 (colorida = bateu a meta)</p>
+                <p className="text-[11px] text-muted mt-1.5">Treinos por semana, nas últimas 8 (colorida = bateu a meta)</p>
               </Card>
             </Secao>
 
@@ -276,7 +277,7 @@ export default function Aluno() {
                   </div>
                   <div className="flex gap-1.5">
                     {dieta.map(x => (
-                      <p key={x.dia} className="flex-1 text-center text-[10px] text-muted">
+                      <p key={x.dia} className="flex-1 text-center text-[11px] text-muted">
                         {diaCurto(new Date(`${x.dia}T12:00`).getDay())}{x.fechado ? ' ✓' : ''}
                       </p>
                     ))}
@@ -319,7 +320,7 @@ function Mini({ valor, rotulo, cor }: { valor: string; rotulo: string; cor?: str
   return (
     <div className="rounded-xl bg-surface-2/60 border border-line/60 px-2 py-2 text-center">
       <p className="text-[16px] font-black tabular-nums leading-tight" style={cor ? { color: cor } : undefined}>{valor}</p>
-      <p className="text-[10.5px] text-muted">{rotulo}</p>
+      <p className="text-[11px] text-muted">{rotulo}</p>
     </div>
   )
 }

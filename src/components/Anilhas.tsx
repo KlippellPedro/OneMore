@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Sheet, Chip, Stepper, Btn } from './ui'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 import { anilhasPorLado, BARRAS } from '../lib/treino'
 import { nq } from '../lib/format'
 
@@ -29,10 +30,10 @@ export function CalculadoraAnilhas({ aberto, fechar, carga, onUsar }: {
   /** Quando vem, aparece "Usar X kg" - grava a carga ajustada nas series que faltam. */
   onUsar?: (carga: number) => void
 }) {
-  const [total, setTotal] = useState(carga)
+  const [total, setTotal] = useState(() => (carga > 0 ? carga : barraSalva()))
   const [barra, setBarra] = useState(barraSalva)
 
-  useEffect(() => { if (aberto) setTotal(carga > 0 ? carga : barraSalva()) }, [aberto, carga])
+  useRedefinirQuando([aberto, carga], () => { if (aberto) setTotal(carga > 0 ? carga : barraSalva()) })
 
   const m = anilhasPorLado(total, barra)
   const escolherBarra = (b: number) => { setBarra(b); localStorage.setItem(CHAVE_BARRA, String(b)) }
@@ -41,7 +42,7 @@ export function CalculadoraAnilhas({ aberto, fechar, carga, onUsar }: {
     <Sheet aberto={aberto} fechar={fechar} titulo="Anilhas na barra">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
-          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-muted">Carga total</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Carga total</p>
           <p className="text-[11px] text-muted/80">com a barra</p>
         </div>
         <Stepper valor={total} setValor={setTotal} passo={2.5} max={500} sufixo="kg" />
@@ -80,7 +81,7 @@ export function CalculadoraAnilhas({ aberto, fechar, carga, onUsar }: {
         <p className="text-[13px] text-muted mb-4">Só a barra, sem anilha.</p>
       ) : (
         <div className="mb-4">
-          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-muted mb-2">Em cada lado</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">Em cada lado</p>
           <div className="flex flex-wrap gap-1.5">
             {m.lado.map((a, i) => (
               <span key={i} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-surface-2 text-[13px] font-bold tabular-nums">

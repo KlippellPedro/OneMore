@@ -5,23 +5,12 @@ import { useConta, useEstadoSync } from '../state/conta'
 import { useSocial, totalDoSino } from '../state/social'
 import { useUI } from '../state/ui'
 import { sair } from '../lib/sync'
-import { haQuanto } from '../lib/cartao'
+import { textoDoSync } from '../lib/textoSync'
 import { Avatar } from './Avatar'
 import { BotaoIcone } from './BotaoIcone'
 import { Icone } from './Icone'
 import { Menu, MenuCabecalho, MenuDivisor, MenuItem } from './Menu'
 import { Confirmar } from './ui'
-
-/** O que o icone da nuvem diz, em uma frase. Serve de rotulo pro leitor de tela. */
-export function textoDoSync(estado: ReturnType<typeof useEstadoSync>) {
-  switch (estado.estado) {
-    case 'sincronizando': return 'Sincronizando'
-    case 'offline': return 'Sem internet, sincroniza quando voltar'
-    case 'falhou': return 'A última tentativa falhou'
-    case 'nunca': return 'Ainda não sincronizou'
-    default: return `Tudo sincronizado, ${estado.quando ? haQuanto(estado.quando.getTime()) : 'agora'}`
-  }
-}
 
 /** A nuvem do estado da sincronizacao: cor e desenho dizem o que aconteceu. */
 export function NuvemSync({ tamanho = 18 }: { tamanho?: number }) {

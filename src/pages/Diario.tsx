@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, diaMais, restaurarLinhas } from '../db'
 import { useUI } from '../state/ui'
 import { removerGlicemia, estatisticasGlicemia, classificarGlicemia, FAIXA_ALVO } from '../lib/acoes'
-import { SheetGlicemia, LinhaGlicemia, nomeMomento } from '../components/Glicemia'
+import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
+import { nomeMomento } from '../lib/glicemia'
 import { GraficoGlicemia } from '../components/GraficoGlicemia'
 import { Titulo } from '../components/Cabecalho'
 import { SegmentoDieta } from '../components/SegmentoDieta'
@@ -20,13 +21,16 @@ const PERIODOS = [
   { dias: 0, rotulo: 'Tudo' },
 ]
 
+/** Um `[]` novo a cada render fazia os useMemo abaixo recalcularem sempre. */
+const SEM_REGISTROS: RegistroGlicemia[] = []
+
 export default function Diario() {
   const { toast } = useUI()
   const [periodo, setPeriodo] = useState(14)
   const [novaGlicemia, setNovaGlicemia] = useState(false)
   const [apagar, setApagar] = useState<string | null>(null)
 
-  const todos = useLiveQuery(() => db.glicemia.orderBy('ts').reverse().toArray(), [], []) ?? []
+  const todos = useLiveQuery(() => db.glicemia.orderBy('ts').reverse().toArray(), [], SEM_REGISTROS) ?? SEM_REGISTROS
 
   const registros = useMemo(() => {
     if (!periodo) return todos
@@ -113,7 +117,7 @@ export default function Diario() {
               <div key={b.id} className="text-center">
                 <span className="block w-2 h-2 rounded-full mx-auto mb-1" style={{ background: b.cor }} />
                 <p className="text-[12.5px] font-black tabular-nums leading-tight">{n0(b.pct * 100)}%</p>
-                <p className="text-[9px] text-muted leading-tight mt-0.5">{b.legenda}</p>
+                <p className="text-[11px] text-muted leading-tight mt-0.5">{b.legenda}</p>
               </div>
             ))}
           </div>
@@ -136,7 +140,7 @@ export default function Diario() {
           <Card className="p-4 mb-3">
             <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2">Medições no período</h2>
             <GraficoGlicemia registros={registros} />
-            <p className="text-[10.5px] text-muted leading-relaxed mt-2">
+            <p className="text-[11px] text-muted leading-relaxed mt-2">
               Cada ponto é uma leitura registrada. O app não mede os intervalos entre as medições.
             </p>
           </Card>
@@ -210,9 +214,9 @@ function Mini({ rotulo, valor, sufixo, destaque }: {
 }) {
   return (
     <Card className="p-3">
-      <p className="text-[9.5px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
       <p className={`text-[15px] font-black tabular-nums ${destaque ? 'text-warn' : ''}`}>{valor}</p>
-      {sufixo && <p className="text-[10px] text-muted mt-0.5">{sufixo}</p>}
+      {sufixo && <p className="text-[11px] text-muted mt-0.5">{sufixo}</p>}
     </Card>
   )
 }

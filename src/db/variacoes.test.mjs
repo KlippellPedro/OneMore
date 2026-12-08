@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FAMILIAS, familiaDe, alternativasDe } from './variacoes.ts'
-import { EXERCICIOS_SEED, GRUPOS } from './seedExercicios.ts'
+import { EXERCICIOS_SEED } from './seedExercicios.ts'
+import { GRUPOS } from './catalogoExercicios.ts'
 import { videoPadraoExercicio } from './videosExercicios.ts'
 
 const IDS = new Set(EXERCICIOS_SEED.map(e => e.id))

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, isoDia } from '../db'
 import { apagarExercicio, ondeUsam } from '../lib/acoes'
-import { corGrupo, nomeGrupo, nomeEquip } from '../db/seedExercicios'
+import { corGrupo, nomeGrupo, nomeEquip } from '../db/catalogoExercicios'
 import { Cabecalho } from '../components/Cabecalho'
 import { Card, Btn, Vazio, Sheet, Campo, Input, Confirmar } from '../components/ui'
 import { Grafico } from '../components/Grafico'
@@ -32,7 +33,9 @@ export default function DetalheExercicio() {
   const [apagar, setApagar] = useState(false)
   const [editar, setEditar] = useState(false)
   const [anilhas, setAnilhas] = useState(false)
-  useEffect(() => { setAssistirVideo(false) }, [id])
+  // fixo enquanto a tela esta aberta: o corte dos 90 dias nao precisa andar a cada renderizacao
+  const [agora] = useState(() => Date.now())
+  useRedefinirQuando([id], () => setAssistirVideo(false))
   const usos = useLiveQuery(() => (apagar ? ondeUsam(id) : undefined), [apagar, id])
 
   // historico: melhor carga por dia
@@ -75,7 +78,7 @@ export default function DetalheExercicio() {
   const recorde = historico.reduce((m, [, v]) => Math.max(m, v.carga), 0)
   const volumeTotal = historico.reduce((t, [, v]) => t + v.volume, 0)
   // 1RM estimado: o melhor dos ultimos 90 dias - forca de hoje, nao a de um ano atras
-  const desde = isoDia(new Date(Date.now() - 90 * 86400000))
+  const desde = isoDia(new Date(agora - 90 * 86400000))
   const rmAtual = historico.filter(([d]) => d >= desde).reduce((m, [, v]) => Math.max(m, v.rm ?? 0), 0)
   const temCarga = !['peso-corporal', 'cardio', 'elastico'].includes(ex.equipamento)
 
@@ -90,7 +93,7 @@ export default function DetalheExercicio() {
       {/* no PC os cartoes correm em duas colunas; nenhum cartao parte no meio */}
       <div className="px-4 pt-4 lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid">
         <Card className="p-3 mb-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted mb-2">Músculos trabalhados</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted mb-2">Músculos trabalhados</p>
           <div className="flex flex-wrap gap-1.5">
             <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
               style={{ background: corGrupo(ex.grupo) + '22', color: corGrupo(ex.grupo) }}>
@@ -148,7 +151,7 @@ export default function DetalheExercicio() {
                 className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-accent">
                 Abrir no YouTube <Icone nome="link-externo" tamanho={13} />
               </a>
-              <span className="text-[10px] text-muted">Requer internet</span>
+              <span className="text-[11px] text-muted">Requer internet</span>
             </div>
           </Card>
         ) : linkSeguro(videoUrl) ? (
@@ -246,13 +249,13 @@ export default function DetalheExercicio() {
                 <div className="grid grid-cols-4 gap-1.5">
                   {ZONAS_RM.map(z => (
                     <div key={z.pct} className="rounded-lg bg-surface-2/70 px-1.5 py-2 text-center">
-                      <p className="text-[10px] text-muted font-semibold">{z.pct}%</p>
+                      <p className="text-[11px] text-muted font-semibold">{z.pct}%</p>
                       <p className="text-[13px] font-bold tabular-nums">{nq(arredondarCarga(rmAtual * z.pct / 100))}</p>
-                      <p className="text-[9.5px] text-muted">{z.reps} reps</p>
+                      <p className="text-[11px] text-muted">{z.reps} reps</p>
                     </div>
                   ))}
                 </div>
-                <p className="text-[10.5px] text-muted mt-2 leading-snug">
+                <p className="text-[11px] text-muted mt-2 leading-snug">
                   Calculado das suas séries dos últimos 90 dias (fórmula de Epley). É estimativa - não precisa testar o máximo.
                 </p>
               </div>
@@ -350,7 +353,7 @@ function textoApagar(usos?: { rotinas: number; sessoesAbertas: number }) {
 function Mini({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
       <p className={`text-[15px] font-black tabular-nums ${destaque ? 'text-xp' : ''}`}>{valor}</p>
     </div>
   )

@@ -334,12 +334,6 @@ export const ALIMENTOS_SEED: Alimento[] = L.map(
   }),
 )
 
-export const CATEGORIAS_ALIMENTO = [
-  'Proteínas', 'Carboidratos', 'Leguminosas', 'Laticínios', 'Frutas',
-  'Verduras e legumes', 'Gorduras', 'Suplementos', 'Bebidas',
-  'Doces e lanches', 'Fast food e salgados', 'Pratos prontos', 'Molhos',
-]
-
 export const REFEICOES_PADRAO = [
   { nome: 'Café da manhã', horario: '07:30' },
   { nome: 'Lanche da manhã', horario: '10:00' },

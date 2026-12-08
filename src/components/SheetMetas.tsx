@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 import { salvarPerfil } from '../db'
 import { sugerirMetas } from '../lib/nutricao'
 import { Card, Btn, Sheet, Campo, Input } from './ui'
@@ -24,7 +25,7 @@ export function SheetMetas({ aberto, fechar, perfil }: {
 }) {
   const { toast } = useUI()
   const [f, setF] = useState(perfil)
-  useEffect(() => { if (aberto) setF(perfil) }, [aberto])
+  useRedefinirQuando([aberto], () => { if (aberto) setF(perfil) })
 
   const sugestao = sugerirMetas(f)
   const kcalDosMacros = f.metaProt * 4 + f.metaCarb * 4 + f.metaGord * 9

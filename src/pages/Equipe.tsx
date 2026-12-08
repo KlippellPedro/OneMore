@@ -40,6 +40,7 @@ export default function Equipe() {
     }
   }, [])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- o setState de carregar() vem depois de um await, nao na hora
   useEffect(() => { carregar() }, [carregar])
 
   const nav = useNavigate()
@@ -197,7 +198,7 @@ function PainelTreinador({ equipe, mudou }: { equipe: MinhaEquipe; mudou: () => 
                         : 'Ainda não abriu o app depois de entrar'}
                     </p>
                   </div>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0"
                     style={{ color: r.cor, background: `color-mix(in srgb, ${r.cor} 14%, transparent)` }}>
                     {r.texto}
                   </span>
@@ -255,7 +256,7 @@ function Numero({ valor, rotulo, cor }: { valor: string; rotulo: string; cor?: s
   return (
     <Card className="px-2 py-3 text-center">
       <p className="text-[22px] font-black tabular-nums leading-tight" style={cor ? { color: cor } : undefined}>{valor}</p>
-      <p className="text-[10.5px] text-muted leading-tight mt-0.5">{rotulo}</p>
+      <p className="text-[11px] text-muted leading-tight mt-0.5">{rotulo}</p>
     </Card>
   )
 }
@@ -274,7 +275,7 @@ function Permissao({ titulo, texto, ligado, onChange, fixo }: {
         <p className="text-[11.5px] text-muted leading-relaxed mt-0.5">{texto}</p>
       </div>
       {fixo
-        ? <span className="text-[10.5px] font-bold text-muted shrink-0 mt-1">SEMPRE</span>
+        ? <span className="text-[11px] font-bold text-muted shrink-0 mt-1">SEMPRE</span>
         : <Switch ligado={ligado} onChange={v => onChange?.(v)} rotulo={titulo} />}
     </div>
   )
@@ -312,7 +313,7 @@ function MeuTreinador({ participo, mudou }: { participo: EquipeQueParticipo; mud
             <Icone nome="prancheta" tamanho={20} />
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted">Seu treinador</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Seu treinador</p>
             <p className="text-[16px] font-bold truncate leading-tight">{participo.treinador}</p>
             <p className="text-[12px] text-muted truncate">
               {participo.nome} - desde {new Date(participo.entrouEm).toLocaleDateString('pt-BR')}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
@@ -8,7 +8,7 @@ import {
   renumerarSeries, type ResumoSessao, type Recorde,
 } from '../lib/acoes'
 import type { SerieAnterior } from '../db/melhores'
-import { corGrupo } from '../db/seedExercicios'
+import { corGrupo } from '../db/catalogoExercicios'
 import { Seletor } from '../components/SeletorExercicio'
 import { TrocarExercicio } from '../components/Variacoes'
 import { Btn, Sheet, Confirmar, Textarea, Card } from '../components/ui'
@@ -16,10 +16,11 @@ import { Icone } from '../components/Icone'
 import { ImagemExercicio } from '../components/ImagemExercicio'
 import { CalculadoraAnilhas } from '../components/Anilhas'
 import { NotaExercicio } from '../components/NotaExercicio'
-import { useCancelarTreino } from '../components/CancelarTreino'
+import { useCancelarTreino } from '../components/useCancelarTreino'
 import { useUI, vibrar } from '../state/ui'
 import { tempo, duracao, peso, n0, nq, dataCurta, clamp } from '../lib/format'
 import { sugerirCarga, faixaDeReps, textoDoTreino } from '../lib/treino'
+import { infoDosBlocos, proximoNoBloco, type InfoBloco } from '../lib/superset'
 import { compartilharTexto } from '../lib/arquivo'
 import { isoDia } from '../db'
 import type { Sessao as TSessao, SerieLog } from '../db/types'
@@ -131,7 +132,7 @@ export default function Sessao() {
 
   const descanso = useDescanso()
   useTelaLigada()
-  const [agora, setAgora] = useState(Date.now())
+  const [agora, setAgora] = useState(() => Date.now())
   const [seletor, setSeletor] = useState(false)
   /** id do exercicio que vai ser trocado por outro, mantendo o lugar na lista. */
   const [trocando, setTrocando] = useState<string | null>(null)
@@ -172,11 +173,9 @@ export default function Sessao() {
     aoDesfazer: sid => nav(`/sessao/${sid}`),
   })
 
-  // carrega recordes e ultima carga de cada exercicio da sessao
-  const idsEx = useMemo(
-    () => [...new Set(sessao?.series.map(s => s.exercicioId) ?? [])].join(','),
-    [sessao?.series.length, sessao?.id],
-  )
+  // carrega recordes e ultima carga de cada exercicio da sessao. E uma string, entao o
+  // efeito abaixo so roda de novo quando o CONJUNTO de exercicios muda - nao a cada serie marcada
+  const idsEx = [...new Set(sessao?.series.map(s => s.exercicioId) ?? [])].join(',')
   useEffect(() => {
     if (!idsEx) return
     let vivo = true
@@ -226,6 +225,7 @@ export default function Sessao() {
   }
 
   /* ------------- agrupa por exercício, mantendo a ordem ------------- */
+  const blocos = rotina ? infoDosBlocos(rotina.itens) : new Map<string, InfoBloco>()
   const grupos: { exercicioId: string; series: { s: SerieLog; i: number }[] }[] = []
   sessao.series.forEach((s, i) => {
     let g = grupos.find(x => x.exercicioId === s.exercicioId)
@@ -266,6 +266,7 @@ export default function Sessao() {
       return
     }
     vibrar([15, 40, 15])
+    // oxlint-disable-next-line react/purity -- roda no toque da pessoa, nao na renderizacao
     await alterar(i, { feito: true, ts: Date.now() })
 
     // recorde novo? avisa na hora - e o momento de maior dopamina do treino
@@ -284,9 +285,34 @@ export default function Sessao() {
       }
     }
 
-    // descanso automatico com o tempo da rotina
+    if (s.aquecimento) return
     const item = rotina?.itens.find(it => it.exercicioId === s.exercicioId)
-    if (!s.aquecimento) descanso.iniciar(item?.descansoSeg ?? 90)
+    const bloco = rotina ? infoDosBlocos(rotina.itens).get(s.exercicioId) : undefined
+    if (bloco) {
+      // bi-set/tri-set: a serie que acabou de ser marcada ainda nao esta na copia da tela, entao entra na conta
+      const progresso = bloco.membros.map(exId => {
+        const doEx = sessao!.series.filter(x => x.exercicioId === exId && !x.aquecimento)
+        const eEsta = exId === s.exercicioId ? 1 : 0
+        return {
+          exercicioId: exId,
+          feitas: doEx.filter(x => x.feito).length + eEsta,
+          pendentes: doEx.filter(x => !x.feito).length - eEsta,
+        }
+      })
+      const proximo = proximoNoBloco(progresso, s.exercicioId)
+      if (proximo) {
+        // sem descanso: o proximo exercicio do bloco e o proximo passo
+        descanso.parar()
+        toast(`Agora: ${mapaEx.get(proximo)?.nome ?? 'próximo exercício'}`, 'info', `${bloco.nome} ${bloco.letra} - sem descanso`)
+        document.getElementById(`ex-${proximo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+      // fechou a rodada: descansa o maior tempo do bloco
+      descanso.iniciar(bloco.descansoSeg)
+      return
+    }
+    // descanso automatico com o tempo da rotina
+    descanso.iniciar(item?.descansoSeg ?? 90)
   }
 
   async function addSerie(exercicioId: string) {
@@ -416,8 +442,18 @@ export default function Sessao() {
           const item = rotina?.itens.find(it => it.exercicioId === g.exercicioId)
           const ant = anteriores[g.exercicioId]
           const rec = recordes[g.exercicioId] ?? SEM_RECORDE
+          const bloco = blocos.get(g.exercicioId)
           return (
-            <Card key={g.exercicioId} className="p-3">
+            <div key={g.exercicioId} id={`ex-${g.exercicioId}`} className="scroll-mt-20">
+            <Card className={`p-3 ${bloco ? 'ring-1 ring-accent/40' : ''}`}>
+              {bloco && (
+                <p className="flex flex-wrap items-center gap-x-2 mb-2 text-[11px] font-bold uppercase tracking-wider text-accent">
+                  <span className="px-1.5 py-0.5 rounded bg-accent/15">{bloco.nome} {bloco.letra} - {bloco.posicao}/{bloco.total}</span>
+                  <span className="font-semibold normal-case tracking-normal text-muted">
+                    {bloco.posicao < bloco.total ? 'depois vai direto pro próximo' : 'descanso depois deste'}
+                  </span>
+                </p>
+              )}
               <div className="flex items-start gap-2.5 mb-3">
                 <span className="w-1 self-stretch rounded-full shrink-0"
                   style={{ background: ex ? corGrupo(ex.grupo) : 'var(--color-muted)' }} />
@@ -490,7 +526,7 @@ export default function Sessao() {
               })()}
 
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 max-[359px]:gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                <div className="flex items-center gap-2 max-[359px]:gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
                   <span className="w-8 text-center shrink-0">Set</span>
                   <span className="flex-[1.3] text-center">Carga (kg)</span>
                   <span className="flex-1 text-center">Reps</span>
@@ -515,6 +551,7 @@ export default function Sessao() {
                 + Adicionar série
               </button>
             </Card>
+            </div>
           )
         })}
 
@@ -538,7 +575,7 @@ export default function Sessao() {
           }`}>
             <div className="flex items-center gap-3 px-4 py-3">
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-muted font-semibold">Descanso</p>
+                <p className="text-[11px] uppercase tracking-widest text-muted font-semibold">Descanso</p>
                 <p className={`text-2xl font-black tabular-nums leading-tight ${
                   descanso.restante === 0 ? 'text-good' : 'text-txt'
                 }`}>
@@ -813,7 +850,7 @@ function TelaResumo({ resumo, sessao, onFechar, mapaEx }: {
                     <p className="text-[13.5px] font-semibold truncate">
                       {mapaEx.get(pr.exercicioId)?.nome ?? 'Exercício'}
                     </p>
-                    <p className="text-[10.5px] uppercase tracking-wider text-muted">
+                    <p className="text-[11px] uppercase tracking-wider text-muted">
                       {pr.tipo === 'carga' ? 'carga' : 'melhor série'}
                     </p>
                   </div>
@@ -840,7 +877,7 @@ function TelaResumo({ resumo, sessao, onFechar, mapaEx }: {
 function Estatistica({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
     <div className="rounded-2xl bg-surface border border-line/70 p-4">
-      <p className="text-[10.5px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
       <p className={`text-xl font-black tabular-nums ${destaque ? 'text-xp' : 'text-txt'}`}>{valor}</p>
     </div>
   )

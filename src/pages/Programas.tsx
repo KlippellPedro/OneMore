@@ -66,7 +66,7 @@ export default function Programas() {
                       <p className="text-[11px] text-muted mt-0.5">{p.apelido}</p>
                     )}
                   </div>
-                  <span className="shrink-0 text-[10px] font-bold px-2 py-1 rounded-md"
+                  <span className="shrink-0 text-[11px] font-bold px-2 py-1 rounded-md"
                     style={{ background: nivel.cor + '22', color: nivel.cor }}>
                     {nivel.nome.toUpperCase()}
                   </span>

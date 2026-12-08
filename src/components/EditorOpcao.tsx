@@ -98,12 +98,12 @@ export function EditorOpcao({ fechar, plano, opcao, rascunho, alvo, travaCarbo, 
                 className="w-full flex items-center gap-3 px-3.5 py-2.5 border-b border-line/40 last:border-0 text-left active:bg-surface-2">
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-medium truncate">{a?.nome ?? 'Alimento removido'}</p>
-                  <p className="text-[10.5px] text-muted">
+                  <p className="text-[11px] text-muted">
                     {nq(it.qtd)} {nomeMedida(a, it.medida, it.qtd)}
                     {it.medida !== 'g' && it.medida !== 'ml' && it.gramas > 0 ? ` (${n0(it.gramas)} g)` : ''}
                   </p>
                   {bate.length > 0 && (
-                    <p className="text-[10px] font-semibold text-warn mt-0.5 flex items-center gap-1">
+                    <p className="text-[11px] font-semibold text-warn mt-0.5 flex items-center gap-1">
                       <Icone nome="alerta" tamanho={10} />{textoConflito(bate)}
                     </p>
                   )}
@@ -122,9 +122,9 @@ export function EditorOpcao({ fechar, plano, opcao, rascunho, alvo, travaCarbo, 
           {([['kcal', m.kcal, padrao.kcal, 'kcal'], ['carbo', m.carb, padrao.carb, 'g'], ['proteína', m.prot, padrao.prot, 'g']] as const)
             .map(([rotulo, v, base, un]) => (
               <div key={rotulo} className="rounded-xl bg-surface border border-line/60 py-2">
-                <p className="text-[15px] font-bold tabular-nums">{n0(v)}<span className="text-[10px] text-muted font-medium"> {un}</span></p>
-                <p className="text-[10px] text-muted uppercase tracking-wide">{rotulo}</p>
-                {itens.length > 0 && <p className="text-[10px] text-muted tabular-nums">{diferenca(v, base)} vs padrão</p>}
+                <p className="text-[15px] font-bold tabular-nums">{n0(v)}<span className="text-[11px] text-muted font-medium"> {un}</span></p>
+                <p className="text-[11px] text-muted uppercase tracking-wide">{rotulo}</p>
+                {itens.length > 0 && <p className="text-[11px] text-muted tabular-nums">{diferenca(v, base)} vs padrão</p>}
               </div>
             ))}
         </div>

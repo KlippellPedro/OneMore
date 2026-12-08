@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import {
   entrar, criarConta, pedirLinkDeSenha, conferirLinkDeSenha, redefinirComLink, sair, donoDosDados, ErroApi,
 } from '../lib/sync'
@@ -8,8 +8,11 @@ import { ContaDiferente } from '../components/ContaDiferente'
 import { BotaoGoogle } from '../components/BotaoGoogle'
 import { Btn, Campo, Input, Chip } from '../components/ui'
 import { Icone } from '../components/Icone'
-import { Politica } from './Privacidade'
 import { useUI } from '../state/ui'
+
+// o texto da politica e grande e so aparece se a pessoa tocar em "Politica": fica num
+// pedaco a parte. (Importar estatico daqui anulava o import dinamico da rota /privacidade.)
+const Politica = lazy(() => import('./Privacidade').then(m => ({ default: m.Politica })))
 
 /**
  * Porta de entrada do app. Aparece uma vez, na primeira abertura, e some assim
@@ -171,7 +174,13 @@ export default function Entrada({ pronto, link, aoDispensarLink }: {
   }
 
   // a politica abre aqui mesmo: a tela de entrada vive fora do roteador do app
-  if (verPolitica) return <Politica onVoltar={() => setVerPolitica(false)} rotulo="Voltar ao cadastro" />
+  if (verPolitica) {
+    return (
+      <Suspense fallback={null}>
+        <Politica onVoltar={() => setVerPolitica(false)} rotulo="Voltar ao cadastro" semConta />
+      </Suspense>
+    )
+  }
 
   if (conflito) {
     return (

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ALIMENTOS_SEED, CATEGORIAS_ALIMENTO, FONTE_MEDIA } from './seedAlimentos.ts'
+import { ALIMENTOS_SEED, FONTE_MEDIA } from './seedAlimentos.ts'
+import { CATEGORIAS_ALIMENTO } from './categoriasAlimento.ts'
 import { marcadoresDe } from './marcadores.ts'
 import { APELIDOS_POR_ID, NOMES_COM_APELIDO, apelidosDe, casaBusca } from './apelidos.ts'
 

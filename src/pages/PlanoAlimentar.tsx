@@ -273,7 +273,7 @@ export default function PlanoAlimentar() {
                 <button onClick={() => setCarregar(d)} className="flex-1 min-w-0 text-left">
                   <p className="text-[13.5px] font-semibold truncate">
                     {d.auto && (
-                      <span className="mr-1.5 align-middle text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-surface-2 text-muted">
+                      <span className="mr-1.5 align-middle text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-surface-2 text-muted">
                         AUTOMÁTICA
                       </span>
                     )}
@@ -388,13 +388,13 @@ export default function PlanoAlimentar() {
                   <p className="text-[14px] font-bold leading-tight">{d.nome}</p>
                   <p className="text-[11.5px] text-muted mt-0.5">{d.resumo}</p>
                   <div className="flex flex-wrap gap-1.5 mt-2">
-                    <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-muted">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-muted">
                       {d.refeicoes.length} refeições
                     </span>
-                    <span className="text-[10.5px] font-black px-2 py-0.5 rounded-md bg-accent/12 text-accent tabular-nums">
+                    <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-accent/12 text-accent tabular-nums">
                       {n0(m.carb)} g carbo
                     </span>
-                    <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-muted tabular-nums">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-muted tabular-nums">
                       {n0(m.kcal)} kcal - P {n0(m.prot)} G {n0(m.gord)}
                     </span>
                   </div>
@@ -533,7 +533,7 @@ export default function PlanoAlimentar() {
                       </p>
                     )}
                     {conflitosRefeicao.length > 0 && (
-                      <p className="text-[10.5px] text-warn leading-relaxed mt-1.5">
+                      <p className="text-[11px] text-warn leading-relaxed mt-1.5">
                         Itens que coincidem com seus filtros ({textoConflito(conflitosRefeicao)}): {alimentosConflitantes.join(', ')}.
                         Revise esta refeição antes de aplicar.
                       </p>
@@ -649,9 +649,9 @@ export default function PlanoAlimentar() {
 function Alvo({ nome, atual, meta, cor }: { nome: string; atual: number; meta: number; cor: string }) {
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-wider text-muted font-semibold mb-1">{nome}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">{nome}</p>
       <p className="text-[14px] font-bold tabular-nums leading-none mb-1.5">
-        {n0(atual)}<span className="text-[9.5px] text-muted font-medium">/{n0(meta)}g</span>
+        {n0(atual)}<span className="text-[11px] text-muted font-medium">/{n0(meta)}g</span>
       </p>
       <Barra valor={clamp(atual / meta, 0, 1.15)} cor={cor} altura={4} />
     </div>
@@ -663,7 +663,7 @@ function AvisoRestricao({ alimentoId, evitar }: { alimentoId: string; evitar: Ma
   const bate = conflitos(alimentoId, evitar)
   if (!bate.length) return null
   return (
-    <p className="text-[10.5px] font-semibold text-warn mt-1 flex items-center gap-1">
+    <p className="text-[11px] font-semibold text-warn mt-1 flex items-center gap-1">
       <Icone nome="alerta" tamanho={11} />
       {textoConflito(bate)}
     </p>

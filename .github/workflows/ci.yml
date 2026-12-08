@@ -1,0 +1,109 @@
+# Confere cada push e cada pull request: o que quebrar aparece aqui, antes de
+# virar zip pra Discloud. Dois trabalhos independentes:
+#
+#  - site: tipos + build, lint, testes unitarios, as telas num Chrome de verdade e
+#          auditoria do que vai pra producao.
+#  - api:  o teste de ponta a ponta da API contra um Postgres descartavel -
+#          o mesmo passo a passo do cabecalho de servidor/api.e2e.mjs.
+#
+# Nao faz deploy: subir pra Discloud continua sendo manual (ver README).
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# push novo na mesma branch cancela a conferencia que ficou velha
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # os testes importam .ts direto (type stripping), entao precisam do Node 24
+          node-version: 24
+          cache: npm
+
+      # `ci` e nao `install`: falha se package.json e package-lock.json divergirem
+      - run: npm ci
+
+      - name: Tipos e build do site
+        run: npm run build:site
+
+      - name: Lint
+        run: npx oxlint
+
+      - name: Testes
+        run: npm test
+
+      # abre o site compilado (o build de cima) no Chrome que ja vem no runner e
+      # usa o app: primeiro acesso, questionario, todas as rotas e um treino de bi-set
+      - name: Telas no Chrome
+        run: npm run test:telas
+
+      # so as dependencias que sobem pra producao. As de desenvolvimento
+      # (build, lint) nao ficam no ar: um aviso nelas nao derruba o CI.
+      - name: Auditoria das dependencias de producao
+        run: npm audit --omit=dev --audit-level=high
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: teste
+          POSTGRES_DB: onemore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:teste@127.0.0.1:5432/onemore
+      # o servidor grava os e-mails de "esqueci a senha" nesta pasta em vez de mandar
+      CAIXA: /tmp/caixa
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sobe o servidor contra o banco descartavel
+        run: |
+          mkdir -p "$CAIXA"
+          EMAIL_CAIXA="$CAIXA" node servidor.js --porta=8099 > servidor.log 2>&1 &
+          # sem banco pronto a API responde 503, entao 200 em /api/config quer dizer "no ar"
+          for _ in $(seq 1 30); do
+            curl -fs http://127.0.0.1:8099/api/config > /dev/null && exit 0
+            sleep 1
+          done
+          echo "servidor nao subiu em 30 s:"; cat servidor.log; exit 1
+
+      - name: API de ponta a ponta
+        env:
+          ONEMORE_CAIXA: /tmp/caixa
+          ONEMORE_DB: postgres://postgres:teste@127.0.0.1:5432/onemore
+        run: npm run test:api
+
+      - name: Log do servidor (so se algo falhou)
+        if: failure()
+        run: cat servidor.log

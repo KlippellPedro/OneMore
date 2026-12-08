@@ -183,7 +183,7 @@ test('id_token: sem nonce esperado nunca passa, e nome e foto sao limpos', () =>
   assert.equal(validarIdToken('texto', opts).ok, false)
   const r = validarIdToken(bom({ name: `  Ana\n\u0000${'x'.repeat(200)}`, picture: 'https://x/' + 'a'.repeat(600) }), opts)
   assert.equal(r.ok, true)
-  assert.ok(!/[\n\u0000]/.test(r.nome) && r.nome.length <= 60)
+  assert.ok(!r.nome.includes('\n') && !r.nome.includes('\u0000') && r.nome.length <= 60)
   assert.equal(r.foto, null, 'url de foto gigante some')
 })
 

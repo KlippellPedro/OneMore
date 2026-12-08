@@ -157,4 +157,7 @@ export const pl = (n: number, singular: string, plural = singular + 's') =>
 export const semAcento = (s: string) =>
   String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
+/** Minusculas e sem acento, pra busca (nao apara: quem chama ja faz trim). */
+export const normalizar = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+
 export const mesmoTexto = (a: string, b: string) => semAcento(a) === semAcento(b)

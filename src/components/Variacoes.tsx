@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { useExercicios } from '../state/hooks'
 import { alternativasDe, FAMILIAS } from '../db/variacoes'
-import { nomeEquip, nomeGrupo } from '../db/seedExercicios'
+import { nomeEquip, nomeGrupo } from '../db/catalogoExercicios'
 import { imagemExercicio } from '../db/imagensExercicios'
 import { Sheet, Btn, Card, Select } from './ui'
 import { ImagemExercicio } from './ImagemExercicio'
@@ -44,7 +44,7 @@ function ConteudoLinha({ ex, ultima, marca }: { ex: Exercicio; ultima?: Ultima; 
       <div className="flex-1 min-w-0">
         <p className="text-[14px] font-semibold leading-tight">{ex.nome}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
-          <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded bg-surface-2 text-txt/80">
+          <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-surface-2 text-txt/80">
             {nomeEquip(ex.equipamento)}
           </span>
           {ultima && <span className="text-[11.5px] text-muted tabular-nums">{textoUltima(ultima)}</span>}
@@ -86,7 +86,7 @@ export function TrocarExercicio({ exercicioId, fechar, onEscolher, verTodos, noT
   const linha = (ex: Exercicio) => (
     <button key={ex.id} onClick={() => onEscolher(ex)} className={LINHA}>
       <ConteudoLinha ex={ex} ultima={ultimas.get(ex.id)} marca={noTreino.includes(ex.id) && (
-        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-good/15 text-good shrink-0">NO TREINO</span>
+        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-good/15 text-good shrink-0">NO TREINO</span>
       )} />
     </button>
   )

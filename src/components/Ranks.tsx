@@ -1,5 +1,5 @@
 import { useNivel } from '../state/hooks'
-import { RANKS, XP, infoRank, streakVivo, multiplicadorStreak, type InfoRank } from '../lib/xp'
+import { RANKS, XP, infoRank, streakVivo, multiplicadorStreak, textoProximoRank } from '../lib/xp'
 import { n0, pl } from '../lib/format'
 import { Sheet, Barra } from './ui'
 import { Icone } from './Icone'
@@ -24,12 +24,6 @@ export function PassosRank({ indice, className = '' }: { indice: number; classNa
       ))}
     </div>
   )
-}
-
-/** "Faltam 4 niveis pro rank Bronze [D]" - uma frase so, pra caber em qualquer cartao. */
-export function textoProximoRank(info: InfoRank): string {
-  if (!info.proximo) return `Você está no rank máximo: ${info.atual.nome}`
-  return `Faltam ${pl(info.niveisParaProximo, 'nível', 'níveis')} pro rank ${info.proximo.nome} [${info.proximo.letra}]`
 }
 
 /**

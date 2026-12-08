@@ -1,5 +1,6 @@
 import type { Equipamento, GrupoMuscular, ItemRotina, SerieLog } from '../db/types'
 import type { SerieAnterior } from '../db/melhores'
+import { blocosDe } from './superset.ts'
 
 /**
  * Contas do treino que nao dependem do banco: faixa de repeticoes, sugestao
@@ -172,12 +173,24 @@ function minutosDoAlvo(alvo: string): number | null {
  * ("20min" de esteira, "45s" de prancha) conta o tempo dele no lugar da serie.
  */
 export function duracaoEstimada(itens: ItemRotina[]): number {
-  let seg = 0
-  for (const it of itens) {
-    const n = Math.max(1, it.series)
+  const fazendoDe = (it: ItemRotina) => {
     const porTempo = minutosDoAlvo(it.repsAlvo)
-    const fazendo = porTempo != null ? porTempo * 60 : EXECUCAO_SEG
-    seg += n * fazendo + (n - 1) * Math.max(0, it.descansoSeg) + TROCA_SEG
+    return Math.max(1, it.series) * (porTempo != null ? porTempo * 60 : EXECUCAO_SEG)
+  }
+  // bi-set/tri-set: so se descansa ao fim de cada rodada (maior descanso do bloco, uma
+  // rodada a menos que o maior numero de series), nao entre um exercicio e outro
+  const blocos = blocosDe(itens)
+  const noBloco = new Set(blocos.flat())
+  let seg = 0
+  itens.forEach((it, i) => {
+    if (noBloco.has(i)) return
+    const n = Math.max(1, it.series)
+    seg += fazendoDe(it) + (n - 1) * Math.max(0, it.descansoSeg) + TROCA_SEG
+  })
+  for (const bloco of blocos) {
+    const rodadas = Math.max(...bloco.map(i => Math.max(1, itens[i].series)))
+    const descanso = Math.max(...bloco.map(i => Math.max(0, itens[i].descansoSeg)))
+    seg += bloco.reduce((t, i) => t + fazendoDe(itens[i]) + TROCA_SEG, 0) + (rodadas - 1) * descanso
   }
   if (!seg) return 0
   return Math.max(5, Math.round(seg / 60 / 5) * 5)

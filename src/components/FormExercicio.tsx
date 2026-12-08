@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { db, uid } from '../db'
-import { GRUPOS, EQUIPAMENTOS } from '../db/seedExercicios'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
+import { GRUPOS, EQUIPAMENTOS } from '../db/catalogoExercicios'
 import { Btn, Sheet, Campo, Input, Select, Textarea } from './ui'
 import { SelectFamilia } from './Variacoes'
 import { useUI } from '../state/ui'
@@ -34,7 +35,7 @@ export function FormExercicio({ aberto, fechar, exercicio, nomeInicial, grupoIni
   const [erros, setErros] = useState('')
   const [video, setVideo] = useState('')
 
-  useEffect(() => {
+  useRedefinirQuando([aberto, exercicio?.id], () => {
     if (!aberto) return
     setNome(exercicio?.nome ?? nomeInicial ?? '')
     setGrupo(exercicio?.grupo ?? grupoInicial ?? 'peito')
@@ -43,7 +44,7 @@ export function FormExercicio({ aberto, fechar, exercicio, nomeInicial, grupoIni
     setExec(exercicio?.execucao.join('\n') ?? '')
     setErros(exercicio?.erros?.join('\n') ?? '')
     setVideo(exercicio?.videoUrl ?? '')
-  }, [aberto, exercicio?.id])
+  })
 
   async function salvar() {
     if (!nome.trim()) return toast('Dá um nome pro exercício', 'erro')

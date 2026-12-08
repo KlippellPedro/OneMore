@@ -49,12 +49,25 @@ O terminal mostra um endereço tipo `http://192.168.0.10:5173` — abre esse no 
 npm test          # unidade: fusão, XP, semana, dieta, validação da API (sem banco)
 npm run lint
 npm run test:api  # segurança da API ponta a ponta - precisa do servidor local + Postgres
+npm run build:site && npm run test:telas   # as telas num Chrome de verdade (precisa do Chrome instalado)
 ```
+
+O `test:telas` (`testes/telas.e2e.mjs`) abre o site **compilado** num Chrome sem janela e
+usa o app como uma pessoa: primeiro acesso, o questionário inteiro, **todas as rotas**
+(com dado real e com id que não existe) e um treino com bi-set. Falha se aparecer erro no
+console, exceção, "Algo deu errado nesta tela" ou tela mais larga que um celular de
+375 px. Não precisa de servidor nem de banco (a API fica fora do ar de propósito: o app
+tem que funcionar assim). Acha o Chrome sozinho; se não achar, aponte `CHROME_PATH`.
 
 O `test:api` cria contas e tenta ler e mexer no que é dos outros (backup, caixa de
 envios, alunos de outro treinador), força bruta, CSRF e corpo gigante. Ele só aceita
 endereço local (`ONEMORE_API`, padrão `http://127.0.0.1:8099/api`) — nunca aponte pra
 produção. Suba o Postgres descartável acima e o `npm run servidor:local` antes.
+
+**CI.** O GitHub Actions (`.github/workflows/ci.yml`) roda em todo push na `master` e
+em todo pull request: tipos e build do site, lint, `npm test`, `test:telas` (no Chrome do
+próprio runner), auditoria das dependências de produção (`npm audit --omit=dev`) e, num
+Postgres descartável, o `test:api`. Ele só confere — o deploy na Discloud continua manual.
 
 ---
 
@@ -70,6 +83,26 @@ Instalado, ele abre em tela cheia, sem barra de navegador, funciona sem internet
 recebe os lembretes com ele fechado (no iPhone, só instalado). No Android, segurar o
 dedo no ícone mostra atalhos: **Beber água (+250 ml)**, **Treinos** e **Dieta de hoje**.
 
+### Primeira abertura: o questionário
+
+Quem abre o app pela primeira vez (aparelho sem treino, dieta nem histórico) responde
+cinco telas rápidas — **sobre você** (nome, sexo, idade, altura, peso), **objetivo**,
+**treino** (academia ou casa, dias por semana, nível), **dia a dia** e **o que você
+evita comer** — e o OneMore já preenche o perfil, as metas (calorias, macros, água), o
+programa de treino e o cardápio. Nada vem pronto "de fábrica": antes o app nascia com o
+perfil, o treino e a dieta de uma pessoa só, e agora cada um começa pelo que é seu.
+
+- **Pular por agora** deixa o app vazio; a Início mostra *Monte seu plano em 1 minuto*
+  pra voltar ao questionário quando quiser.
+- Quem já usava o app **nunca** é perguntado: ter perfil mexido, rotina, dieta ou treino
+  feito vale como "existente". Conta que já tem backup na nuvem também não — o
+  questionário espera a primeira sincronização (até 8 s) antes de decidir.
+- *Apagar tudo* (neste aparelho ou na conta) zera a marca, então o questionário volta.
+- A lógica fica em `lib/questionario.ts` (pura, testada: metas, programa e avisos) e
+  `lib/aplicarQuestionario.ts` (grava no banco sem sobrescrever o que já existe); a tela
+  é `pages/Questionario.tsx`. A marca mora no `localStorage` (`onemore:questionario`:
+  `feito`, `pulado`, `existente` ou `refazer`).
+
 ---
 
 ## O que tem dentro
@@ -82,9 +115,23 @@ dedo no ícone mostra atalhos: **Beber água (+250 ml)**, **Treinos** e **Dieta 
 - **Minha semana**: cada dia da semana recebe uma rotina (ou descanso), com um toque
 - **182 exercícios** no catálogo, em português, com passo a passo de execução e os
   erros mais comuns de cada um — barra, halter, máquina, Smith, cabo e peso corporal
-- **Ilustração de execução em todos eles**: dois quadros (início e fim do movimento)
-  que alternam sozinhos, em SVG — 4,3 KB em média, funciona offline. Aparece grande na
-  página do exercício e em miniatura no player, do lado de cada série
+- **Ilustração de execução em 177 dos 182**: dois quadros (início e fim do movimento)
+  que alternam sozinhos, em SVG, **todos no mesmo estilo** (traço branco, figura realista;
+  um teste impede de misturar outro) — 6 KB em média. Aparece grande na página do
+  exercício e em miniatura no player, do lado de cada série. **Offline:** a instalação do
+  app baixa só o código (~1,5 MB); os desenhos (~1,8 MB) não entram nela. Eles ficam guardados
+  conforme aparecem na tela e, uns 8 segundos depois de abrir o app já instalado, o
+  celular baixa o resto num momento ocioso (primeiro os das suas rotinas; nada em rede
+  lenta nem com "economizar dados" ligado).
+  `lib/ilustracoes.ts` decide o que baixar; `lib/aquecerIlustracoes.ts` faz o download;
+  o cache se chama `ilustracoes` (`vite.config.ts`)
+- **Bi-set e tri-set**: no editor da rotina, abra o exercício → *Bi-set e tri-set* →
+  **Juntar com o próximo** (a ligação vale pra exercícios vizinhos; **Tirar do bloco** desfaz).
+  No treino, ao marcar uma série o app leva direto ao outro exercício do bloco, **sem
+  descanso**, e só descansa quando a rodada fecha — pelo maior descanso do bloco. A
+  duração estimada da rotina já leva isso em conta. O campo (`ItemRotina.supersetId`)
+  viaja nas semanas salvas e nos treinos mandados pelo treinador; a regra mora em
+  `lib/superset.ts` (pura e testada)
 - **Variações**: cada exercício sabe quais outros fazem o mesmo movimento em outro
   aparelho (supino com halter → na máquina, no Smith, com barra, flexão). Aparecem na
   página do exercício, e exercício criado por você entra escolhendo o movimento dele
@@ -495,7 +542,7 @@ obrigatórias; o resto liga recursos:
 | Variável | Pra quê |
 |---|---|
 | `DATABASE_URL`, `PRODUCAO=1` | banco e modo produção (cookie `Secure`, HSTS, sem atalhos de teste) |
-| `URL_PUBLICA` | `https://seu-dominio`, sem barra no fim. **Obrigatória** pro Google e pros e-mails: é dela que saem o retorno do Google e o botão do e-mail |
+| `URL_PUBLICA` | `https://seu-dominio`, sem barra no fim. **Obrigatória** pro Google e pros e-mails: é dela que saem o retorno do Google e o botão do e-mail. Também é ela que dá o endereço absoluto da imagem da prévia do link (o cartão que o WhatsApp e o Telegram mostram ao colar o link do app, `og-image.png`); sem ela a prévia sai sem imagem |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ligam o "Continuar com o Google" (ver *Entrar com o Google*) |
 | `RESEND_API_KEY` **ou** `SMTP_*`, e `EMAIL_REMETENTE` | enviam o e-mail de redefinir senha (ver *Esqueci a senha*) |
 | `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO` | opcionais: fixam as chaves do push |
@@ -524,6 +571,29 @@ toque em *Atualizar*. A regra está em `src/lib/atualizacaoRegra.ts`. Na primeir
 depois de um deploy, o celular ainda pode mostrar a versão antiga uma vez (é ela que
 baixa a nova); na seguinte já vem a nova.
 
+**Erros em produção.** Quando o app dá erro na mão de alguém (erro de tela, erro solto
+ou promessa rejeitada sem tratamento), ele manda um relato pro servidor
+(`POST /api/erro`, `lib/erros.ts`) e o servidor escreve **uma linha** no log:
+
+```
+[erro-app] {"mensagem":"...","pilha":"...","origem":"tela","rota":"#/treinos","versao":"2026-12-08T13:07:44.492Z"}
+```
+
+Veja no log da Discloud (painel do app → *Logs*, ou `discloud logs` na CLI) e filtre
+por `[erro-app]`. `origem` diz de onde veio (`tela` = erro de renderização contido pela
+tela de "Algo deu errado", `janela` = erro solto, `promessa` = promessa rejeitada),
+`rota` é a tela (sem query e com ids trocados por `:id`) e `versao` é a data do build,
+pra saber se o erro é da versão que você acabou de subir. A pilha aponta pro arquivo
+minificado do build; abra o `site/assets/*.js` da mesma versão pra achar a linha.
+
+Funciona mesmo sem banco e sem login, não guarda nada além do log, e tem freio: o mesmo
+erro vale uma vez por abertura do app, no máximo 5 relatos por abertura, 20 por hora por
+IP e 300 por hora no servidor todo (acima disso é descartado em silêncio). Não vão
+treinos, dieta, nome nem e-mail (e-mail que apareça no texto do erro é mascarado); a
+política de privacidade conta isso. Ruído que não é bug (rede caindo, versão velha pedindo
+um pedaço que não existe mais, service worker que o navegador não deixa registrar) é
+filtrado no app.
+
 ---
 
 ## Como o código está organizado
@@ -534,20 +604,28 @@ src/
     types.ts            tipos do domínio
     index.ts            Dexie (IndexedDB) + helpers de data
     seedExercicios.ts   catálogo de exercícios
+    catalogoExercicios.ts  nomes, cores e equipamentos (o que as telas usam; fica fora do seed de propósito:
+                        o seed é um pedaço à parte, baixado só quando precisa — ver vite.config.ts)
     imagensExercicios.ts  exercício -> arquivo da ilustração em public/exercicios/
     variacoes.ts        famílias de variação (mesmo movimento, outro aparelho)
     seedAlimentos.ts    catálogo de alimentos
+    categoriasAlimento.ts  categorias dos alimentos (mesma razão)
     programas.ts        biblioteca de programas de treino
-    seed.ts             popula na 1ª execução, atualiza sem apagar o que é seu
+    seed.ts             catálogos na 1ª execução, atualiza sem apagar o que é seu (não cria treino nem dieta: isso é do questionário)
     migrar.ts           traz os dados do nome antigo (Forja); removível depois
   lib/
     xp.ts               darXP, streak e o que lê o banco (checarConquistas, coletarStats)
     nivel.ts            curva de nível e ranks (pura, testada)
     conquistas.ts       catálogo de conquistas e as contas em cima dele (puro, testado)
-    acoes.ts            iniciar/concluir treino, registrar comida, água, peso, glicemia
+    acoes.ts            só reexporta os quatro abaixo (o app importa tudo daqui)
+    acoesTreino.ts, acoesDieta.ts, acoesRotinas.ts, acoesGlicemia.ts   iniciar/concluir treino, registrar comida, água, peso, rotinas e semanas, glicemia
     gerarPlano.ts       monta o cardápio a partir das metas
     nutricao.ts         macros, TMB, sugestão de metas
     sync.ts             backup JSON + cliente da API de conta/nuvem (fusão registro a registro)
+    questionario.ts, aplicarQuestionario.ts   o questionário da primeira abertura: regras puras e o que grava no banco
+    superset.ts         bi-set/tri-set: quais exercícios formam bloco, juntar/separar, pra onde vai depois de cada série (puro, testado)
+    ilustracoes.ts, aquecerIlustracoes.ts   baixa os desenhos de execução em segundo plano pra funcionarem offline
+    erros.ts            relato de erro de produção (janela, promessa, tela) -> POST /api/erro; puro e testado
     google.ts           cliente do login com Google (googleRetorno.ts = a parte pura, testada)
     linkSenha.ts        o link de redefinir senha que chega por e-mail
     pulso.ts            o "pulso": presença, versões dos cartões, mensagens (20 s, só com o app na tela)
@@ -570,13 +648,24 @@ src/
   pages/                uma tela por arquivo
   state/                hooks do Dexie, conta, social, presença, feedback (toast/level up)
 servidor/               a API (Node puro, sem framework) + testes
-  api.js                a tabela de rotas e o que cada uma faz
+  api.js                a lista de rotas (no cabeçalho), o despacho (`tratarApi`: CSRF, banco fora do ar, log) e o relato de erro
+  http.js, freios.js    o que toda rota usa (responder, ler o corpo com teto, exigir login) e os freios (força bruta, convite, escritas)
+  rotas-conta.js        conta, sessão, senha, e-mail de redefinição e login com o Google
+  rotas-dados.js        o backup da conta e os avisos push
+  rotas-social.js       amigos, convites, presença, treino ao vivo e conversas
+  rotas-equipe.js       envios, equipe do personal e prescrição
   auth.js, banco.js     contas, sessões, redefinição de senha; esquema do Postgres
   google.js             OAuth 2.0 + OpenID Connect com PKCE (google-falso.mjs = um Google de mentira pros testes)
   amigos.js, social.js, mensagens.js, equipe.js   cartões, presença/ao vivo, conversas, equipe e envios
   correio.js, smtp.js, modelos-email.js           envio de e-mail (Resend ou SMTP) e os modelos
   push.js, seguranca.js, env.js                   Web Push, cabeçalhos HTTP, leitura do .env
+  erros.js              valida e encolhe o relato de erro que o app manda (vira uma linha `[erro-app]` no log)
+  pagina.js             põe `URL_PUBLICA` na prévia do link (og:image, og:url) ao servir o index.html
   api.e2e.mjs           teste de ponta a ponta contra um servidor e Postgres de teste (npm run test:api)
+testes/
+  telas.e2e.mjs         as telas num Chrome de verdade: primeiro acesso, todas as rotas, treino com bi-set (npm run test:telas)
+scripts/
+  otimizar-svg.mjs      enxuga uma ilustração de exercício nova (ver "Créditos das ilustrações")
 ```
 
 Toda concessão de XP passa por `darXP()` em `lib/xp.ts` — é o único lugar que mexe no
@@ -600,9 +689,25 @@ na tela pra ajudar a escolher.
 As figuras de execução são de **Bryl Lim**
 ([workout-guide](https://github.com/bryllim/workout-guide)), derivadas do
 **Everkinetic**, sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-Ficam em `public/exercicios/<slug>-1.svg` e `-2.svg`, otimizadas com
-`svgo --precision=0` (de ~20 KB para ~5 KB cada, sem perda visível). Exercícios que
-compartilham o mesmo movimento apontam pro mesmo arquivo, então nada duplica.
+Ficam em `public/exercicios/<slug>-1.svg` e `-2.svg`. Exercícios que compartilham o
+mesmo movimento apontam pro mesmo arquivo, então nada duplica; onde a fonte não tem o
+movimento exato o id aponta pro mais parecido (rosca de punho no cabo usa a de punho com
+halter). Quando o desenho mais parecido mostraria um movimento diferente, o exercício
+fica sem ilustração de propósito — pullover, snatch, pronação/supinação do antebraço,
+rotação externa no cabo e flexora em pé —, porque um desenho que ensina o movimento
+errado é pior que nenhum. A espessura do traço varia de um quadro pro outro em vários
+pares (vem do próprio Everkinetic; não dá pra uniformizar sem redesenhar).
+Não há mais bonecos de palito: o app já misturou os dois estilos e ficava feio, então
+todo o catálogo é do Everkinetic e o teste de `esquema.test.mjs` recusa qualquer SVG
+que não seja um único `<path>` branco preenchido.
+
+**Trazer uma figura nova** (do `workout-guide`, `assets/<slug>/frame-N.svg`):
+`node scripts/otimizar-svg.mjs frame-1.svg public/exercicios/<slug>-1.svg` (e o `-2`).
+O original tem 15–100 KB; o script arredonda pra inteiros, usa coordenadas relativas,
+troca curva reta por reta e descarta manchinhas de poucos px — fica em 4–25 KB sem
+diferença visível (as com máquina de cabo são as maiores). Depois é só apontar o id em
+`db/imagensExercicios.ts`. Cuidado: alguns quadros da fonte vêm quebrados (o 2 do
+`pallof-press` é só pontilhado) — olhe antes de escolher o par.
 O crédito aparece em **Configurações → Sobre o OneMore** — a licença exige.
 
 ### Adicionar exercícios ou alimentos ao catálogo

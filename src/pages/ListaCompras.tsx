@@ -116,7 +116,7 @@ export default function ListaCompras() {
                           style={{ breakInside: 'avoid' }}>
                           <button onClick={() => alternar(i.alimento.id)}
                             className={`w-full flex items-start gap-2.5 py-2 text-left ${tem ? 'text-gray-400' : ''}`}>
-                            <span className="mt-[3px] w-3.5 h-3.5 shrink-0 rounded-[3px] border border-gray-400 flex items-center justify-center text-[10px] leading-none">
+                            <span className="mt-[3px] w-3.5 h-3.5 shrink-0 rounded-[3px] border border-gray-400 flex items-center justify-center text-[11px] leading-none">
                               {tem ? '✓' : ''}
                             </span>
 
@@ -160,7 +160,7 @@ export default function ListaCompras() {
           </>
         )}
 
-        <footer className="mt-10 pt-4 border-t border-gray-200 text-[10.5px] text-gray-400 leading-relaxed">
+        <footer className="mt-10 pt-4 border-t border-gray-200 text-[11px] text-gray-400 leading-relaxed">
           Gerado pelo OneMore em {geradoEm}. As quantidades sao as do alimento do jeito que
           você lança no app - alimento cozido pesa cozido, então compre o cru com folga
           (arroz e feijao rendem cerca de 2,5x o peso seco). As trocas entregam o mesmo tanto

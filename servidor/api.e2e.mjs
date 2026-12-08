@@ -451,6 +451,13 @@ console.log('# CSRF')
 const csrf = await req('PUT', '/dados', { payload: { app: 'onemore', dados: {} } }, A.cookie, { 'sec-fetch-site': 'cross-site' })
 checar(csrf.s === 403, 'escrita cross-site bloqueada')
 
+console.log('# relato de erro (sem login, sem banco)')
+checar((await req('POST', '/erro', { mensagem: 'teste e2e', origem: 'tela', rota: '#/x?y=1' })).s === 204, 'relato sem login = 204')
+checar((await req('POST', '/erro', { origem: 'tela' })).s === 400, 'relato sem mensagem = 400')
+checar((await req('POST', '/erro', { mensagem: 'x' }, undefined, { 'sec-fetch-site': 'cross-site' })).s === 403, 'relato cross-site = 403')
+checar((await req('POST', '/erro', { mensagem: 'x'.repeat(20_000) })).s === 413, 'relato gigante = 413 (corpo cortado no teto)')
+checar((await req('GET', '/erro')).s === 404, 'GET /erro nao existe (404): so POST')
+
 console.log('# dados (backup) - so o dono')
 const payloadA = {
   app: 'onemore', versao: 1,

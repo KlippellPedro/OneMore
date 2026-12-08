@@ -116,11 +116,11 @@ export function CartaoSemana({ data, onEscolherDia }: { data: string; onEscolher
                       style={{ bottom: `${alturaDaBarra(d.meta, teto) * 100}%` }} />
                   )}
                 </div>
-                <span className={`text-[10.5px] font-bold leading-none ${
+                <span className={`text-[11px] font-bold leading-none ${
                   aberto ? 'text-accent' : d.quando === 'hoje' ? 'text-txt' : 'text-muted'}`}>
                   {INICIAL_DIA[i]}
                 </span>
-                <span className="text-[9.5px] text-muted leading-none h-2.5 flex items-center" aria-hidden="true">
+                <span className="text-[11px] text-muted leading-none h-2.5 flex items-center" aria-hidden="true">
                   {d.fechado ? '✓' : ''}
                 </span>
               </button>
@@ -128,32 +128,32 @@ export function CartaoSemana({ data, onEscolherDia }: { data: string; onEscolher
           )
         })}
       </div>
-      <p className="flex items-center gap-3 text-[10px] text-muted mb-3">
+      <p className="flex items-center gap-3 text-[11px] text-muted mb-3">
         <span className="flex items-center gap-1"><span className="w-3 h-px bg-txt/45" aria-hidden="true" />meta do dia</span>
-        <span className="flex items-center gap-1"><span className="text-[10px]" aria-hidden="true">✓</span>dia fechado</span>
+        <span className="flex items-center gap-1"><span className="text-[11px]" aria-hidden="true">✓</span>dia fechado</span>
       </p>
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12px] border-t border-line/50 pt-3">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Saldo da semana</p>
+          <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Saldo da semana</p>
           {b.diasComRegistro > 0
             ? <p className="font-bold tabular-nums">{b.saldo >= 0 ? 'déficit de' : 'superávit de'} {n0(Math.abs(b.saldo))} <span className="text-[11px] font-medium text-muted">kcal · {emKg}</span></p>
             : <p className="text-muted">sem dados ainda</p>}
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Média por dia</p>
+          <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Média por dia</p>
           <p className="font-bold tabular-nums">
             {semana.mediaKcal != null ? <>{n0(semana.mediaKcal)} <span className="text-[11px] font-medium text-muted">kcal</span></> : <span className="text-muted font-normal">—</span>}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Proteína média</p>
+          <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Proteína média</p>
           <p className="font-bold tabular-nums">
             {semana.mediaProt != null ? <>{n0(semana.mediaProt)} <span className="text-[11px] font-medium text-muted">g · meta {n0(perfil.metaProt)}</span></> : <span className="text-muted font-normal">—</span>}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Dias fechados</p>
+          <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Dias fechados</p>
           <p className="font-bold tabular-nums">{semana.diasFechados} <span className="text-[11px] font-medium text-muted">de 7</span></p>
         </div>
       </div>

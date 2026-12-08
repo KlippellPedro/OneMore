@@ -15,7 +15,7 @@ import {
 /* ------------------------------------------------------------------ */
 
 export {
-  xpDoNivel, xpAcumuladoAte, calcNivel, RANKS, rankDoNivel, indiceDoRank, proximoRank, infoRank,
+  xpDoNivel, xpAcumuladoAte, calcNivel, RANKS, rankDoNivel, indiceDoRank, proximoRank, infoRank, textoProximoRank,
 } from './nivel'
 export type { EstadoNivel, Rank, InfoRank } from './nivel'
 

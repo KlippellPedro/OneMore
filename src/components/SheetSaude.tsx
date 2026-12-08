@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { salvarPerfil } from '../db'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 import { restricoesDoPerfil } from '../lib/restricoes'
 import { MARCADORES, PRESETS, type Marcador } from '../db/marcadores'
 import { Card, Sheet, Chip, Switch, Input, Btn } from './ui'
@@ -103,7 +104,7 @@ function Hipertensao({ perfil }: { perfil: TPerfil }) {
   const { toast } = useUI()
   const ligado = perfil.hipertensao === true
   const [referencia, setReferencia] = useState(String(perfil.metaSodio ?? LIMITE_SODIO_OMS))
-  useEffect(() => setReferencia(String(perfil.metaSodio ?? LIMITE_SODIO_OMS)), [perfil.metaSodio])
+  useRedefinirQuando([perfil.metaSodio], () => setReferencia(String(perfil.metaSodio ?? LIMITE_SODIO_OMS)))
 
   const valorReferencia = Number(referencia.replace(',', '.'))
   const referenciaValida = referencia.trim() !== '' && Number.isFinite(valorReferencia) && valorReferencia > 0
@@ -205,7 +206,7 @@ function Restricoes({ perfil }: { perfil: TPerfil }) {
         e não usa no cardápio gerado. São filtros de catálogo, não diagnóstico.
       </p>
 
-      <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted mb-2 px-1">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2 px-1">
         Atalhos de alimentação
       </p>
       <div className="flex flex-wrap gap-1.5 mb-4 px-1">
@@ -220,7 +221,7 @@ function Restricoes({ perfil }: { perfil: TPerfil }) {
 
       {grupos.map(grupo => (
         <section key={grupo.titulo} className="mb-4">
-          <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-muted mb-2 px-1">
+          <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2 px-1">
             {grupo.titulo}
           </h4>
           <div className="space-y-2">

@@ -2,12 +2,11 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../db'
 import { useExercicios } from '../state/hooks'
-import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/seedExercicios'
-import { normalizar } from '../components/SeletorExercicio'
+import { GRUPOS, corGrupo, nomeGrupo, nomeEquip } from '../db/catalogoExercicios'
 import { Cabecalho } from '../components/Cabecalho'
 import { Btn, Input, Chip } from '../components/ui'
 import { EsqueletoLista } from '../components/Esqueleto'
-import { compararTexto } from '../lib/format'
+import { compararTexto, normalizar } from '../lib/format'
 import { BotaoFavorito } from '../components/Icone'
 import { ImagemExercicio } from '../components/ImagemExercicio'
 import { FormExercicio } from '../components/FormExercicio'
@@ -113,7 +112,7 @@ export default function Exercicios() {
           </section>
         ))}
 
-        <p className="text-[10.5px] text-muted/70 leading-relaxed text-center px-2 pb-4 pt-2">
+        <p className="text-[11px] text-muted/70 leading-relaxed text-center px-2 pb-4 pt-2">
           Ilustracoes de execução por{' '}
           <a href={CREDITO_IMAGENS.autorUrl} target="_blank" rel="noreferrer" className="underline inline-block py-1.5">
             {CREDITO_IMAGENS.autor}
@@ -126,7 +125,6 @@ export default function Exercicios() {
           <a href={CREDITO_IMAGENS.licencaUrl} target="_blank" rel="noreferrer" className="underline inline-block py-1.5">
             {CREDITO_IMAGENS.licenca}
           </a>.
-          {' '}{CREDITO_IMAGENS.originais}.
         </p>
       </div>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { imagemExercicio } from '../db/imagensExercicios'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 
 /**
  * Ilustracao de execucao. Os dois quadros (inicio e fim) alternam sozinhos -
@@ -13,7 +14,7 @@ export function ImagemExercicio({ exercicioId, tamanho = 'grande', animar = true
   const [quadro, setQuadro] = useState<1 | 2>(1)
   const [falhou, setFalhou] = useState(false)
 
-  useEffect(() => { setQuadro(1); setFalhou(false) }, [exercicioId])
+  useRedefinirQuando([exercicioId], () => { setQuadro(1); setFalhou(false) })
 
   useEffect(() => {
     if (!animar || falhou) return

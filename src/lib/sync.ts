@@ -3,8 +3,7 @@ import {
   apagarLinhas, hoje, PERFIL_PADRAO, type TabelaSync,
 } from '../db'
 import { resetarCacheSeed, rodarSeed, CHAVE_SETUP } from '../db/seed'
-import { EXERCICIOS_SEED } from '../db/seedExercicios'
-import { ALIMENTOS_SEED } from '../db/seedAlimentos'
+import { CHAVE_QUESTIONARIO } from './questionario'
 import type { Perfil, Alimento, RegistroDieta } from '../db/types'
 import { completarSnapshotRegistro } from './nutricao'
 import { reconstruirMelhores } from './acoes'
@@ -172,6 +171,8 @@ export async function importar(backup: Backup, apenas?: readonly string[]): Prom
 export async function apagarTudo() {
   for (const t of [...TABELAS, ...TABELAS_DERIVADAS]) await limpar(t)
   localStorage.removeItem('onemore:seed')
+  // aparelho em branco de novo: na proxima abertura o questionario monta o setup
+  localStorage.setItem(CHAVE_QUESTIONARIO, 'refazer')
   // nao sobrou nada de conta nenhuma aqui: a proxima conta a entrar nao tem com quem conflitar
   localStorage.removeItem(CHAVE_DONO)
   resetarCacheSeed()
@@ -210,6 +211,11 @@ export async function apagarTudoNaConta() {
     (await db.exercicios.toArray()).filter(e => e.custom).map(e => e.id))
   await apagarLinhas('alimentos',
     (await db.alimentos.toArray()).filter(a => a.custom).map(a => a.id))
+  // catalogos so aqui: pedaco a parte (ver executarSeed)
+  const [{ EXERCICIOS_SEED }, { ALIMENTOS_SEED }] = await Promise.all([
+    import('../db/seedExercicios'),
+    import('../db/seedAlimentos'),
+  ])
   await db.exercicios.bulkPut(EXERCICIOS_SEED.map(s => ({ ...s, atualizadoEm: agora })))
   await db.alimentos.bulkPut(ALIMENTOS_SEED.map(s => ({ ...s, atualizadoEm: agora })))
 
@@ -227,6 +233,8 @@ export async function apagarTudoNaConta() {
 
   for (const t of TABELAS_DERIVADAS) await limpar(t)
   localStorage.removeItem('onemore:seed')
+  // tudo apagado de proposito: o questionario monta o setup de novo
+  localStorage.setItem(CHAVE_QUESTIONARIO, 'refazer')
   resetarCacheSeed()
 }
 

@@ -5,7 +5,7 @@ import { useRotinas, useRotinasArquivadas, useMapaExercicios, useSessaoAtiva } f
 import {
   iniciarSessao, atribuirDia, restaurarRotina, arquivarRotina, desarquivarRotina, apagarArquivadas,
 } from '../lib/acoes'
-import { corGrupo, nomeGrupo } from '../db/seedExercicios'
+import { corGrupo, nomeGrupo } from '../db/catalogoExercicios'
 import { Titulo } from '../components/Cabecalho'
 import { Card, Btn, Vazio, Confirmar, Sheet, Campo, Input, Chip, Secao } from '../components/ui'
 import { useTelaLarga } from '../lib/telaLarga'
@@ -430,7 +430,7 @@ export default function Treinos() {
                             {grupos.length > 0 && (
                               <div className="flex flex-wrap gap-1.5 mb-3">
                                 {grupos.map(g => (
-                                  <span key={g} className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md"
+                                  <span key={g} className="text-[11px] font-semibold px-2 py-0.5 rounded-md"
                                     style={{ background: corGrupo(g) + '22', color: corGrupo(g) }}>
                                     {nomeGrupo(g)}
                                   </span>

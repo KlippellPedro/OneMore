@@ -34,7 +34,25 @@ export default defineConfig({
    * subia com a pasta vazia e respondia 500 em tudo. Com outro nome, os
    * arquivos compilados chegam ao servidor.
    */
-  build: { outDir: 'site' },
+  build: {
+    outDir: 'site',
+    rolldownOptions: {
+      output: {
+        /**
+         * Bibliotecas num pedaco proprio cada. Elas quase nunca mudam e o app muda
+         * toda semana: separadas, uma versao nova do app so rebaixa o pedaco do app
+         * (o service worker compara arquivo por arquivo). Juntas, qualquer mudanca
+         * invalidava as ~450 kB de React + roteador + Dexie junto.
+         */
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/, priority: 20 },
+            { name: 'vendor-dexie', test: /node_modules[\\/](dexie|dexie-react-hooks)[\\/]/, priority: 10 },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -86,6 +104,28 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: [
+          // so o crawler de pre-visualizacao do link le isto: o app nunca precisa dele offline
+          'og-image.png',
+          // as 318 ilustracoes eram metade do pre-cache (1,4 MB de 2,9 MB) e disputavam banda com
+          // o app abrir. Vao pelo cache de execucao abaixo e o app aquece o que falta em segundo
+          // plano (lib/aquecerIlustracoes.ts)
+          'exercicios/**',
+        ],
+        runtimeCaching: [
+          {
+            urlPattern: /\/exercicios\/[^/]+\.svg$/,
+            // guarda na primeira vez e serve do cache; busca a versao nova por baixo dos panos,
+            // entao um desenho revisado chega sozinho (o nome do arquivo nao leva hash)
+            handler: 'StaleWhileRevalidate',
+            options: {
+              // o mesmo nome de NOME_CACHE_ILUSTRACOES em src/lib/ilustracoes.ts
+              cacheName: 'ilustracoes',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 700 },
+            },
+          },
+        ],
         navigateFallback: 'index.html',
         // /api/ NUNCA cai no index.html. O "Continuar com o Google" navega a
         // pagina inteira pra /api/google/entrar (e o Google volta em

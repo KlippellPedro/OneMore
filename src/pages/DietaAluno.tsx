@@ -203,7 +203,7 @@ export default function DietaAluno() {
                 <div className="grid grid-cols-4 gap-2 mb-3">
                   {(['kcal', 'prot', 'carb', 'gord'] as const).map(k => (
                     <label key={k} className="block">
-                      <span className="block text-[10.5px] text-muted mb-1">{{ kcal: 'kcal', prot: 'Prot (g)', carb: 'Carbo (g)', gord: 'Gord (g)' }[k]}</span>
+                      <span className="block text-[11px] text-muted mb-1">{{ kcal: 'kcal', prot: 'Prot (g)', carb: 'Carbo (g)', gord: 'Gord (g)' }[k]}</span>
                       <Input type="number" inputMode="numeric" value={String(plano.metas![k])} className="px-2 text-center"
                         onChange={e => { const v = Math.max(0, Math.round(Number(e.target.value) || 0)); mudar(p => ({ ...p, metas: p.metas ? { ...p.metas, [k]: v } : p.metas })) }} />
                     </label>
@@ -311,7 +311,7 @@ export default function DietaAluno() {
                 <div key={o.id} className="flex items-center gap-2 px-3.5 py-2.5 border-b border-line/40 last:border-0">
                   <button onClick={() => setEditorOpcao({ refeicao: opcoesDe, opcao: o })} className="flex-1 min-w-0 text-left">
                     <p className="text-[13px] font-semibold truncate">{o.nome}</p>
-                    <p className="text-[10.5px] text-muted">
+                    <p className="text-[11px] text-muted">
                       {o.itens.length} {o.itens.length === 1 ? 'alimento' : 'alimentos'} · {n0(macrosDosItens(o.itens, mapa).kcal)} kcal
                     </p>
                   </button>

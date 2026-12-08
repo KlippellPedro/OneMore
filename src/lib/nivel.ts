@@ -4,6 +4,8 @@
  * entao quem ja importava de la continua igual.
  */
 
+import { pl } from './format.ts'
+
 /** XP necessario para sair do nivel n e ir pro n+1. */
 export function xpDoNivel(n: number) {
   return Math.round(100 * Math.pow(n, 1.35))
@@ -113,4 +115,10 @@ export function infoRank(xpTotal: number): InfoRank {
     xpParaProximo: Math.max(0, ate - Math.floor(xpTotal)),
     progresso: Math.min(1, feito / (ate - de)),
   }
+}
+
+/** "Faltam 4 niveis pro rank Bronze [D]" - uma frase so, pra caber em qualquer cartao. */
+export function textoProximoRank(info: InfoRank): string {
+  if (!info.proximo) return `Você está no rank máximo: ${info.atual.nome}`
+  return `Faltam ${pl(info.niveisParaProximo, 'nível', 'níveis')} pro rank ${info.proximo.nome} [${info.proximo.letra}]`
 }

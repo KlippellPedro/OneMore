@@ -123,4 +123,26 @@ test('toda ilustracao do mapa existe em public/, no caminho que o app pede', () 
   const faltando = slugs.flatMap(s => [1, 2].map(q => `${s}-${q}.svg`))
     .filter(arq => !io.existsSync(new URL(`${pasta}/${arq}`, publico)))
   assert.deepEqual(faltando, [])
+
+  // Sem arquivo sobrando: ilustracao que nenhum exercicio usa so pesa no cache.
+  const esperados = new Set(slugs.flatMap(s => [1, 2].map(q => `${s}-${q}.svg`)))
+  const sobrando = io.readdirSync(new URL(`${pasta}/`, publico)).filter(arq => !esperados.has(arq))
+  assert.deepEqual(sobrando, [], 'arquivos em public/exercicios que o mapa nao usa')
+})
+
+/**
+ * Um estilo so: o app chegou a misturar o traco realista do Everkinetic com
+ * bonecos de palito (traco de 12-18 px, detalhes em azul) e ficava feio - dois
+ * estilos na mesma lista. Toda figura e um unico <path> branco preenchido; um
+ * desenho a traco (stroke) ou colorido quebra isso.
+ */
+test('toda ilustracao segue o mesmo estilo (preenchimento branco, sem traco nem cor)', () => {
+  const pasta = new URL('../../public/exercicios/', import.meta.url)
+  const arquivos = io.readdirSync(pasta).filter(a => a.endsWith('.svg'))
+  assert.ok(arquivos.length > 100, 'deveria achar as ilustracoes')
+  const fora = arquivos.filter(a => {
+    const svg = io.readFileSync(new URL(a, pasta), 'utf8')
+    return !/^<svg [^>]*><path fill="#fff" fill-rule="evenodd" d="[^"]+"\/><\/svg>\s*$/.test(svg) || /stroke|#74b9ff/.test(svg)
+  })
+  assert.deepEqual(fora, [])
 })

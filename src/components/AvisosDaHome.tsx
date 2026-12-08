@@ -6,6 +6,8 @@ import { useConta } from '../state/conta'
 import {
   CHAVE_AVISO_CONTA, CHAVE_AVISO_INSTALAR, dispensadoAinda, dispensar, quandoDispensou, usoSuficienteParaConvidar,
 } from '../lib/convites'
+import { CHAVE_QUESTIONARIO } from '../lib/questionario'
+import { refazerQuestionario } from '../lib/aplicarQuestionario'
 import { Card, Btn } from './ui'
 import { Icone } from './Icone'
 import { CardInstalar } from './Instalar'
@@ -33,6 +35,34 @@ export function AvisosDaHome() {
   }, [semConta, calaConta])
 
   const convidarConta = !!uso && usoSuficienteParaConvidar({ ...uso, agora })
+
+  // pulou o questionario e ainda esta sem treino e sem dieta: oferece montar agora
+  const [pulou] = useState(() => localStorage.getItem(CHAVE_QUESTIONARIO) === 'pulado')
+  const semPlano = useLiveQuery(
+    async () => pulou && (await db.rotinas.count()) === 0 && (await db.planos.count()) === 0,
+    [pulou],
+  )
+
+  if (semPlano) {
+    return (
+      <Card className="p-4 mb-4 border-accent/25">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 shrink-0 rounded-xl grad-accent flex items-center justify-center text-white">
+            <Icone nome="alvo" tamanho={20} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="texto-corpo font-bold">Monte seu plano em 1 minuto</p>
+            <p className="texto-apoio text-muted mt-1">
+              Responda umas perguntas rápidas e o OneMore monta suas metas, o treino da semana e o cardápio.
+            </p>
+            <div className="mt-3">
+              <Btn variant="primary" size="sm" onClick={() => { refazerQuestionario(); location.reload() }}>Começar</Btn>
+            </div>
+          </div>
+        </div>
+      </Card>
+    )
+  }
 
   if (convidarConta) {
     return (

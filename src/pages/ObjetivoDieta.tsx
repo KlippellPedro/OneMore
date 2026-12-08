@@ -224,8 +224,8 @@ export default function ObjetivoDieta() {
           <div className="grid grid-cols-3 gap-2 mt-3 text-center">
             {([['carboidrato', metas.carb], ['proteína', metas.prot], ['gordura', metas.gord]] as const).map(([nome, v]) => (
               <div key={nome} className="rounded-xl bg-surface border border-line/60 py-2">
-                <p className="text-[16px] font-bold tabular-nums">{n0(v)}<span className="text-[10px] text-muted font-medium"> g</span></p>
-                <p className="text-[10px] text-muted uppercase tracking-wide">{nome}</p>
+                <p className="text-[16px] font-bold tabular-nums">{n0(v)}<span className="text-[11px] text-muted font-medium"> g</span></p>
+                <p className="text-[11px] text-muted uppercase tracking-wide">{nome}</p>
               </div>
             ))}
           </div>

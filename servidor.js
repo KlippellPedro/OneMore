@@ -13,7 +13,7 @@
 import './servidor/env.js'
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
-import { extname, join, normalize, sep } from 'node:path'
+import { basename, extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress, gzip as gzipCompress, constants as zlib } from 'node:zlib'
@@ -24,6 +24,7 @@ import { tratarApi } from './servidor/api.js'
 import { apagarRedefinicoesVencidas } from './servidor/auth.js'
 import { emailConfigurado, resumoDoProvedor, urlPublica } from './servidor/correio.js'
 import { CABECALHOS_SEGURANCA } from './servidor/seguranca.js'
+import { injetarUrlPublica } from './servidor/pagina.js'
 
 // "site" e nao "dist" de proposito - veja build.outDir no vite.config.ts
 const RAIZ = join(fileURLToPath(new URL('.', import.meta.url)), 'site')
@@ -101,7 +102,11 @@ function carregar(alvo) {
   let item = memoria.get(alvo)
   if (!item) {
     item = (async () => {
-      const corpo = await readFile(alvo)
+      let corpo = await readFile(alvo)
+      // as tags de pre-visualizacao do link precisam de endereco absoluto (ver servidor/pagina.js)
+      if (basename(alvo) === 'index.html') {
+        corpo = Buffer.from(injetarUrlPublica(corpo.toString('utf8'), urlPublica()))
+      }
       if (!COMPRIMIVEIS.has(extname(alvo)) || corpo.length < 1024) return { corpo }
       const [br, gz] = await Promise.all([
         brotli(corpo, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }),

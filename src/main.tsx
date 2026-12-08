@@ -5,7 +5,10 @@ import App from './App.tsx'
 import { restaurarTemaSalvo } from './lib/tema'
 import { escutarInstalacao } from './lib/instalar'
 import { iniciarAtualizacao } from './lib/atualizacao'
+import { instalarRelatorDeErros } from './lib/erros'
 
+// primeiro de tudo: assim ate um erro na hora de abrir o app chega em quem mantem
+instalarRelatorDeErros()
 // antes do primeiro render: senao o app abre roxo e muda de cor em seguida
 restaurarTemaSalvo()
 // o convite de instalar do Chrome dispara uma vez so, logo ao carregar

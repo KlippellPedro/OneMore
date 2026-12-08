@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Titulo } from '../components/Cabecalho'
+import { BarraTopo } from '../components/BarraTopo'
 import { Card } from '../components/ui'
 import { CONTATO, RESPONSAVEL, POLITICA_ATUALIZADA_EM } from '../lib/privacidade'
 
@@ -9,13 +10,18 @@ import { CONTATO, RESPONSAVEL, POLITICA_ATUALIZADA_EM } from '../lib/privacidade
  *
  *  - rota /privacidade (dentro do app, com Perfil e barra de abas);
  *  - a tela de entrada, que aparece ANTES do HashRouter existir - la nao da pra
- *    usar useNavigate, entao ela renderiza `Politica` direto com um onVoltar.
+ *    usar useNavigate, entao ela renderiza `Politica` direto com um onVoltar e
+ *    `semConta`: o sino e o avatar do topo (AcoesConta) precisam do roteador e
+ *    derrubavam a tela - quem tocava em "politica de privacidade" no cadastro via
+ *    "Algo deu errado".
  *
  * O texto descreve o que o codigo FAZ hoje (servidor/ e src/lib/sync.ts). Se
  * mudar o que o app coleta, guarda ou manda pra fora, mude aqui junto e atualize
  * POLITICA_ATUALIZADA_EM em lib/privacidade.ts.
  */
-export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void; rotulo?: string }) {
+export function Politica({ onVoltar, rotulo = 'Voltar', semConta = false }: {
+  onVoltar: () => void; rotulo?: string; semConta?: boolean
+}) {
   const quem = RESPONSAVEL || 'o desenvolvedor do OneMore'
 
   return (
@@ -26,13 +32,15 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
           {'<'} {rotulo}
         </button>
       </div>
-      <Titulo titulo="Política de privacidade" sub={`Atualizada em ${POLITICA_ATUALIZADA_EM}`} />
+      {semConta
+        ? <BarraTopo titulo="Política de privacidade" sub={`Atualizada em ${POLITICA_ATUALIZADA_EM}`} />
+        : <Titulo titulo="Política de privacidade" sub={`Atualizada em ${POLITICA_ATUALIZADA_EM}`} />}
 
       <div className="px-4 space-y-3">
         <Card className="p-4" destaque>
           <h2 className="text-[14px] font-bold mb-2">Em resumo</h2>
           <ul className="text-[13px] leading-relaxed space-y-1.5 list-disc pl-4">
-            <li>Sem conta, <b>nada sai do seu aparelho</b>. O app funciona inteiro assim.</li>
+            <li>Sem conta, <b>seus dados não saem do seu aparelho</b>. O app funciona inteiro assim. A única coisa que ele pode enviar é um <b>relato técnico quando algo quebra</b>, sem nada seu (seção 2).</li>
             <li>Com conta, guardamos seu e-mail e um <b>backup dos seus dados</b> (inclusive de saúde, se você preencher) para você usar em mais de um aparelho.</li>
             <li>Não há anúncios, rastreadores nem análise de uso. <b>Não vendemos nem compartilhamos</b> seus dados para marketing.</li>
             <li>Se você usar o <b>Social</b>, quem você adicionou vê um <b>resumo de treino</b> seu, se você está online e, se você deixar, o treino em andamento. Nunca dieta, peso, medidas, glicemia ou e-mail. Tudo isso dá para desligar em Configurações &gt; Privacidade no social.</li>
@@ -57,6 +65,15 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
             no armazenamento do próprio navegador (IndexedDB e localStorage). Se você usa o app
             sem conta, <b>é só isso</b>: nenhum desses dados é enviado a nós. Apagar os dados do
             navegador ou usar &quot;Apagar tudo&quot; em Configurações &gt; Seus dados remove tudo.
+          </p>
+          <p className="mt-2">
+            <b>Uma exceção, com ou sem conta:</b> quando o app dá erro, ele envia ao servidor um
+            relato técnico para que o problema possa ser corrigido: a mensagem do erro, o trecho
+            do código do app onde falhou, a tela em que você estava (só o caminho, sem
+            identificadores), a versão do app e se o erro veio da tela ou do navegador. Não leva
+            seus treinos, dieta, medidas, nome nem e-mail (se um e-mail aparecer no texto do
+            erro, é apagado antes). Vira uma linha no registro do servidor, sem ligação com a sua
+            conta, e é limitado a poucos relatos por abertura do app.
           </p>
         </Secao>
 
@@ -116,7 +133,7 @@ export function Politica({ onVoltar, rotulo = 'Voltar' }: { onVoltar: () => void
               ou recusar.
             </li>
             <li><b>Lembretes com o app fechado</b>, se você aceitar notificações: o endereço e as chaves de notificação do seu navegador e a agenda dos próximos lembretes (título e texto, como &quot;beber água&quot;).</li>
-            <li><b>Registros técnicos.</b> O servidor anota, para cada requisição, o método, o caminho, o código de resposta e o tempo. Não anota e-mail, senha nem o conteúdo dos seus dados. O endereço IP é usado, só na memória, para limitar tentativas de login seguidas; a hospedagem pode registrar IPs na infraestrutura dela.</li>
+            <li><b>Registros técnicos.</b> O servidor anota, para cada requisição, o método, o caminho, o código de resposta e o tempo. Não anota e-mail, senha nem o conteúdo dos seus dados. Os relatos de erro descritos na seção 2 entram nesse mesmo registro. O endereço IP é usado, só na memória, para limitar tentativas de login seguidas; a hospedagem pode registrar IPs na infraestrutura dela.</li>
           </ul>
           <p className="mt-2">
             Dados de saúde são <b>dados pessoais sensíveis</b>. Você escolhe se os preenche, e o

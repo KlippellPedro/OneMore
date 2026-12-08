@@ -2,9 +2,15 @@
  * Ilustracao de execucao de cada exercicio: id do OneMore -> nome do arquivo em
  * public/exercicios/<slug>-1.svg e -2.svg (inicio e fim do movimento).
  *
- * Os SVGs importados sao obra de Bryl Lim (workout-guide), derivados do
- * Everkinetic, sob CC BY-SA 4.0. Os diagramas novos sao desenhos simples feitos
- * para o OneMore. Variacoes com o mesmo padrao podem compartilhar o arquivo.
+ * Todos os SVGs sao obra de Bryl Lim (workout-guide), derivados do Everkinetic,
+ * sob CC BY-SA 4.0 - um estilo so em todo o app (traco branco, figura realista).
+ * Variacoes com o mesmo padrao compartilham o arquivo; onde a fonte nao tem o
+ * movimento exato, o id so herda o desenho de OUTRO equipamento quando o corpo faz o
+ * mesmo movimento (rosca de punho no cabo usa a de punho com halter). Se o desenho
+ * mostraria um movimento diferente, o exercicio fica SEM ilustracao - e melhor nenhuma
+ * do que uma que ensina o movimento errado (pullover, snatch, pronacao/supinacao,
+ * rotacao externa no cabo e flexora em pe estao nesse caso). Pra importar um novo:
+ * scripts/otimizar-svg.mjs.
  */
 const SLUGS: Record<string, string> = {
   // peito
@@ -14,7 +20,7 @@ const SLUGS: Record<string, string> = {
   'ex_supino-reto-com-halteres': 'dumbbell-bench-press',
   'ex_supino-inclinado-com-halteres': 'incline-dumbbell-press',
   'ex_crucifixo-reto-com-halteres': 'dumbbell-fly',
-  'ex_crucifixo-inclinado-com-halteres': 'incline-dumbbell-fly',
+  'ex_crucifixo-inclinado-com-halteres': 'dumbbell-fly',
   'ex_crossover-polia-alta': 'cable-fly',
   'ex_crossover-polia-baixa': 'incline-cable-fly',
   'ex_voador-peck-deck': 'pec-deck',
@@ -23,19 +29,18 @@ const SLUGS: Record<string, string> = {
   'ex_flexao-de-braco': 'push-up',
   'ex_flexao-com-pes-elevados': 'decline-push-up',
   'ex_mergulho-nas-paralelas': 'chest-dip',
-  'ex_pullover-com-halter': 'dumbbell-pullover',
   'ex_supino-reto-no-smith': 'bench-press',
-  'ex_supino-inclinado-na-maquina': 'incline-machine-chest-press',
+  'ex_supino-inclinado-na-maquina': 'machine-chest-press',
   'ex_supino-declinado-com-halteres': 'decline-dumbbell-press',
   'ex_crossover-polia-media': 'cable-fly',
   'ex_flexao-inclinada-maos-no-banco': 'incline-push-up',
-  'ex_mergulho-assistido-na-maquina': 'assisted-dip-machine',
+  'ex_mergulho-assistido-na-maquina': 'assisted-dip',
   // costas
   'ex_barra-fixa-assistida-na-maquina': 'pull-up',
   'ex_puxada-articulada-na-maquina': 'lat-pulldown',
-  'ex_remada-curvada-com-halteres': 'dumbbell-row',
+  'ex_remada-curvada-com-halteres': 'dumbbell-bent-over-row',
   'ex_remada-unilateral-no-cabo': 'single-arm-cable-row',
-  'ex_encolhimento-com-barra': 'barbell-shrug',
+  'ex_encolhimento-com-barra': 'shrug',
   'ex_barra-fixa-pronada': 'pull-up',
   'ex_barra-fixa-supinada': 'chin-up',
   'ex_encolhimento-com-halteres': 'dumbbell-shrug',
@@ -52,7 +57,7 @@ const SLUGS: Record<string, string> = {
   'ex_remada-curvada-supinada': 'pendlay-row',
   'ex_remada-invertida': 'inverted-row',
   'ex_remada-na-maquina': 'machine-row',
-  'ex_remada-apoiada-no-banco-inclinado': 'chest-supported-dumbbell-row',
+  'ex_remada-apoiada-no-banco-inclinado': 'chest-supported-row',
   'ex_remada-unilateral-com-halter': 'one-arm-dumbbell-row',
   // ombro
   'ex_desenvolvimento-militar-com-barra': 'overhead-press',
@@ -67,7 +72,6 @@ const SLUGS: Record<string, string> = {
   'ex_crucifixo-inverso-com-halteres': 'rear-delt-fly',
   'ex_voador-inverso-na-maquina': 'reverse-pec-deck',
   'ex_face-pull-no-cabo': 'face-pull',
-  'ex_rotacao-externa-no-cabo': 'cable-shoulder-external-rotation',
   'ex_remada-alta': 'upright-row',
   'ex_elevacao-lateral-na-maquina': 'lateral-raise',
   'ex_elevacao-lateral-com-elastico': 'lateral-raise',
@@ -86,7 +90,7 @@ const SLUGS: Record<string, string> = {
   'ex_rosca-scott': 'preacher-curl',
   'ex_rosca-no-cabo': 'cable-curl',
   'ex_rosca-inversa': 'reverse-curl',
-  'ex_rosca-inversa-com-halteres': 'dumbbell-reverse-curl',
+  'ex_rosca-inversa-com-halteres': 'reverse-curl',
   'ex_rosca-scott-na-maquina': 'preacher-curl',
   'ex_rosca-martelo-na-corda': 'hammer-curl',
   'ex_rosca-inclinada-com-halteres': 'incline-dumbbell-curl',
@@ -96,21 +100,20 @@ const SLUGS: Record<string, string> = {
   'ex_triceps-testa-com-barra-w': 'skull-crusher',
   'ex_triceps-frances-com-halter': 'dumbbell-overhead-tricep-extension',
   'ex_triceps-coice': 'tricep-kickback',
-  'ex_triceps-na-maquina': 'machine-triceps-extension',
+  'ex_triceps-na-maquina': 'tricep-pushdown',
   'ex_supino-fechado': 'close-grip-bench-press',
   'ex_mergulho-no-banco': 'bench-dip',
   'ex_flexao-diamante': 'diamond-push-up',
-  'ex_triceps-frances-na-polia': 'cable-overhead-tricep-extension',
-  'ex_triceps-coice-na-polia': 'cable-tricep-kickback',
+  'ex_triceps-frances-na-polia': 'overhead-tricep-extension',
+  'ex_triceps-coice-na-polia': 'tricep-kickback',
   'ex_triceps-testa-com-halteres': 'dumbbell-skull-crusher',
   // antebraco
   'ex_rosca-de-punho': 'wrist-curl',
-  'ex_rosca-de-punho-com-halteres': 'dumbbell-wrist-curl',
-  'ex_rosca-de-punho-na-polia': 'cable-wrist-curl',
+  'ex_rosca-de-punho-com-halteres': 'wrist-curl',
+  'ex_rosca-de-punho-na-polia': 'wrist-curl',
   'ex_rosca-de-punho-inversa': 'wrist-extension',
-  'ex_extensao-de-punho-com-halteres': 'dumbbell-wrist-extension',
-  'ex_extensao-de-punho-na-polia': 'cable-wrist-extension',
-  'ex_pronacao-e-supinacao-do-antebraco-com-halter': 'forearm-rotation',
+  'ex_extensao-de-punho-com-halteres': 'wrist-extension',
+  'ex_extensao-de-punho-na-polia': 'wrist-extension',
   'ex_caminhada-do-fazendeiro': 'farmer-carry',
   // quadriceps
   'ex_agachamento-livre': 'squat',
@@ -137,7 +140,6 @@ const SLUGS: Record<string, string> = {
   'ex_cadeira-flexora-sentada': 'seated-leg-curl',
   'ex_bom-dia': 'good-morning',
   'ex_nordic-curl': 'nordic-hamstring-curl',
-  'ex_flexora-em-pe': 'standing-leg-curl',
   // gluteo
   'ex_elevacao-pelvica-hip-thrust': 'hip-thrust',
   'ex_ponte-de-gluteo': 'glute-bridge',
@@ -147,14 +149,14 @@ const SLUGS: Record<string, string> = {
   'ex_step-up-no-banco': 'step-up',
   'ex_terra-sumo': 'sumo-deadlift',
   'ex_pull-through-no-cabo': 'cable-pull-through',
-  'ex_gluteo-quatro-apoios': 'quadruped-glute-kickback',
+  'ex_gluteo-quatro-apoios': 'donkey-kick',
   'ex_cadeira-adutora': 'hip-adduction-machine',
-  'ex_aducao-no-cabo': 'cable-hip-adduction',
+  'ex_aducao-no-cabo': 'cable-standing-hip-adduction',
   'ex_agachamento-sumo-com-halter': 'dumbbell-sumo-squat',
-  'ex_elevacao-pelvica-na-maquina': 'machine-hip-thrust',
-  'ex_elevacao-pelvica-no-smith': 'smith-hip-thrust',
+  'ex_elevacao-pelvica-na-maquina': 'hip-thrust',
+  'ex_elevacao-pelvica-no-smith': 'smith-machine-hip-thrust',
   'ex_coice-na-maquina': 'machine-glute-kickback',
-  'ex_abducao-no-cabo': 'cable-hip-abduction',
+  'ex_abducao-no-cabo': 'cable-standing-hip-abduction',
   // panturrilha
   'ex_panturrilha-em-pe-na-maquina': 'standing-calf-raise',
   'ex_panturrilha-sentado': 'seated-calf-raise',
@@ -166,7 +168,7 @@ const SLUGS: Record<string, string> = {
   'ex_abdominal-supra-crunch': 'crunch',
   'ex_abdominal-bicicleta': 'bicycle-crunch',
   'ex_abdominal-na-polia-ajoelhado': 'cable-crunch',
-  'ex_abdominal-na-maquina': 'machine-crunch',
+  'ex_abdominal-na-maquina': 'cable-crunch',
   'ex_abdominal-infra-reverse-crunch': 'reverse-crunch',
   'ex_prancha': 'plank',
   'ex_prancha-lateral': 'side-plank',
@@ -198,9 +200,8 @@ const SLUGS: Record<string, string> = {
   'ex_polichinelo': 'jumping-jack',
   'ex_elevacao-de-joelhos-no-lugar': 'high-knees',
   // corpo inteiro
-  'ex_clean-and-press': 'clean-and-press',
-  'ex_snatch-com-halter': 'dumbbell-snatch',
-  'ex_thruster': 'thruster',
+  'ex_clean-and-press': 'push-press',
+  'ex_thruster': 'push-press',
   'ex_mobilidade-e-alongamento': 'worlds-greatest-stretch',
   'ex_kettlebell-swing': 'kettlebell-swing',
 }
@@ -228,5 +229,7 @@ export const CREDITO_IMAGENS = {
   fonteUrl: 'https://github.com/everkinetic/data',
   licenca: 'CC BY-SA 4.0',
   licencaUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-  originais: 'Diagramas complementares desenhados para o OneMore',
 }
+
+/** Todos os exercicios que tem ilustracao: a lista que o aquecimento do cache percorre (lib/aquecerIlustracoes.ts). */
+export const IDS_COM_ILUSTRACAO: string[] = Object.keys(SLUGS)

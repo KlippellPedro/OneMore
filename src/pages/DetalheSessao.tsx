@@ -5,7 +5,7 @@ import { db, isoDia } from '../db'
 import { useMapaExercicios } from '../state/hooks'
 import { volumeSessao, apagarSessao, corrigirSessao } from '../lib/acoes'
 import { porExercicio } from '../db/melhores'
-import { corGrupo } from '../db/seedExercicios'
+import { corGrupo } from '../db/catalogoExercicios'
 import { Cabecalho } from '../components/Cabecalho'
 import { Card, Vazio, Btn, Stepper, Confirmar } from '../components/ui'
 import { ImagemExercicio } from '../components/ImagemExercicio'
@@ -138,7 +138,7 @@ export default function DetalheSessao() {
 
                   {editando ? (
                     <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                      <div className="flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
                         <span className="w-7 shrink-0" />
                         <span className="flex-1 text-center">Carga (kg)</span>
                         <span className="flex-1 text-center">Reps</span>
@@ -180,9 +180,9 @@ export default function DetalheSessao() {
                         <span className="flex-1 tabular-nums">
                           {g.carga > 0 ? `${g.carga} kg` : 'sem carga'} <span className="text-muted">x</span> {g.reps}
                         </span>
-                        {!g.feito && <span className="text-[10.5px] text-muted shrink-0">não feita</span>}
+                        {!g.feito && <span className="text-[11px] text-muted shrink-0">não feita</span>}
                         {g.feito && g.ts && (
-                          <span className="text-[10.5px] text-muted shrink-0 tabular-nums">{horaDe(g.ts)}</span>
+                          <span className="text-[11px] text-muted shrink-0 tabular-nums">{horaDe(g.ts)}</span>
                         )}
                       </div>
                     ))}
@@ -231,7 +231,7 @@ export default function DetalheSessao() {
 function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
     <div className="rounded-xl bg-surface border border-line/70 px-3 py-2.5">
-      <p className="text-[10px] uppercase tracking-wider text-muted font-semibold mb-0.5">{rotulo}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-0.5">{rotulo}</p>
       <p className={`text-[15px] font-black tabular-nums ${destaque ? 'text-xp' : ''}`}>{valor}</p>
     </div>
   )

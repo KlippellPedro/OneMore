@@ -54,12 +54,12 @@ export function ResumoSemana({ sessoes, eventos, hoje, nivel }: {
           const dif = it.atual - it.antes
           return (
             <div key={it.rotulo} className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-muted font-semibold truncate">{it.rotulo}</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted font-semibold truncate">{it.rotulo}</p>
               <p className="text-[17px] font-black tabular-nums leading-tight mt-0.5">
                 {it.fmt(it.atual)}
                 {it.dias && <span className="text-[11px] font-semibold text-muted">/{r.dias} dias</span>}
               </p>
-              <p className={`text-[10.5px] font-semibold tabular-nums ${
+              <p className={`text-[11px] font-semibold tabular-nums ${
                 dif > 0 ? 'text-good' : dif < 0 ? 'text-warn' : 'text-muted/80'
               }`}>
                 {it.atual === 0 && it.antes === 0 ? '-'

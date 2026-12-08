@@ -58,7 +58,7 @@ export default function Perfil() {
           <div className="flex flex-wrap items-center justify-center gap-2 mt-3.5">
             <Selo cor={rank.cor}>Nível {nivel}</Selo>
             <Selo cor={rank.cor} aoToque={() => setVerRanks(true)} rotulo={`Rank ${rank.nome} (${rank.letra}): ver a escada de ranks`}>
-              Rank {rank.nome} <span className="font-mono text-[10px] opacity-80">{rank.letra}</span>
+              Rank {rank.nome} <span className="font-mono text-[11px] opacity-80">{rank.letra}</span>
             </Selo>
             {sequencia > 0 && (
               <Selo cor="var(--color-warn)"><Icone nome="chama" tamanho={13} /> {pl(sequencia, 'dia')} seguidos</Selo>

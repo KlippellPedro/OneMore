@@ -86,7 +86,7 @@ function Conteudo({ dados, data, fechar, onDesfazer }: {
           <span className="absolute inset-y-0 w-0.5 bg-txt" style={{ left: pos(perfil.metaKcal) }} />
           <span className="absolute inset-y-0 w-0.5 bg-accent-2" style={{ left: pos(gasto) }} />
         </div>
-        <p className="flex items-center gap-4 mt-2 text-[10.5px] text-muted font-semibold">
+        <p className="flex items-center gap-4 mt-2 text-[11px] text-muted font-semibold">
           <span className="flex items-center gap-1.5">
             <span className="w-0.5 h-3 bg-txt" aria-hidden="true" />meta {n0(perfil.metaKcal)}
           </span>

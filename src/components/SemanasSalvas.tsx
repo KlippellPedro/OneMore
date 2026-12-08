@@ -123,9 +123,9 @@ export function SemanasSalvas({ rotinas }: { rotinas: Rotina[] }) {
                   </p>
                 </div>
                 {usando ? (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-good/15 text-good shrink-0">EM USO</span>
+                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-good/15 text-good shrink-0">EM USO</span>
                 ) : s.auto ? (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-surface-2 text-muted shrink-0">AUTOMÁTICA</span>
+                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-surface-2 text-muted shrink-0">AUTOMÁTICA</span>
                 ) : null}
               </button>
             )

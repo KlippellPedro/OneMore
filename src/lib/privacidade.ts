@@ -12,4 +12,4 @@ export const RESPONSAVEL: string = ''
 export const CONTATO: string = ''
 
 /** Muda sempre que o texto da politica muda de verdade (nao a cada ajuste de redacao). */
-export const POLITICA_ATUALIZADA_EM = '4 de dezembro de 2026'
+export const POLITICA_ATUALIZADA_EM = '8 de dezembro de 2026'

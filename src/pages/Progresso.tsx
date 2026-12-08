@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, hoje, isoDia, diaMais, salvarPerfil } from '../db'
 import { usePerfil, useNivel } from '../state/hooks'
@@ -181,7 +182,7 @@ export default function Progresso() {
                           <p className="text-[13px] font-medium truncate">
                             {mapaEx.get(p.exercicioId)?.nome ?? p.exercicioId}
                           </p>
-                          <p className="text-[10.5px] text-muted">
+                          <p className="text-[11px] text-muted">
                             {pl(p.sessoes, 'sessão', 'sessões')} - recorde {n0(p.recorde)} kg
                           </p>
                         </div>
@@ -189,7 +190,7 @@ export default function Progresso() {
                           <p className="text-[12px] font-bold tabular-nums" style={{ color: t.cor }}>
                             {p.tendencia === 'novo' ? '-' : `${p.delta > 0 ? '+' : ''}${n1(p.delta)} kg`}
                           </p>
-                          <p className="text-[10px] font-semibold" style={{ color: t.cor }}>{t.texto}</p>
+                          <p className="text-[11px] font-semibold" style={{ color: t.cor }}>{t.texto}</p>
                         </div>
                       </button>
                     )
@@ -361,7 +362,7 @@ export default function Progresso() {
 function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
     <Card className="p-3.5">
-      <p className="text-[10px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">{rotulo}</p>
       <p className={`text-[19px] font-black tabular-nums ${destaque ? 'text-accent' : ''}`}>{valor}</p>
     </Card>
   )
@@ -382,14 +383,14 @@ function ResumoTendencia({ tendencia, ritmo, perfil }: {
   return (
     <div className="mt-3 pt-3 border-t border-line/40 grid grid-cols-2 gap-3">
       <div>
-        <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Tendência</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Tendência</p>
         <p className="text-[15px] font-black tabular-nums">{n1(tendencia)} kg</p>
-        <p className="text-[10.5px] text-muted leading-snug">O peso sem a oscilação de água</p>
+        <p className="text-[11px] text-muted leading-snug">O peso sem a oscilação de água</p>
       </div>
       <div>
-        <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Ritmo real</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Ritmo real</p>
         <p className="text-[15px] font-black tabular-nums">{ritmo === null ? '—' : `${sinal(ritmo)} kg/sem`}</p>
-        <p className="text-[10.5px] text-muted leading-snug">
+        <p className="text-[11px] text-muted leading-snug">
           {ritmo === null ? 'Precisa de umas 3 semanas de pesagens' : pedido ? `Pedido: ${String(pedido).replace('.', ',')} kg/sem` : 'Últimas 3 semanas'}
         </p>
       </div>
@@ -420,11 +421,11 @@ function SheetPeso({ aberto, fechar, pesoAtual, onSalvo }: {
    * proxima vez que a pessoa abrisse a tela - risco real de reenviar uma
    * medida velha (cintura, por exemplo) pra uma data errada sem perceber.
    */
-  useEffect(() => {
+  useRedefinirQuando([aberto, pesoAtual], () => {
     if (!aberto) return
     setData(hoje())
     setF({ peso: String(pesoAtual), gorduraPct: '', cintura: '', braco: '', peito: '', coxa: '', quadril: '' })
-  }, [aberto, pesoAtual])
+  })
 
   const campo = (k: keyof typeof f, label: string, ph: string) => (
     <Campo label={label}>

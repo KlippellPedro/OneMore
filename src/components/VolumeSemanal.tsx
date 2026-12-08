@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Card } from './ui'
-import { corGrupo, nomeGrupo } from '../db/seedExercicios'
+import { corGrupo, nomeGrupo } from '../db/catalogoExercicios'
 import { seriesPorGrupo, FAIXA_SEMANAL } from '../lib/treino'
 import type { Exercicio, Rotina } from '../db/types'
 

@@ -1,3 +1,5 @@
+import type { MomentoGlicemia } from '../db/types'
+
 /**
  * Faixas plausiveis do registro de glicemia. Nao e julgamento clinico - o app
  * nao diz se um valor e bom ou ruim. E so barrar o que nenhum aparelho mede:
@@ -36,3 +38,20 @@ export function problemaNaGlicemia(valor: number, insulina = '', carbo = ''): Pr
   }
   return null
 }
+
+/** Os momentos do dia em que dá pra anotar uma glicemia, na ordem em que aparecem no formulário. */
+export const MOMENTOS: { id: MomentoGlicemia; nome: string }[] = [
+  { id: 'jejum', nome: 'Jejum' },
+  { id: 'antes-refeicao', nome: 'Antes de comer' },
+  { id: 'depois-refeicao', nome: 'Depois de comer' },
+  { id: 'pre-treino', nome: 'Pré-treino' },
+  { id: 'durante-treino', nome: 'Durante o treino' },
+  { id: 'pos-treino', nome: 'Pós-treino' },
+  { id: 'antes-dormir', nome: 'Antes de dormir' },
+  { id: 'madrugada', nome: 'Madrugada' },
+  { id: 'hipo', nome: 'Hipo' },
+  { id: 'outro', nome: 'Outro' },
+]
+
+export const nomeMomento = (m: MomentoGlicemia) =>
+  MOMENTOS.find(x => x.id === m)?.nome ?? m

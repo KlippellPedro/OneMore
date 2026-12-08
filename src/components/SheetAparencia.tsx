@@ -75,7 +75,7 @@ export function SheetAparencia({ aberto, fechar, perfil }: { aberto: boolean; fe
                 className={`flex flex-col items-center gap-1.5 py-2 rounded-xl border transition-colors ${
                   sel ? 'border-txt/50 bg-surface-2' : 'border-transparent'
                 }`}>
-                <span className={`text-[10.5px] font-semibold ${d === hoje ? 'text-txt' : 'text-muted'}`}>
+                <span className={`text-[11px] font-semibold ${d === hoje ? 'text-txt' : 'text-muted'}`}>
                   {d === hoje ? 'Hoje' : diaCurto(d)}
                 </span>
                 <span className="w-7 h-7 rounded-full" style={{ background: cor }} />

@@ -189,7 +189,7 @@ export function BarraLateral() {
         {sessao && (
           <Link to={`/sessao/${sessao.id}`}
             className="flex flex-col gap-0.5 px-3.5 py-3 rounded-2xl grad-accent glow-accent text-white hover:brightness-110 transition">
-            <span className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-widest text-white/80">
+            <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-white/80">
               <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> Treino em andamento
             </span>
             <span className="text-[14px] font-bold truncate">{sessao.nome}</span>
@@ -204,23 +204,4 @@ export function BarraLateral() {
       </div>
     </aside>
   )
-}
-
-/**
- * Esconde as barras de baixo quando o teclado do celular abre. Elas ficam
- * `fixed` no fim da tela, e com o teclado em cima sobravam entre ele e o campo
- * de texto, comendo o espaco de quem esta digitando (o chat, os formularios).
- * O visualViewport encolhe quando o teclado aparece: mais de 150px a menos
- * e teclado, nao so a barra de endereco recolhendo.
- */
-export function useEsconderComTeclado() {
-  useEffect(() => {
-    const vv = window.visualViewport
-    if (!vv) return
-    const conferir = () => {
-      document.body.classList.toggle('teclado-aberto', window.innerHeight - vv.height > 150)
-    }
-    vv.addEventListener('resize', conferir)
-    return () => { vv.removeEventListener('resize', conferir); document.body.classList.remove('teclado-aberto') }
-  }, [])
 }

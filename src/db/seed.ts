@@ -1,16 +1,16 @@
-import { db, getPerfil, salvarPerfil } from './index'
-import { EXERCICIOS_SEED } from './seedExercicios'
-import { ALIMENTOS_SEED } from './seedAlimentos'
-import { getPrograma } from './programas'
-import { aplicarPrograma } from '../lib/acoes'
-import { sugerirMetas } from '../lib/nutricao'
-import { gerarPlano, paraPlanoRefeicao } from '../lib/gerarPlano'
+import { db, getPerfil } from './index'
+import { CHAVE_QUESTIONARIO, type MarcaQuestionario } from '../lib/questionario'
 import { migrarDeForja } from './migrar'
 
 const VERSAO_SEED = 3
 const VERSAO_ALIMENTOS = 1
 
-/** Instante em que o setup de fabrica foi montado neste aparelho. Some na 1a sincronizacao. */
+/**
+ * Instante em que o questionario montou treino e dieta neste aparelho, ANTES de
+ * ele ter sincronizado alguma vez (so entra nesse caso - ver aplicarQuestionario).
+ * A sincronizacao usa isto pra nao deixar o que ninguem mexeu passar por cima do
+ * que ja esta na conta (semRestosDeFabrica). Some na 1a sincronizacao.
+ */
 export const CHAVE_SETUP = 'onemore:setup-em'
 
 let emExecucao: Promise<void> | null = null
@@ -42,6 +42,14 @@ async function executarSeed() {
   await migrarDeForja()
   await tirarCoresNeon()
   await acentuarNomesSalvos()
+
+  // Os dois catalogos sao a maior parte do codigo do app e so servem aqui (e em
+  // apagarTudoNaConta): vao num pedaco a parte, baixado uma vez e guardado pelo
+  // service worker. O app abre sem esperar por eles.
+  const [{ EXERCICIOS_SEED }, { ALIMENTOS_SEED }] = await Promise.all([
+    import('./seedExercicios'),
+    import('./seedAlimentos'),
+  ])
 
   const marca = localStorage.getItem('onemore:seed')
   const jaRodou = marca === String(VERSAO_SEED)
@@ -75,22 +83,30 @@ async function executarSeed() {
   }))
   localStorage.setItem('onemore:seed-alimentos', String(VERSAO_ALIMENTOS))
 
-  if (jaRodou) return
+  if (jaRodou) {
+    // quem ja usava o app antes do questionario existir: nunca pergunta
+    marcarQuestionario('existente')
+    return
+  }
 
   await getPerfil()
-  // so monta o setup inicial num app realmente vazio - nunca por cima do que
-  // ja existe, senao uma atualizacao de catalogo apagaria o plano do usuario
+  /**
+   * Antes o seed montava aqui um setup pronto (perfil, treino e dieta de uma
+   * pessoa so) pra todo mundo. Agora quem decide e o questionario da primeira
+   * abertura (ver lib/questionario.ts): o seed so cuida do catalogo e nunca
+   * cria treino nem dieta. Aparelho que ja tem dados nao e perguntado - a marca
+   * "existente" garante isso mesmo depois de o aparelho ser apagado e refeito.
+   */
   const virgem = (await db.rotinas.count()) === 0
     && (await db.planos.count()) === 0
     && (await db.sessoes.count()) === 0
-
-  if (virgem) {
-    await montarSetupInicial()
-    // quando o setup de fabrica terminou: a sincronizacao usa isto pra nao deixar
-    // ele passar por cima do que ja esta na conta - ver semRestosDeFabrica
-    localStorage.setItem(CHAVE_SETUP, String(Date.now()))
-  }
+  if (!virgem) marcarQuestionario('existente')
   localStorage.setItem('onemore:seed', String(VERSAO_SEED))
+}
+
+/** Grava a marca do questionario so se ainda nao ha uma: quem decidiu antes nao e desdecidido. */
+function marcarQuestionario(marca: MarcaQuestionario) {
+  if (!localStorage.getItem(CHAVE_QUESTIONARIO)) localStorage.setItem(CHAVE_QUESTIONARIO, marca)
 }
 
 /** Paleta neon antiga -> equivalente solida. So o que era neon esta aqui. */
@@ -115,53 +131,6 @@ async function tirarCoresNeon() {
     if (nova) await db.rotinas.update(r.id, { cor: nova, atualizadoEm: Date.now() })
   }
   localStorage.setItem('onemore:cores-solidas', '1')
-}
-
-/**
- * Setup pronto pro Pedro: perfil, metas calculadas, programa de treino
- * da semana e plano alimentar gerado em cima das metas.
- */
-async function montarSetupInicial() {
-  const base = {
-    nome: 'Jogador',
-    sexo: 'M' as const,
-    idade: 20,
-    alturaCm: 183,
-    pesoKg: 70,
-    // 5 dias de academia + 2 dias leves em casa. 1.55 e um ponto de partida
-    // conservador de proposito: e melhor subir kcal olhando a balanca do que
-    // comecar alto e ganhar gordura a toa.
-    atividade: 1.55 as const,
-    objetivo: 'bulking' as const,
-    metaTreinosSemana: 5,
-    metaAgua: 3500,
-    // desligado de propósito: o diário só aparece depois que a pessoa ativa
-    // o acompanhamento de diabetes tipo 1 ou tipo 2 em Configurações > Saúde.
-    diabetesTipo1: false,
-  }
-
-  const metas = sugerirMetas(base)
-  await salvarPerfil({
-    ...base,
-    metaKcal: metas.kcal,
-    metaProt: metas.prot,
-    metaCarb: metas.carb,
-    metaGord: metas.gord,
-  })
-
-  // treino: 5 dias na academia + 2 dias de cardio e core em casa
-  const academia = getPrograma('ppl-ul-5')
-  const casa = getPrograma('casa-cardio-core')
-  if (academia) await aplicarPrograma(academia)
-  if (casa) await aplicarPrograma(casa)
-
-  // dieta: plano gerado em cima das metas que acabaram de ser calculadas
-  const alimentos = new Map((await db.alimentos.toArray()).map(a => [a.id, a]))
-  const plano = gerarPlano(
-    { metaKcal: metas.kcal, metaProt: metas.prot, metaCarb: metas.carb, metaGord: metas.gord },
-    alimentos,
-  )
-  await db.planos.bulkPut(paraPlanoRefeicao(plano))
 }
 
 /**

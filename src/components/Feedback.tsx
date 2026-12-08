@@ -3,21 +3,30 @@ import { useUI, vibrar, type LevelUpInfo } from '../state/ui'
 import { rankDoNivel, proximoRank, GRUPOS_CONQUISTA, indiceDoRank, type Conquista } from '../lib/xp'
 import { tocarNivel, tocarRank, tocarConquista } from '../lib/som'
 import { pl } from '../lib/format'
-import { Btn, useDialogo } from './ui'
+import { Btn } from './ui'
+import { useDialogo } from './useDialogo'
 import { Icone } from './Icone'
 import { PassosRank } from './Ranks'
 
 const CORES_CONFETE = ['#8b6dd6', '#9b7fc7', '#d9b654', '#4caf87', '#4f9aad', '#c25f70']
 
-/** Confete de puro CSS - sem lib, algumas divs caindo com rotacao e cor aleatoria. */
+/**
+ * Posicao, atraso, duracao e giro de cada peca, tirados do indice por uma
+ * sequencia de baixa discrepancia (razao aurea) em vez de Math.random: parece
+ * espalhado do mesmo jeito, mas a renderizacao fica pura - o mesmo confete em
+ * toda renderizacao, sem sorteio no meio do render.
+ */
+const fracao = (i: number, passo: number) => (i * passo) % 1
+
+/** Confete de puro CSS - sem lib, algumas divs caindo com rotacao e cor variadas. */
 function Confete({ quantidade = 24 }: { quantidade?: number }) {
   const pecas = useMemo(() => Array.from({ length: quantidade }, (_, i) => ({
     id: i,
-    left: Math.random() * 100,
-    delay: Math.random() * 0.35,
-    duracao: 1.1 + Math.random() * 0.7,
+    left: fracao(i + 1, 0.618034) * 100,
+    delay: fracao(i + 1, 0.754878) * 0.35,
+    duracao: 1.1 + fracao(i + 1, 0.569840) * 0.7,
     cor: CORES_CONFETE[i % CORES_CONFETE.length],
-    rotacao: Math.round(Math.random() * 360),
+    rotacao: Math.round(fracao(i + 1, 0.311562) * 360),
   })), [quantidade])
 
   return (

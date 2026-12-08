@@ -7,16 +7,16 @@ import {
   usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia, useRegistrosDoDia, useMarcasDoDia,
 } from '../state/hooks'
 import {
-  totalDoDia, macrosDe, macrosDoRegistro, macrosDosItens, somaMacros, ZERO, type Macros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
+  totalDoDia, macrosDoRegistro, macrosDosItens, somaMacros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
 import {
   registrarAlimento, comerRefeicao, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
   marcarRefeicao, desmarcarRefeicao, desfazerLancamento, fecharDia, reabrirDia, copiarRefeicoes,
   type ResultadoLancamento, type DestinoLancamento,
 } from '../lib/acoes'
 import {
-  marcaDaRefeicao, pendentesDaRefeicao, foraDasRefeicoes, agruparLancamentos, idDaMarca, ALIMENTO_RAPIDO,
+  marcaDaRefeicao, foraDasRefeicoes, agruparLancamentos, idDaMarca, ALIMENTO_RAPIDO,
   REFEICAO_EXTRA, formaDaRefeicao, OPCAO_PADRAO, pendentesDoDia as pendentesDe, proximaRefeicao,
-  type GrupoDeLancamentos, type FormaDaRefeicao,
+  type GrupoDeLancamentos,
 } from '../lib/opcoes'
 import { SheetComiOutraCoisa, type TotalLancado } from '../components/SheetComiOutraCoisa'
 import { CartaoImpacto, type DadosImpacto } from '../components/CartaoImpacto'
@@ -33,19 +33,20 @@ import { SheetGlicemia, LinhaGlicemia } from '../components/Glicemia'
 import { Icone } from '../components/Icone'
 import { Titulo } from '../components/Cabecalho'
 import { SegmentoDieta } from '../components/SegmentoDieta'
+import { RefeicaoCard } from '../components/RefeicaoCard'
+import { Macro, AvisoRestricao, LinhaSodio } from '../components/PecasDaDieta'
 import { Card, Btn, Anel, Barra, Sheet, Confirmar } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
-import { n0, n1, nq, dataCurta, clamp, mesmoTexto, medidaPlural } from '../lib/format'
+import { n0, n1, nq, dataCurta, mesmoTexto, medidaPlural } from '../lib/format'
 import type {
-  Alimento, RegistroDieta, PlanoRefeicao, ItemRefeicao, MomentoGlicemia, MarcaDieta, OpcaoRefeicao,
+  Alimento, RegistroDieta, PlanoRefeicao, ItemRefeicao, MomentoGlicemia, OpcaoRefeicao,
 } from '../db/types'
 import type { Substituto } from '../lib/substituicoes'
 import { LIMITE_SODIO_OMS } from '../lib/nutricao'
-import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
+import { restricoesDoPerfil } from '../lib/restricoes'
 import { previsao } from '../lib/objetivo'
 import { marcaDoDia } from '../lib/semanaDieta'
 import { proximoPasso, type PendenteDica } from '../lib/tendencia'
-import type { Marcador } from '../db/marcadores'
 import { useGestos } from '../lib/ponteiro'
 import { temDiarioGlicemia } from '../lib/saude'
 
@@ -518,7 +519,7 @@ export default function Dieta() {
           <div className="flex items-center gap-4 mb-4">
             <Anel valor={total.kcal / perfil.metaKcal} cor="var(--color-accent)" tamanho={86} espessura={8}>
               <span className="text-[19px] font-black leading-none">{n0(total.kcal)}</span>
-              <span className="text-[9px] text-muted mt-0.5">kcal</span>
+              <span className="text-[11px] text-muted mt-0.5">kcal</span>
             </Anel>
             <div className="flex-1 min-w-0">
               <button onClick={() => setEditarMetas(true)} aria-label="Editar metas do dia"
@@ -619,7 +620,7 @@ export default function Dieta() {
           <div className="flex items-center gap-3 p-3 mb-3 rounded-2xl bg-surface border border-line/60">
             <Icone nome="sino" tamanho={17} className="text-accent shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Próximo passo</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">Próximo passo</p>
               <p className="text-[12.5px] leading-snug mt-0.5">{dica.texto}</p>
             </div>
             {dica.acao && (
@@ -690,7 +691,7 @@ export default function Dieta() {
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 border-b border-line/40 last:border-0 text-left active:bg-surface-2">
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-medium truncate">{gr.nome}</p>
-                    <p className="text-[10.5px] text-muted truncate">
+                    <p className="text-[11px] text-muted truncate">
                       {gr.hora ? `${gr.hora} · ` : ''}
                       {orfao ? `era de "${gr.registros[0].refeicao}"` : gr.registros.length > 1 ? `${gr.registros.length} itens` : 'fora do plano'}
                     </p>
@@ -928,7 +929,7 @@ export default function Dieta() {
                   <div key={r.id} className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-line/60">
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] font-medium truncate">{r.alimentoNome ?? a?.nome ?? 'Alimento'}</p>
-                      <p className="text-[10.5px] text-muted">
+                      <p className="text-[11px] text-muted">
                         {r.alimentoId === ALIMENTO_RAPIDO
                           ? 'só as calorias'
                           : `${nq(r.qtd)} ${nomeMedida(a, r.medida, r.qtd)}${r.gramas > 0 && r.medida !== 'g' && r.medida !== 'ml' ? ` (${n0(r.gramas)} g)` : ''}`}
@@ -979,271 +980,6 @@ export default function Dieta() {
             rotulo: 'Desfazer', fazer: () => { restaurarLinhas('glicemia', [tirada]) },
           })
         }} />
-    </div>
-  )
-}
-
-/**
- * Uma refeicao, sempre mostrando a mesma lista de alimentos - a do plano antes
- * de comer, a do que foi de fato lancado depois. So muda o estado (comido ou
- * nao), nunca a "forma" do cartao - e o que estava confuso antes.
- *
- * Quando a refeicao e comida em pedacos (trocando um item por um equivalente,
- * por exemplo), as duas listas aparecem juntas: o que ja entrou no diario e,
- * apagado, o que do plano ainda falta.
- */
-function RefeicaoCard({ nome, plano, itens, mapa, forma, onOpcoes, marca, comido, destaque, registraGlicemia, ehHoje, evitar, onComer, onDesfazer, onAdicionar, onAbrirItem, onTrocarItem, onGlicemia, onMenu, onVoltarAoPlano }: {
-  nome: string
-  plano?: PlanoRefeicao
-  itens: RegistroDieta[]
-  mapa: Map<string, Alimento>
-  /** A forma que vale hoje: o padrao, uma opcao do rodizio ou a que ela ja lancou. */
-  forma: FormaDaRefeicao | null
-  /** Abre as opcoes e sugestoes de troca da refeicao inteira. */
-  onOpcoes: () => void
-  /** O que a pessoa disse dessa refeicao hoje: pulada ou trocada por outra coisa. */
-  marca?: MarcaDieta
-  comido: boolean
-  destaque: boolean
-  registraGlicemia: boolean
-  ehHoje: boolean
-  /** O que a pessoa marcou pra evitar em Perfil > Saude. */
-  evitar: Marcador[]
-  onComer: () => void
-  onDesfazer: () => void
-  onAdicionar: () => void
-  onAbrirItem: (r: RegistroDieta) => void
-  onTrocarItem: (item: ItemRefeicao) => void
-  onGlicemia: (carbo: number) => void
-  onMenu: () => void
-  onVoltarAoPlano: () => void
-}) {
-  const temPlano = !!plano?.itens.length
-  // pulada ou trocada: o plano dela ja foi resolvido, nada fica pendente
-  const pendentes = pendentesDaRefeicao(forma ? forma.itens : plano?.itens ?? [], itens, marca)
-  // o nome da forma de hoje: a opcao do rodizio, ou a que ela lancou (mesmo sem guardar)
-  const nomeDaForma = (() => {
-    if (!plano?.opcoes?.length) return null
-    if (forma?.opcao) return forma.opcao.nome
-    const ultimo = itens.reduce<RegistroDieta | null>((m, r) => (r.opcaoNome && (!m || r.ts >= m.ts) ? r : m), null)
-    return ultimo?.opcaoNome ?? null
-  })()
-  const pulada = marca?.estado === 'pulada'
-  const trocada = marca?.estado === 'trocada'
-
-  type Linha = {
-    key: string; alimentoId: string; qtd: number; medida: string; gramas: number
-    registro: RegistroDieta | null
-    item: ItemRefeicao | null
-  }
-  const linhas: Linha[] = [
-    ...itens.map(r => ({
-      key: r.id, alimentoId: r.alimentoId, qtd: r.qtd, medida: r.medida,
-      gramas: r.gramas, registro: r, item: null,
-    })),
-    ...pendentes.map((it, i) => ({
-      key: `p${i}-${it.alimentoId}`, alimentoId: it.alimentoId, qtd: it.qtd,
-      medida: it.medida, gramas: it.gramas, registro: null, item: it,
-    })),
-  ]
-
-  const macros: Macros = somaMacros(...linhas.map(l => {
-    const a = mapa.get(l.alimentoId)
-    if (l.registro) return macrosDoRegistro(l.registro, a)
-    return a ? macrosDe(a, l.gramas) : ZERO
-  }))
-
-  const faltaComer = temPlano && pendentes.length > 0
-
-  // marcada mas sem nada lancado: o circulo vira o jeito de voltar ao plano
-  const soMarcada = (pulada || trocada) && !comido
-
-  return (
-    <Card className={`overflow-hidden mb-3 ${
-      soMarcada ? 'border-dashed opacity-80'
-        : comido && !faltaComer ? 'border-good/35' : destaque ? 'border-accent/40' : ''
-    }`}>
-      <div className="flex items-center gap-3 px-3.5 py-3 border-b border-line/40">
-        <button onClick={soMarcada ? onVoltarAoPlano : comido ? onDesfazer : (temPlano ? onComer : undefined)}
-          disabled={!soMarcada && !comido && !temPlano}
-          aria-label={soMarcada ? `Voltar ${nome} pro plano`
-            : comido ? `Desfazer ${nome}` : `Marcar ${nome} como comida`}
-          className={`toque w-9 h-9 shrink-0 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
-            soMarcada ? 'border-muted/60 text-muted'
-              : comido && !faltaComer ? 'bg-good border-good text-[#0a0714]'
-              : comido ? 'border-good text-good'
-              : temPlano ? 'border-accent text-accent/70 active:border-good active:text-good'
-              : 'border-line text-muted/30'
-          }`}>
-          <Icone nome={soMarcada ? (pulada ? 'x' : 'trocar') : 'check'} tamanho={16} traco={2.6} />
-        </button>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-[13.5px] font-bold truncate">
-              {nome}{nomeDaForma && <span className="font-medium text-muted"> · {nomeDaForma}</span>}
-            </h2>
-            {destaque && faltaComer && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 bg-accent/15 text-accent">
-                AGORA
-              </span>
-            )}
-            {(pulada || trocada) && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 bg-surface-2 text-muted uppercase">
-                {pulada ? 'Pulada' : 'Trocada'}
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-muted truncate">
-            {plano?.horario}{plano?.horario && linhas.length > 0 ? ' · ' : ''}
-            {linhas.length > 0 && `${n0(macros.carb)} g carbo · ${n0(macros.kcal)} kcal`}
-            {pulada && linhas.length === 0 && ' · não conta no que falta hoje'}
-          </p>
-        </div>
-
-        {registraGlicemia && ehHoje && comido && (
-          <button onClick={() => onGlicemia(macros.carb)} aria-label="Registrar glicemia dessa refeição"
-            className="toque shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted active:text-accent active:bg-surface-2">
-            <Icone nome="sangue" tamanho={17} />
-          </button>
-        )}
-
-        {temPlano && (
-          <button onClick={onOpcoes} aria-label={`Trocar a refeição inteira: opções e sugestões de ${nome}`}
-            className="toque shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-accent bg-accent/10 active:bg-accent/20">
-            <Icone nome="trocar" tamanho={17} />
-          </button>
-        )}
-      </div>
-
-      {linhas.length === 0 ? (
-        <p className="px-3.5 py-4 text-[12.5px] text-muted text-center">
-          {pulada ? 'Você pulou essa refeição hoje.'
-            : trocada ? 'Você comeu outra coisa no lugar.'
-            : 'Nada planejado pra essa refeição ainda.'}
-        </p>
-      ) : (
-        linhas.map(l => {
-          const a = mapa.get(l.alimentoId)
-          const mm = l.registro
-            ? macrosDoRegistro(l.registro, a)
-            : a ? macrosDe(a, l.gramas) : ZERO
-          const planejado = !l.registro
-          return (
-            <button key={l.key}
-              onClick={() => l.registro ? onAbrirItem(l.registro) : l.item && onTrocarItem(l.item)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 border-b border-line/40 last:border-0 text-left active:bg-surface-2 ${
-                planejado ? 'opacity-70' : ''
-              }`}>
-              <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-medium truncate">
-                  {l.registro?.alimentoNome ?? a?.nome ?? 'Alimento removido'}
-                </p>
-                <p className="text-[10.5px] text-muted">
-                  {l.alimentoId === ALIMENTO_RAPIDO
-                    ? 'só as calorias'
-                    : <>
-                        {nq(l.qtd)} {nomeMedida(a, l.medida, l.qtd)}
-                        {l.medida !== 'g' && l.medida !== 'ml' && l.gramas > 0 ? ` (${n0(l.gramas)} g)` : ''}
-                      </>}
-                </p>
-                <AvisoRestricao alimentoId={l.alimentoId} evitar={evitar} />
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-[12.5px] font-bold text-accent tabular-nums">{n0(mm.carb)}g</p>
-                <p className="text-[10px] text-muted tabular-nums">{n0(mm.kcal)} kcal</p>
-              </div>
-            </button>
-          )
-        })
-      )}
-
-      {faltaComer && (
-        <button onClick={onComer}
-          className="w-full h-11 text-[13.5px] font-bold text-good active:bg-good/10 border-t border-line/40">
-          {comido ? 'Comi o resto da refeição' : 'Comi essa refeição'}
-        </button>
-      )}
-
-      <div className="flex border-t border-line/40">
-        <button onClick={onAdicionar}
-          className="flex-1 h-10 text-[12.5px] font-semibold text-muted active:bg-surface-2">
-          + Adicionar {comido || !temPlano ? '' : 'outra coisa'}
-        </button>
-        {comido && (
-          <button onClick={onDesfazer}
-            className="flex-1 h-10 text-[12.5px] font-semibold text-muted border-l border-line/40 active:bg-surface-2">
-            Desfazer
-          </button>
-        )}
-        <button onClick={onMenu} aria-label={`Mais opções de ${nome}: pular ou trocar`}
-          className="toque w-12 h-10 shrink-0 text-[16px] font-bold leading-none text-muted border-l border-line/40 active:bg-surface-2">
-          <span aria-hidden="true">⋯</span>
-        </button>
-      </div>
-    </Card>
-  )
-}
-
-function Macro({ nome, atual, meta, cor }: { nome: string; atual: number; meta: number; cor: string }) {
-  const falta = meta - atual
-  return (
-    <div>
-      <span className="block text-[10.5px] text-muted font-semibold uppercase tracking-wide mb-1">
-        {nome}
-      </span>
-      <p className="text-[16px] font-black leading-none tabular-nums">
-        {n0(atual)}<span className="text-[10px] text-muted font-medium">/{n0(meta)}g</span>
-      </p>
-      <div className="my-1.5"><Barra valor={clamp(atual / meta, 0, 1.15)} cor={cor} altura={5} /></div>
-      <p className={`text-[10px] font-medium ${falta < 0 ? 'text-bad' : 'text-muted'}`}>
-        {falta >= 0 ? `faltam ${n0(falta)}g` : `${n0(-falta)}g acima`}
-      </p>
-    </div>
-  )
-}
-
-/**
- * Selo de restricao numa linha do diario. Mesmo texto e mesma cor do plano
- * alimentar e do catalogo - o aviso tem que ser reconhecivel em qualquer tela.
- */
-function AvisoRestricao({ alimentoId, evitar }: { alimentoId: string; evitar: Marcador[] }) {
-  const bate = conflitos(alimentoId, evitar)
-  if (!bate.length) return null
-  return (
-    <p className="text-[10px] font-semibold text-warn mt-0.5 flex items-center gap-1">
-      <Icone nome="alerta" tamanho={10} />
-      {textoConflito(bate)}
-    </p>
-  )
-}
-
-/**
- * Sodio do dia. So aparece pra quem ligou hipertensao em Perfil > Saude - pra
- * quem nao ligou, e mais um numero competindo com os tres que importam.
- *
- * O texto lembra do sal da panela de proposito: os valores do catalogo sao do
- * alimento sem sal adicionado, entao o total aqui e um piso, nao um retrato.
- */
-function LinhaSodio({ atual, meta, itensSemDado }: { atual: number; meta: number; itensSemDado: number }) {
-  const p = meta > 0 ? atual / meta : 0
-  const passou = atual > meta
-  return (
-    <div className="mt-3 pt-3 border-t border-line/50">
-      <div className="flex items-baseline justify-between mb-1.5">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-muted">Sódio</span>
-        <span className={`text-[12px] font-bold tabular-nums ${passou ? 'text-bad' : 'text-txt'}`}>
-          {n0(atual)}<span className="text-muted font-medium">/{n0(meta)} mg</span>
-        </span>
-      </div>
-      <Barra valor={p} cor={passou ? 'var(--color-bad)' : 'var(--color-accent-2)'} altura={6} />
-      <p className="text-[10.5px] text-muted leading-relaxed mt-1.5">
-        {itensSemDado > 0 && (
-          <>Total parcial: sódio não informado para {itensSemDado} {itensSemDado === 1 ? 'item' : 'itens'}. Confira o rótulo quando houver marca. </>
-        )}
-        Conta só o sódio dos alimentos. O sal que você poe na panela entra
-        lancando "Sal de cozinha" - uma colher de cha rasa já passa de 1.900 mg.
-      </p>
     </div>
   )
 }

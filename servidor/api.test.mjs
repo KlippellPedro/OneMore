@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import {
   ipDe, freadoPorIp, freadoPorConta, MAX_POR_IP, MAX_POR_CONTA,
-  lerCorpo, LIMITE_CORPO_CONTA, SENHA_MAXIMA, tratarApi,
+  lerCorpo, LIMITE_CORPO_CONTA, LIMITE_CORPO_ERRO, SENHA_MAXIMA, tratarApi,
   escritasDemais, MAX_ESCRITAS_POR_MINUTO,
 } from './api.js'
 import { CABECALHOS_SEGURANCA } from './seguranca.js'
+import { MAX_RELATOS_POR_IP } from './erros.js'
 
 /** Requisicao de mentira, so com o que ipDe/freadoPorIp olham. */
 const reqDe = (ip, xff) => ({
@@ -243,4 +244,101 @@ test('Sec-Fetch-Site same-origin, none e ausente NAO sao bloqueados; GET cross-s
     await tratarApi({ method: metodo, headers, socket: { remoteAddress: '203.0.113.1' } }, res, '/api/sessao')
     assert.notEqual(res.chamadas[0].status, 403, `${metodo} ${origem}`)
   }
+})
+
+/* ---------- POST /api/erro: o app relata o erro que tomou ---------- */
+
+/** Troca console.error por um instante, devolve as linhas capturadas e restaura no fim. */
+async function capturarErros(fn) {
+  const original = console.error
+  const linhas = []
+  console.error = (...args) => linhas.push(args.join(' '))
+  try {
+    await fn()
+  } finally {
+    console.error = original
+  }
+  return linhas
+}
+
+/** POST /api/erro de mentira: corpo ja entregue, no jeito que o lerCorpo espera ler. */
+async function postarErro(corpo, ip = ipUnico()) {
+  const req = reqFake()
+  req.method = 'POST'
+  req.headers = {}
+  req.socket = { remoteAddress: ip }
+  const res = resFake()
+  const andamento = tratarApi(req, res, '/api/erro')
+  if (corpo !== undefined) req.emit('data', Buffer.from(typeof corpo === 'string' ? corpo : JSON.stringify(corpo)))
+  req.emit('end')
+  await andamento
+  return res
+}
+
+test('POST /api/erro: funciona sem banco (nao cai no 503) e vira uma linha [erro-app] no log', async () => {
+  let res
+  const linhas = await capturarErros(async () => {
+    res = await postarErro({ mensagem: 'x is undefined', origem: 'tela', rota: '#/treinos?a=1' })
+  })
+  assert.equal(res.chamadas[0].status, 204)
+  assert.equal(linhas.length, 1)
+  assert.match(linhas[0], /^\[erro-app\] \{.*"mensagem":"x is undefined".*\}$/)
+  assert.ok(!linhas[0].includes('a=1'), 'a query da rota nao vai pro log')
+})
+
+test('POST /api/erro: sem login e sem cookie, e a resposta leva os cabecalhos de seguranca', async () => {
+  const res = await postarErro({ mensagem: 'boom' })
+  assert.equal(res.chamadas[0].status, 204)
+  for (const [nome, valor] of Object.entries(CABECALHOS_SEGURANCA)) {
+    assert.equal(res.chamadas[0].headers[nome], valor, nome)
+  }
+})
+
+test('POST /api/erro: corpo invalido, vazio ou sem mensagem e 400 e nao loga nada', async () => {
+  const linhas = await capturarErros(async () => {
+    for (const corpo of ['isto nao e json', { origem: 'tela' }, { mensagem: '' }, '[1,2]']) {
+      const res = await postarErro(corpo)
+      assert.equal(res.chamadas[0].status, 400, JSON.stringify(corpo))
+    }
+  })
+  assert.equal(linhas.filter(l => l.startsWith('[erro-app]')).length, 0)
+})
+
+test('POST /api/erro: corpo acima do teto e recusado (413) sem ler o resto', async () => {
+  const req = reqFake()
+  req.method = 'POST'
+  req.headers = {}
+  req.socket = { remoteAddress: ipUnico() }
+  const res = resFake()
+  res.once = () => {} // o tratarApi agenda o fechamento da conexao pra depois da resposta
+  const andamento = tratarApi(req, res, '/api/erro')
+  req.emit('data', Buffer.alloc(LIMITE_CORPO_ERRO + 1, 'a'))
+  await andamento
+  assert.equal(res.chamadas[0].status, 413)
+  assert.ok(req.pausada, 'deveria parar de ler')
+})
+
+test('POST /api/erro: passou do teto por IP, descarta em silencio (204, sem log)', async () => {
+  const ip = ipUnico()
+  const linhas = await capturarErros(async () => {
+    for (let i = 0; i < MAX_RELATOS_POR_IP + 5; i++) {
+      const res = await postarErro({ mensagem: `erro ${i}` }, ip)
+      assert.equal(res.chamadas[0].status, 204, 'quem relata nunca ve a recusa')
+    }
+  })
+  assert.equal(linhas.filter(l => l.startsWith('[erro-app]')).length, MAX_RELATOS_POR_IP)
+})
+
+test('POST /api/erro: e-mail dentro da mensagem e mascarado antes de ir pro log', async () => {
+  const linhas = await capturarErros(async () => {
+    await postarErro({ mensagem: 'falhou pra ana@exemplo.com' })
+  })
+  assert.ok(!linhas[0].includes('ana@exemplo.com'), linhas[0])
+  assert.ok(linhas[0].includes('[e-mail]'), linhas[0])
+})
+
+test('POST /api/erro: so aceita POST (GET cai na regra normal, 503 sem banco)', async () => {
+  const res = resFake()
+  await tratarApi({ method: 'GET', headers: {}, socket: { remoteAddress: ipUnico() } }, res, '/api/erro')
+  assert.equal(res.chamadas[0].status, 503)
 })

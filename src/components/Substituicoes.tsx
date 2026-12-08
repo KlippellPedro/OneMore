@@ -53,7 +53,7 @@ export function SheetSubstituir({ alvo, fechar, onEscolher, onManter, manterText
   return (
     <Sheet aberto fechar={fechar} titulo="Comer no lugar" alto>
       <Card className="p-3.5 mb-3">
-        <p className="text-[10.5px] font-bold uppercase tracking-widest text-muted mb-1">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted mb-1">
           No lugar de
         </p>
         <p className="text-[14px] font-bold leading-tight">{alvo.alimento.nome}</p>
@@ -129,9 +129,9 @@ function LinhaSubstituto({ s, chave, onClick }: {
       </div>
       <div className="text-right shrink-0">
         <p className="text-[12.5px] font-bold text-accent tabular-nums">
-          {n0(destaque)} <span className="text-[10px] font-semibold">{UNIDADE_CHAVE[exibida]}</span>
+          {n0(destaque)} <span className="text-[11px] font-semibold">{UNIDADE_CHAVE[exibida]}</span>
         </p>
-        <p className="text-[10px] tabular-nums text-muted">
+        <p className="text-[11px] tabular-nums text-muted">
           {exibida === 'kcal' ? `${n0(s.macros.carb)} g carbo` : `${n0(s.macros.kcal)} kcal`}
           {exibida !== 'kcal' && Math.abs(delta) >= 15 && (
             <span className={delta > 0 ? 'text-warn' : 'text-good'}>

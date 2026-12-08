@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Icone } from './Icone'
+import { relatarErroDeTela } from '../lib/erros'
 
 /**
  * Erro de renderizacao em qualquer tela derrubava o app INTEIRO numa tela
@@ -7,7 +8,8 @@ import { Icone } from './Icone'
  * ficou salvo. Aqui o erro fica contido: a tela explica, os dados (que moram
  * no IndexedDB, nao na tela) continuam intactos e da pra voltar.
  *
- * O detalhe tecnico vai so pro console - pra quem usa, stack trace e ruido.
+ * O detalhe tecnico vai pro console e, em producao, pro log do servidor (ver
+ * lib/erros.ts) - pra quem usa, stack trace e ruido, mas quem mantem precisa.
  */
 export class LimiteDeErro extends Component<{ children: ReactNode }, { erro: Error | null }> {
   state: { erro: Error | null } = { erro: null }
@@ -18,6 +20,8 @@ export class LimiteDeErro extends Component<{ children: ReactNode }, { erro: Err
 
   componentDidCatch(erro: Error, info: ErrorInfo) {
     console.error('[tela] erro ao desenhar', erro, info.componentStack)
+    // o erro contido aqui NAO chega no window.onerror: sem isto ninguem alem de quem tomou ficava sabendo
+    relatarErroDeTela(erro)
   }
 
   render() {

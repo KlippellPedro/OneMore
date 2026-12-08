@@ -20,11 +20,15 @@ import { VoltaDoGoogle } from './components/VoltaDoGoogle'
 import { LimiteDeErro } from './components/LimiteDeErro'
 import { EsqueletoPagina } from './components/Esqueleto'
 import { PAGINAS, adiantarPaginas } from './lib/telas'
+import { agendarAquecimentoDeIlustracoes } from './lib/aquecerIlustracoes'
 import { iniciarDados } from './state/dados'
 import { usePerfilCarregado, useSessaoAtiva } from './state/hooks'
 import { temDiarioGlicemia } from './lib/saude'
 import { useConta } from './state/conta'
-import { TabBar, MiniPlayer, BarraLateral, useEsconderComTeclado } from './components/Navegacao'
+import { decidirQuestionario } from './lib/aplicarQuestionario'
+import { CHAVE_QUESTIONARIO } from './lib/questionario'
+import { TabBar, MiniPlayer, BarraLateral } from './components/Navegacao'
+import { useEsconderComTeclado } from './components/useEsconderComTeclado'
 
 import Home from './pages/Home'
 import Entrada from './pages/Entrada'
@@ -63,6 +67,8 @@ const Equipe = lazy(PAGINAS.Equipe)
 const Aluno = lazy(PAGINAS.Aluno)
 const ProgramaAluno = lazy(PAGINAS.ProgramaAluno)
 const DietaAluno = lazy(PAGINAS.DietaAluno)
+// so quem esta comecando ve esta tela: nao entra no pacote de quem ja usa o app
+const Questionario = lazy(() => import('./pages/Questionario'))
 
 /** Enquanto o pedaco da tela chega (so na primeira vez, e quase sempre instantaneo): o formato do que vem. */
 function CarregandoTela() {
@@ -148,7 +154,13 @@ const CHAVE_ENTRADA = 'onemore:entrada'
 export default function App() {
   const [pronto, setPronto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-  const [entrada, setEntrada] = useState<'vendo' | 'mostrar' | 'ok'>('vendo')
+  const [entrada, setEntrada] = useState<'vendo' | 'mostrar' | 'ok'>(() => (localStorage.getItem(CHAVE_ENTRADA) === '1' ? 'ok' : 'vendo'))
+  /**
+   * O questionario da primeira abertura (ver lib/questionario.ts). Vem depois da
+   * porta de entrada e so pra quem esta mesmo comecando: quem ja tem dados, ou
+   * entrou numa conta que ja tem treino e dieta, nunca ve.
+   */
+  const [questionario, setQuestionario] = useState<'verificando' | 'mostrar' | 'nao'>('verificando')
   /**
    * O link do e-mail de "esqueci a senha" (`#/redefinir-senha?token=...`) abre a
    * tela de nova senha ANTES de tudo: passa na frente da porta de entrada e
@@ -200,6 +212,8 @@ export default function App() {
         iniciarDados()
         setPronto(true)
         adiantarPaginas()
+        // as ilustracoes nao vao no pre-cache: puxa em segundo plano as que faltam, pro offline da academia
+        agendarAquecimentoDeIlustracoes()
         // conserta XP de treino pago em dobro e total fora do ledger (ver sanearXP)
         sanearXP().catch(e => console.error('[xp] nao consegui conferir o ledger', e))
       })
@@ -210,7 +224,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (localStorage.getItem(CHAVE_ENTRADA) === '1') { setEntrada('ok'); return }
+    if (localStorage.getItem(CHAVE_ENTRADA) === '1') return // o estado ja nasceu 'ok'
     // ja tem sessao valida (voltou noutro dia, ou outro aparelho): nao pergunta
     // de novo. Offline a chamada falha, e tudo bem - cai na tela, que tem a
     // saida "usar só neste aparelho".
@@ -289,6 +303,20 @@ export default function App() {
     })
   }, [pronto, entrada])
 
+  // declarado DEPOIS do sync de proposito: com conta, a decisao espera a primeira rodada dele
+  useEffect(() => {
+    if (!pronto || entrada !== 'ok') return
+    let vivo = true
+    decidirQuestionario()
+      .then(mostrar => { if (vivo) setQuestionario(mostrar ? 'mostrar' : 'nao') })
+      .catch(e => {
+        // na duvida nao pergunta: o app abre como sempre abriu
+        console.error('[questionario] nao consegui decidir', e)
+        if (vivo) setQuestionario('nao')
+      })
+    return () => { vivo = false }
+  }, [pronto, entrada])
+
   // presenca: avisa os amigos que estou online ou treinando e recebe o estado deles.
   // So depois da porta de entrada (antes nao ha sessao) e so com o app na tela
   useEffect(() => {
@@ -357,6 +385,21 @@ export default function App() {
 
   if (entrada === 'mostrar') {
     return <LimiteDeErro><Entrada key="entrada" pronto={passouDaEntrada} /><Feedback /><AplicarTema /></LimiteDeErro>
+  }
+
+  // quem ja resolveu o questionario (ou ja tinha dados) abre direto: sem espera e sem piscar
+  const marcaQuestionario = localStorage.getItem(CHAVE_QUESTIONARIO)
+  const resolvido = marcaQuestionario === 'feito' || marcaQuestionario === 'pulado' || marcaQuestionario === 'existente'
+  if (questionario === 'verificando' && !resolvido) return girando
+  if (questionario === 'mostrar') {
+    return (
+      <LimiteDeErro>
+        <Suspense fallback={girando}>
+          <Questionario pronto={() => setQuestionario('nao')} />
+        </Suspense>
+        <Feedback /><AplicarTema />
+      </LimiteDeErro>
+    )
   }
 
   return (

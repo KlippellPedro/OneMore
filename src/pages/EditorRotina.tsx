@@ -1,18 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { useRedefinirQuando } from '../lib/useRedefinirQuando'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { useMapaExercicios, useRotinas } from '../state/hooks'
-import { iniciarSessao, definirDias, ultimasSeries } from '../lib/acoes'
-import { corGrupo, nomeGrupo } from '../db/seedExercicios'
+import { iniciarSessao, definirDias } from '../lib/acoes'
+import { corGrupo, nomeGrupo } from '../db/catalogoExercicios'
 import { Cabecalho } from '../components/Cabecalho'
 import { Seletor } from '../components/SeletorExercicio'
+import { EditorItem } from '../components/EditorItem'
 import { TrocarExercicio } from '../components/Variacoes'
-import { Card, Btn, Vazio, Sheet, Campo, Input, Textarea, Chip, Stepper, Confirmar } from '../components/ui'
+import { Card, Btn, Vazio, Sheet, Campo, Input, Textarea, Chip, Confirmar } from '../components/ui'
 import { useUI, vibrar } from '../state/ui'
 import { diaCurto, tempo, pl } from '../lib/format'
 import { Icone } from '../components/Icone'
 import { duracaoEstimada } from '../lib/treino'
+import { infoDosBlocos, juntarComProximo, tirarDoBloco, normalizarSupersets } from '../lib/superset'
 import { useTelaLarga } from '../lib/telaLarga'
 import { useMouse, gestosDe } from '../lib/ponteiro'
 import { atalhoDoEditor, ONDE_O_TECLADO_NAO_E_ATALHO } from '../lib/atalhos'
@@ -86,11 +89,11 @@ export default function EditorRotina() {
   const [cor, setCor] = useState(CORES[0])
   const [dias, setDias] = useState<number[]>([])
 
-  useEffect(() => {
+  useRedefinirQuando([rotina?.id], () => {
     if (!rotina) return
     setNome(rotina.nome); setCor(rotina.cor)
     setDias(rotina.dias ?? []); setDescricao(rotina.descricao ?? '')
-  }, [rotina?.id])
+  })
 
   useEffect(() => {
     if (!dragInfo.current) setOrdem(rotina?.itens ?? [])
@@ -147,13 +150,13 @@ export default function EditorRotina() {
 
   // sem isso o painel abriria vazio. Fora do PC a ficha so abre por toque.
   const qtdItens = rotina?.itens.length ?? 0
-  useEffect(() => { if (!larga) setEditando(null) }, [larga])
-  useEffect(() => {
+  useRedefinirQuando([larga], () => { if (!larga) setEditando(null) })
+  useRedefinirQuando([larga, editando, troca, qtdItens], () => {
     if (!larga) return
     // a lista encolheu por baixo (sincronizou de outro aparelho): nao fica apontando pro nada
     if (editando != null && editando >= qtdItens) setEditando(null)
     else if (editando == null && !troca && qtdItens > 0) setEditando(0)
-  }, [larga, editando, troca, qtdItens])
+  })
 
   if (rotina === undefined) {
     return <div className="p-10 text-center text-muted text-sm">Carregando...</div>
@@ -169,8 +172,11 @@ export default function EditorRotina() {
     )
   }
 
+  // toda gravacao da lista passa por normalizarSupersets: mexer na ordem pode romper um bi-set (um
+  // exercicio de fora que entra no meio), e o id que sobra num exercicio so nao pode ficar gravado
   const salvarItens = (itens: ItemRotina[]) =>
-    db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+    // oxlint-disable-next-line react/purity -- so roda quando a pessoa mexe na lista
+    db.rotinas.update(id, { itens: normalizarSupersets(itens), atualizadoEm: Date.now() })
 
   /**
    * Grava UM exercicio, achado pelo id (nao pela posicao) em cima do que esta
@@ -195,7 +201,7 @@ export default function EditorRotina() {
     const itens = ids.flatMap(x => { const it = porId.get(x); porId.delete(x); return it ? [it] : [] })
     // o que nao estava na lista do arrasto (chegou depois) vai pro fim, nunca some
     itens.push(...porId.values())
-    await db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+    await db.rotinas.update(id, { itens: normalizarSupersets(itens), atualizadoEm: Date.now() })
   })
 
   async function salvarConfig() {
@@ -273,6 +279,7 @@ export default function EditorRotina() {
 
   // os handlers vivem em refs porque os listeners de window sao registrados uma
   // vez por arrasto, mas precisam enxergar a ordem do render atual
+  // oxlint-disable-next-line react/refs -- de proposito na renderizacao: o listener do arrasto precisa dos handlers desta renderizacao, e dar um efeito pra isso exigiria subir esses handlers acima dos returns
   handlersRef.current = { mover: moverArrasto, soltar: finalizarArrasto, cancelar: cancelarArrasto }
 
   /**
@@ -358,7 +365,7 @@ export default function EditorRotina() {
       if (!atual || i === -1 || j < 0 || j >= atual.itens.length) return -1
       const itens = [...atual.itens]
       ;[itens[i], itens[j]] = [itens[j], itens[i]]
-      await db.rotinas.update(id, { itens, atualizadoEm: Date.now() })
+      await db.rotinas.update(id, { itens: normalizarSupersets(itens), atualizadoEm: Date.now() })
       return j
     })
     if (novo === -1) return
@@ -368,6 +375,7 @@ export default function EditorRotina() {
     setTimeout(() => { if (seguir.current?.id === aberto) seguir.current = null }, 1500)
   }
 
+  // oxlint-disable-next-line react/refs -- mesma razao do handlersRef: o atalho de teclado enxerga o estado desta renderizacao
   aoTeclar.current = (e: KeyboardEvent) => {
     if (e.defaultPrevented) return
     const acao = atalhoDoEditor(e)
@@ -402,6 +410,8 @@ export default function EditorRotina() {
   const itemAberto = editando != null ? rotina.itens[editando] ?? null : null
   const totalSeries = rotina.itens.reduce((t, i) => t + i.series, 0)
   const minutos = duracaoEstimada(rotina.itens)
+  /** Bi-set/tri-set de cada exercicio (so os que estao em bloco). */
+  const blocos = infoDosBlocos(rotina.itens)
   // series de cada musculo nesse treino - o que ele trabalha de fato, na ordem do que mais pesa
   const porGrupo = [...rotina.itens.reduce((m, it) => {
     const g = mapaEx.get(it.exercicioId)?.grupo
@@ -434,6 +444,23 @@ export default function EditorRotina() {
       }}
       podeSubir={editando != null && editando > 0}
       podeDescer={editando != null && editando < rotina.itens.length - 1}
+      bloco={itemAberto ? blocos.get(itemAberto.exercicioId) : undefined}
+      // ja esta no mesmo bloco que o seguinte: nao ha o que juntar
+      podeJuntar={editando != null && editando < rotina.itens.length - 1
+        && !blocos.get(itemAberto?.exercicioId ?? '')?.membros.includes(rotina.itens[editando + 1].exercicioId)}
+      juntar={async emEdicao => {
+        const i = editando!
+        const itens = [...rotina.itens]
+        itens[i] = emEdicao
+        vibrar()
+        await salvarItens(juntarComProximo(itens, i))
+      }}
+      separar={async emEdicao => {
+        const i = editando!
+        const itens = [...rotina.itens]
+        itens[i] = emEdicao
+        await salvarItens(tirarDoBloco(itens, i))
+      }}
       trocar={emEdicao => {
         const i = editando!
         setEditando(null)
@@ -476,7 +503,7 @@ export default function EditorRotina() {
             {porGrupo.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-4 px-1">
                 {porGrupo.map(([g, n]) => (
-                  <span key={g} className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md tabular-nums"
+                  <span key={g} className="text-[11px] font-semibold px-2 py-0.5 rounded-md tabular-nums"
                     style={{ background: corGrupo(g) + '22', color: corGrupo(g) }}>
                     {nomeGrupo(g)} {n}
                   </span>
@@ -497,11 +524,12 @@ export default function EditorRotina() {
               {ordem.map((item, i) => {
                 const ex = mapaEx.get(item.exercicioId)
                 const arrastando = arrastoId === item.exercicioId
+                const bloco = blocos.get(item.exercicioId)
                 return (
                   <div key={item.exercicioId}
                     ref={el => { cardRefs.current[item.exercicioId] = el }}
                     className={arrastando ? 'invisible' : ''}>
-                    <Card className={`p-3 lg:hover:brightness-110 ${
+                    <Card className={`p-3 lg:hover:brightness-110 ${bloco ? 'ring-1 ring-accent/40' : ''} ${
                       larga && editando === i ? 'outline outline-2 -outline-offset-2 outline-accent/80' : ''
                     }`}>
                       <div className="flex items-start gap-3">
@@ -510,6 +538,11 @@ export default function EditorRotina() {
 
                         <button className="flex-1 min-w-0 text-left" onClick={() => setEditando(i)}
                           aria-current={larga && editando === i ? 'true' : undefined}>
+                          {bloco && (
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-accent mb-0.5">
+                              {bloco.nome} {bloco.letra} - {bloco.posicao}/{bloco.total}
+                            </p>
+                          )}
                           <p className="text-[14px] font-semibold leading-tight">
                             {ex?.nome ?? 'Exercício removido'}
                           </p>
@@ -661,219 +694,9 @@ export default function EditorRotina() {
   )
 }
 
-/* ------------------------------------------------------------------ */
-
-const REPS_RAPIDAS = ['5', '6-8', '8-12', '10-12', '12-15', '15-20', '30s', '45s', '60s', 'até a falha']
-const DESCANSOS = [30, 45, 60, 90, 120, 150, 180, 240]
-
-/** O que o formulario guarda, sem campo vazio - pra comparar com o que esta gravado. */
-const limpo = (i: ItemRotina) => JSON.stringify({
-  ...i, cargaAlvo: i.cargaAlvo || undefined, obs: i.obs?.trim() || undefined,
-})
-
-function EditorItem({
-  painel, indice, item, nomeEx, grupoEx, fechar, salvar, gravar, pendenteRef, remover, mover, trocar, podeSubir, podeDescer,
-}: {
-  /** No PC a ficha mora num painel ao lado da lista: nao fecha e grava sozinha. */
-  painel: boolean
-  indice: number | null
-  item: ItemRotina | null
-  nomeEx: string
-  grupoEx?: string
-  fechar: () => void
-  salvar: (i: ItemRotina) => void
-  /** Grava o exercicio (pelo id) sem fechar nada. So o painel usa. */
-  gravar: (i: ItemRotina) => void
-  /** Onde o painel deixa a funcao que grava o que ainda espera o autosave (pro teclado chamar antes de reordenar). */
-  pendenteRef?: MutableRefObject<() => void>
-  remover: () => void
-  mover: (delta: number, emEdicao: ItemRotina) => void
-  /** Abre a troca do exercicio, levando o que esta no formulario. */
-  trocar: (emEdicao: ItemRotina) => void
-  podeSubir: boolean
-  podeDescer: boolean
-}) {
-  const [series, setSeries] = useState(3)
-  const [reps, setReps] = useState('8-12')
-  const [carga, setCarga] = useState(0)
-  const [descanso, setDescanso] = useState(90)
-  const [obs, setObs] = useState('')
-
-  // a ficha e remontada pelo indice E pelo exercicio: trocar o exercicio mantem a posicao
-  useEffect(() => {
-    if (!item) return
-    setSeries(item.series); setReps(item.repsAlvo)
-    setCarga(item.cargaAlvo ?? 0); setDescanso(item.descansoSeg); setObs(item.obs ?? '')
-  }, [indice, item?.exercicioId])
-
-  // o que foi feito da ultima vez: e com isso que se decide a carga alvo
-  const anteriores = useLiveQuery(
-    () => (item ? ultimasSeries(item.exercicioId) : Promise.resolve([])), [item?.exercicioId],
-  ) ?? []
-
-  const montar = (base: ItemRotina): ItemRotina => ({
-    ...base, series, repsAlvo: reps.trim() || '8-12',
-    cargaAlvo: carga || undefined, descansoSeg: descanso, obs: obs.trim() || undefined,
-  })
-
-  /*
-   * PAINEL: sem botao Salvar, entao tudo que se digita tem que chegar ao banco.
-   * Cada mudanca espera 600ms de calma e grava. E o que sobrou na espera e
-   * gravado na hora quando a pessoa clica em OUTRO exercicio, sai da tela ou
-   * fecha a aba - senao o gesto mais natural do PC (editar, clicar no proximo)
-   * perderia o ultimo ajuste. O que vai pro banco e sempre o ItemRotina inteiro
-   * do exercicio certo (`pendente` guarda o item, com o id dele), nunca "o que
-   * esta no formulario agora" - que ja pode ser o do exercicio seguinte.
-   */
-  const pendente = useRef<ItemRotina | null>(null)
-  const gravarRef = useRef(gravar)
-  useEffect(() => { gravarRef.current = gravar })
-
-  const descarregar = useRef(() => {
-    const p = pendente.current
-    if (!p) return
-    pendente.current = null
-    gravarRef.current(p)
-  }).current
-
-  useEffect(() => {
-    if (!painel || !item) return
-    const novo = montar(item)
-    if (limpo(novo) === limpo(item)) { pendente.current = null; return }
-    pendente.current = novo
-    const t = setTimeout(descarregar, 600)
-    return () => clearTimeout(t)
-  }, [series, reps, carga, descanso, obs])   // eslint-disable-line react-hooks/exhaustive-deps
-
-  // trocou de exercicio ou saiu da tela: grava o que ficou pendente (o cleanup roda antes do novo formulario carregar)
-  useEffect(() => () => descarregar(), [item?.exercicioId, descarregar])
-  useEffect(() => {
-    window.addEventListener('pagehide', descarregar)
-    return () => window.removeEventListener('pagehide', descarregar)
-  }, [descarregar])
-  useEffect(() => {
-    if (!pendenteRef) return
-    pendenteRef.current = descarregar
-    return () => { pendenteRef.current = () => {} }
-  }, [pendenteRef, descarregar])
-
-  if (indice == null || !item) {
-    return painel ? (
-      <div className="cartao rounded-2xl border border-line/70 p-6 text-center text-[13px] text-muted leading-relaxed">
-        Escolha um exercício da lista pra ajustar séries, repetições e carga.
-      </div>
-    ) : null
-  }
-
-  const doFormulario = (): ItemRotina => montar(item)
-  // o formulario ja vai inteiro junto com a mudanca: nao deixa o autosave gravar de novo por cima
-  const comFormulario = (fn: (i: ItemRotina) => void) => { pendente.current = null; fn(doFormulario()) }
-
-  /**
-   * Fechar (X, arrastar pra baixo, tocar fora) grava. Antes so o botao Salvar
-   * gravava, e quem ajustava series e reps e fechava tocando fora perdia tudo
-   * sem aviso - o mesmo gesto que fecha qualquer outra ficha do app.
-   */
-  const fecharGravando = () => {
-    const atual = doFormulario()
-    if (limpo(atual) !== limpo(item)) salvar(atual)
-    else fechar()
-  }
-
-  const corpo = (
-    <>
-      <div className="flex items-center gap-2 mb-4 -mt-1">
-        {grupoEx && (
-          <p className="flex-1 min-w-0 text-[11.5px] font-semibold" style={{ color: corGrupo(grupoEx as never) }}>
-            {nomeGrupo(grupoEx as never)}
-          </p>
-        )}
-        <Btn size="sm" className="shrink-0 ml-auto" onClick={() => comFormulario(trocar)}>
-          <Icone nome="trocar" tamanho={15} /> Trocar exercício
-        </Btn>
-      </div>
-
-      <Campo label="Séries">
-        <Stepper valor={series} setValor={setSeries} min={1} max={20} largo />
-      </Campo>
-
-      <Campo label="Repetições alvo">
-        <Input value={reps} onChange={e => setReps(e.target.value)} placeholder="8-12" />
-        <div className="flex gap-1.5 flex-wrap mt-2">
-          {REPS_RAPIDAS.map(r => (
-            <Chip key={r} ativo={reps === r} onClick={() => setReps(r)}>{r}</Chip>
-          ))}
-        </div>
-      </Campo>
-
-      <Campo label="Carga alvo (kg)" hint="Opcional. Deixe 0 e o app usa a última carga que você fez.">
-        <Stepper valor={carga} setValor={setCarga} passo={2.5} max={999} sufixo="kg" />
-        {anteriores.length > 0 && anteriores.some(a => a.carga > 0) && (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2 text-[11.5px] text-muted">
-            <span>Última vez: {anteriores.map(a => `${a.carga} x ${a.reps}`).join(' · ')}</span>
-            {!carga && (
-              <button type="button" onClick={() => setCarga(Math.max(...anteriores.map(a => a.carga)))}
-                className="toque font-semibold text-accent">
-                usar {Math.max(...anteriores.map(a => a.carga))} kg
-              </button>
-            )}
-          </span>
-        )}
-      </Campo>
-
-      <Campo label={`Descanso entre séries - ${tempo(descanso)}`}>
-        <div className="flex gap-1.5 flex-wrap mb-2">
-          {DESCANSOS.map(d => (
-            <Chip key={d} ativo={descanso === d} onClick={() => setDescanso(d)}>{tempo(d)}</Chip>
-          ))}
-        </div>
-        <Stepper valor={descanso} setValor={setDescanso} passo={15} max={900} sufixo="seg" />
-      </Campo>
-
-      <Campo label="Posição no treino">
-        <div className="flex gap-2">
-          <Btn className="flex-1" disabled={!podeSubir} onClick={() => comFormulario(f => mover(-1, f))}>
-            <Icone nome="chevron-cima" tamanho={16} traco={2.2} /> Subir
-          </Btn>
-          <Btn className="flex-1" disabled={!podeDescer} onClick={() => comFormulario(f => mover(1, f))}>
-            <Icone nome="chevron-baixo" tamanho={16} traco={2.2} /> Descer
-          </Btn>
-        </div>
-      </Campo>
-
-      <Campo label="Observação">
-        <Input value={obs} onChange={e => setObs(e.target.value)} placeholder="Ex: pegada aberta, cadência 3-1-1" />
-      </Campo>
-
-      {painel ? (
-        <p className="text-[11.5px] text-muted mt-1 mb-3 text-center">As mudanças são salvas sozinhas.</p>
-      ) : (
-        <Btn variant="primary" size="lg" className="w-full mt-2" onClick={() => salvar(doFormulario())}>
-          Salvar
-        </Btn>
-      )}
-
-      <Btn variant="danger" className="w-full mt-2" onClick={remover}>
-        Tirar esse exercício do treino
-      </Btn>
-    </>
-  )
-
-  if (painel) {
-    return (
-      <div className="cartao rounded-2xl border border-line/70 p-5 max-h-[calc(100vh-96px)] overflow-y-auto">
-        <h2 className="text-base font-bold mb-3 truncate">{nomeEx}</h2>
-        {corpo}
-      </div>
-    )
-  }
-  return <Sheet aberto fechar={fecharGravando} titulo={nomeEx}>{corpo}</Sheet>
-}
-
-/** Uma tecla na legenda dos atalhos. */
 function Tecla({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-md border border-line/70 bg-surface-2 text-[10.5px] font-semibold text-txt/80 font-sans">
+    <kbd className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-md border border-line/70 bg-surface-2 text-[11px] font-semibold text-txt/80 font-sans">
       {children}
     </kbd>
   )
