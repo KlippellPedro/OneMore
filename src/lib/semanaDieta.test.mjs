@@ -55,6 +55,24 @@ test('hoje, em andamento, nao puxa o saldo: so entra depois de fechado', () => {
   assert.equal(fechando.diasFechados, 1)
 })
 
+test('dia que passou com registro parcial (so o almoco) nao puxa um deficit falso', () => {
+  const entrada = {
+    segunda: SEG, hoje: dia(3), metaKcal: META, gasto: GASTO,
+    porDia: totais([0, 2300], [1, 600]),
+  }
+  const s = semanaDaDieta({ ...entrada, marcas: [] })
+  assert.equal(s.dias[1].parcial, true)
+  assert.equal(s.dias[1].conta, false)
+  assert.equal(s.diasParciais, 1)
+  assert.equal(s.balanco.saldo, 550)
+  assert.equal(s.mediaKcal, 2300)
+  // fechar o dia e dizer "foi isso mesmo": passa a contar
+  const fechou = semanaDaDieta({ ...entrada, marcas: [fechado(1, META)] })
+  assert.equal(fechou.dias[1].conta, true)
+  assert.equal(fechou.dias[1].parcial, false)
+  assert.equal(fechou.balanco.saldo, 550 + (GASTO - 600))
+})
+
 test('a meta do dia e a da epoca em que foi fechado', () => {
   const s = semanaDaDieta({
     segunda: SEG, hoje: dia(4), metaKcal: 2000, gasto: GASTO, porDia: totais([0, 2300], [1, 2100]),

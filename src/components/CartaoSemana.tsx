@@ -81,14 +81,19 @@ export function CartaoSemana({ data, onEscolherDia }: { data: string; onEscolher
             ? `${nomeDia}: ainda não chegou`
             : semRegistro
               ? `${nomeDia}: sem registro`
-              : `${nomeDia}: ${n0(d.kcal)} de ${n0(d.meta)} kcal${d.fechado ? ', dia fechado' : ''}`
+              : d.parcial
+                ? `${nomeDia}: ${n0(d.kcal)} kcal, registro parcial`
+                : `${nomeDia}: ${n0(d.kcal)} de ${n0(d.meta)} kcal${d.fechado ? ', dia fechado' : ''}`
           return (
             <div key={d.data} role="listitem">
               <button onClick={() => onEscolherDia(d.data)} disabled={d.quando === 'futuro'} aria-label={rotulo}
                 aria-current={aberto ? 'date' : undefined}
                 className="toque w-full flex flex-col items-center gap-1 disabled:opacity-40">
                 <div className="relative w-full flex items-end justify-center" style={{ height: ALTURA }}>
-                  {d.registrado ? (
+                  {d.parcial ? (
+                    <div className="w-full max-w-[26px] rounded-t-md border border-dashed border-muted/50"
+                      style={{ height: `${Math.max(4, altura * 100)}%`, backgroundImage: FUNDO_HACHURA }} />
+                  ) : d.registrado ? (
                     <div className={`w-full max-w-[26px] rounded-t-md ${corDaBarra(d, perfil.objetivo)} ${
                       d.quando === 'hoje' && !d.fechado ? 'opacity-60' : ''}`}
                       style={{ height: `${Math.max(4, altura * 100)}%` }} />
@@ -146,13 +151,22 @@ export function CartaoSemana({ data, onEscolherDia }: { data: string; onEscolher
         </div>
       </div>
 
-      {(semana.diasSemRegistro > 0 || hojeAberto) && (
-        <p className="text-[11px] text-muted leading-relaxed mt-3">
-          {semana.diasSemRegistro > 0 && <>
-            {semana.diasSemRegistro === 1 ? '1 dia sem registro' : `${semana.diasSemRegistro} dias sem registro`} não
-            {semana.diasSemRegistro === 1 ? ' entra' : ' entram'} na conta: o que não foi anotado não vira 0 kcal. </>}
-          {hojeAberto && 'O de hoje entra no saldo quando você fecha o dia.'}
-        </p>
+      {(semana.diasSemRegistro > 0 || semana.diasParciais > 0 || hojeAberto) && (
+        <div className="text-[11px] text-muted leading-relaxed mt-3 space-y-1">
+          {semana.diasSemRegistro > 0 && (
+            <p>
+              {semana.diasSemRegistro === 1 ? '1 dia sem registro não entra' : `${semana.diasSemRegistro} dias sem registro não entram`} na
+              conta: o que não foi anotado não vira 0 kcal.
+            </p>
+          )}
+          {semana.diasParciais > 0 && (
+            <p>
+              {semana.diasParciais === 1 ? '1 dia com registro parcial ficou' : `${semana.diasParciais} dias com registro parcial ficaram`} de
+              fora também. Se foi isso mesmo que você comeu, abra o dia e feche.
+            </p>
+          )}
+          {hojeAberto && <p>O de hoje entra no saldo quando você fecha o dia.</p>}
+        </div>
       )}
     </Card>
   )

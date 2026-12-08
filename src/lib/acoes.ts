@@ -17,6 +17,7 @@ import { darXP, reconstruirGamificacao, XP, type GanhoXP } from './xp'
 import { macrosDe, totalDoDia, diaBatido, paraGramas } from './nutricao'
 import { problemaNaGlicemia } from './glicemia'
 import { REFEICAO_EXTRA, ALIMENTO_RAPIDO, ALVO_DIA, idDaMarca, horaValida } from './opcoes'
+import { semAcento } from './format'
 
 /* ------------------------------------------------------------------ */
 /* TREINO                                                              */
@@ -401,6 +402,35 @@ export async function registrarAlimento(
     ts: agora, atualizadoEm: agora,
   })
   return nutrientes
+}
+
+/**
+ * Repete refeicoes de outro dia (ontem, em geral): copia o que foi comido, grama por
+ * grama e com a opcao que a refeicao tinha. So copia refeicao que o destino ainda nao
+ * tem - quem ja comeu o cafe hoje nao ganha outro cafe. O que foi "fora do plano" nao
+ * se repete sozinho. Devolve o que entrou (e o que o Desfazer tira).
+ */
+export async function copiarRefeicoes(
+  origem: string, destino: string,
+  /** So essas refeicoes; sem isto, todas as que faltam. */
+  so?: string[],
+  /** Refeicoes que a pessoa ja resolveu (pulada, trocada): nao voltam. */
+  ignorar: string[] = [],
+): Promise<RegistroDieta[]> {
+  const doOrigem = (await db.dieta.where('data').equals(origem).toArray()).filter(r => !r.extra)
+  const doDestino = await db.dieta.where('data').equals(destino).toArray()
+  const nao = new Set([...doDestino.map(r => r.refeicao), ...ignorar].map(semAcento))
+  const apenas = so ? new Set(so.map(semAcento)) : null
+  const agora = Date.now()
+  const novos: RegistroDieta[] = []
+  for (const r of doOrigem.sort((a, b) => a.ts - b.ts)) {
+    const chave = semAcento(r.refeicao)
+    if (nao.has(chave) || (apenas && !apenas.has(chave))) continue
+    const { hora: _h, grupo: _g, grupoNome: _n, ...resto } = r
+    novos.push({ ...resto, id: uid(), data: destino, ts: agora + novos.length, atualizadoEm: agora })
+  }
+  if (novos.length) await db.dieta.bulkPut(novos)
+  return novos
 }
 
 /* ---------------- fora do plano ---------------- */

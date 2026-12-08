@@ -8,6 +8,10 @@ import { ALVO_DIA, idDaMarca } from './opcoes.ts'
  * barras do cartao Semana e as contas que ficam embaixo delas. Puro - testado sem
  * banco.
  *
+ * Dia com registro PARCIAL (passou, nao foi fechado e tem menos de 40% da meta) tambem
+ * fica de fora: quem anotou so o almoco nao comeu 600 kcal no dia, e contar isso
+ * mostraria um deficit falso. Fechar o dia e o jeito de dizer "foi isso mesmo".
+ *
  * A regra que sustenta tudo: dia sem registro NAO e 0 kcal. Ele aparece
  * hachurado ("sem registro") e fica de fora da media e do saldo. Contar zero
  * mostraria um deficit gigante de quem so esqueceu de anotar, e o app passaria
@@ -33,13 +37,20 @@ export interface DiaDaSemana {
   meta: number
   /** Entra no saldo e na media: dia que ja acabou com registro, ou o de hoje depois de fechado. */
   conta: boolean
+  /** Dia que ja passou com registro, mas pouco e sem fechar: provavelmente nao anotou tudo. */
+  parcial: boolean
 }
+
+/** Abaixo disso da meta, um dia que passou sem ser fechado e tratado como registro parcial. */
+export const MINIMO_DO_DIA = 0.4
 
 export interface SemanaDieta {
   dias: DiaDaSemana[]
   balanco: BalancoSemana
   /** Dias que ja passaram sem nada anotado. Hoje em andamento nao e "sem registro". */
   diasSemRegistro: number
+  /** Dias com registro parcial, de fora da conta (ver DiaDaSemana.parcial). */
+  diasParciais: number
   diasFechados: number
   /** Media por dia, so dos dias que contam. null enquanto nao tem nenhum. */
   mediaKcal: number | null
@@ -71,14 +82,18 @@ export function semanaDaDieta(e: EntradaSemana): SemanaDieta {
     const quando = data < e.hoje ? 'passado' : data === e.hoje ? 'hoje' : 'futuro'
     const registrado = (t?.registros ?? 0) > 0
     const fechado = !!marca
+    const meta = marca?.metaKcal ?? e.metaKcal
+    const kcal = registrado ? t!.kcal : 0
+    const pouco = !fechado && kcal < MINIMO_DO_DIA * meta
     return {
       data, quando,
-      kcal: registrado ? t!.kcal : 0,
+      kcal,
       prot: registrado ? t!.prot : 0,
       registrado, fechado,
       // a meta de quando o dia foi fechado: mudar a meta depois nao reescreve a semana
-      meta: marca?.metaKcal ?? e.metaKcal,
-      conta: registrado && (quando === 'passado' || (quando === 'hoje' && fechado)),
+      meta,
+      conta: registrado && ((quando === 'passado' && !pouco) || (quando === 'hoje' && fechado)),
+      parcial: registrado && quando === 'passado' && pouco,
     }
   })
 
@@ -93,6 +108,7 @@ export function semanaDaDieta(e: EntradaSemana): SemanaDieta {
       e.gasto,
     ),
     diasSemRegistro: dias.filter(d => d.quando === 'passado' && !d.registrado).length,
+    diasParciais: dias.filter(d => d.parcial).length,
     diasFechados: dias.filter(d => d.fechado).length,
     mediaKcal: media(d => d.kcal),
     mediaProt: media(d => d.prot),

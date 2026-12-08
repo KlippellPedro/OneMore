@@ -10,7 +10,7 @@ import {
   totalDoDia, macrosDe, macrosDoRegistro, macrosDosItens, somaMacros, ZERO, type Macros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
 import {
   registrarAlimento, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
-  marcarRefeicao, desmarcarRefeicao, desfazerLancamento, fecharDia, reabrirDia,
+  marcarRefeicao, desmarcarRefeicao, desfazerLancamento, fecharDia, reabrirDia, copiarRefeicoes,
   type ResultadoLancamento, type DestinoLancamento,
 } from '../lib/acoes'
 import {
@@ -64,6 +64,9 @@ export default function Dieta() {
   const agua = useAguaDoDia(data)
   const glicemias = useGlicemiaDoDia(data)
   const marcas = useMarcasDoDia(data)
+  /** Ontem: de onde sai o "repetir de ontem" (o dia inteiro ou so uma refeicao). */
+  const ontem = diaMais(data, -1)
+  const registrosOntem = useRegistrosDoDia(ontem)
 
   /** "Comi outra coisa" aberto; `noLugar` quando veio do menu de uma refeicao. */
   const [outra, setOutra] = useState<{ noLugar: string | null } | null>(null)
@@ -150,6 +153,11 @@ export default function Dieta() {
     kcal: macrosDosItens(faltam, mapa).kcal, temOpcoes: !!plano.opcoes?.length,
   }))
   const diaFechado = !!marcaDoDia(marcas, data)
+  /** Refeicoes que ontem teve e hoje ainda nao: nem comida, nem pulada, nem trocada. */
+  const faltamDeOntem = [...new Set(registrosOntem.filter(r => !r.extra).map(r => r.refeicao))]
+    // so refeicao que existe no plano de hoje: a de um plano antigo nao volta como orfa
+    .filter(nome => nomesRefeicao.some(n => mesmoTexto(n, nome)))
+    .filter(nome => !registros.some(r => mesmoTexto(r.refeicao, nome)) && !marcaDaRefeicao(marcas, nome))
 
   /** Refeicao do plano ainda pendente mais proxima do horario atual - so pra destacar na lista. */
   const proximaNome = (() => {
@@ -383,19 +391,19 @@ export default function Dieta() {
     })
   }
 
-  async function copiarOntem() {
-    const ontem = diaMais(data, -1)
-    // o que foi comido fora do plano ontem nao se repete sozinho: pra isso tem o "de sempre"
-    const doDia = (await db.dieta.where('data').equals(ontem).toArray()).filter(r => !r.extra)
-    if (!doDia.length) return toast('Não há nada registrado ontem', 'erro')
-    for (const r of doDia) {
-      const a = mapa.get(r.alimentoId)
-      // copia o que foi comido de fato, grama por grama
-      if (a) await registrarAlimento(data, r.refeicao, a, r.qtd, r.medida, r.noLugarDe, r.gramas)
-    }
+  /**
+   * Repete de ontem: o dia inteiro, o que ainda falta, ou uma refeicao so (`so`). Copia o
+   * que foi comido de fato, grama por grama, e deixa desfazer. O que foi fora do plano
+   * ontem nao se repete sozinho: pra isso tem o "de sempre".
+   */
+  async function copiarDeOntem(so?: string[]) {
+    const novos = await copiarRefeicoes(ontem, data, so, marcas.filter(m => m.alvo !== '_dia' && m.estado !== 'fechado').map(m => m.alvo))
+    if (!novos.length) return toast('Não há nada de ontem pra copiar', 'erro')
     const ganhos = await checarMetasDoDia(data)
     ganhos.forEach(celebrar)
-    toast(`${doDia.length} itens copiados de ontem`, 'ok')
+    toast(`${novos.length} ${novos.length === 1 ? 'item copiado' : 'itens copiados'} de ontem`, 'ok', undefined, {
+      rotulo: 'Desfazer', fazer: () => { void apagarLinhas('dieta', novos.map(r => r.id)) },
+    })
   }
 
   return (
@@ -611,8 +619,12 @@ export default function Dieta() {
           </Card>
         )}
 
-        {registros.length === 0 && (
-          <Btn className="w-full mb-4" onClick={copiarOntem}>Copiar tudo de ontem</Btn>
+        {registros.length === 0 ? (
+          <Btn className="w-full mb-4" onClick={() => copiarDeOntem(faltamDeOntem)}>Copiar tudo de ontem</Btn>
+        ) : faltamDeOntem.length > 0 && (
+          <Btn variant="ghost" className="w-full mb-3" onClick={() => copiarDeOntem(faltamDeOntem)}>
+            Copiar de ontem o que falta ({faltamDeOntem.join(', ')})
+          </Btn>
         )}
 
         {/* o fim do dia: resolver o que ficou pendente e dizer que anotou tudo */}
@@ -789,6 +801,12 @@ export default function Dieta() {
               <Btn className="w-full" onClick={() => { setOutra({ noLugar: menuRefeicao }); setMenuRefeicao(null) }}>
                 Comi outra coisa no lugar
               </Btn>
+              {/* a refeicao de ontem, de uma vez: pra quem come igual de um dia pro outro */}
+              {faltamDeOntem.some(n => mesmoTexto(n, menuRefeicao)) && (
+                <Btn className="w-full" onClick={() => { void copiarDeOntem([menuRefeicao]); setMenuRefeicao(null) }}>
+                  Repetir de ontem
+                </Btn>
+              )}
               {(() => {
                 // o que ela comeu de verdade vira opcao da refeicao: um toque e nao precisa montar de novo
                 const plano = planos.find(p => mesmoTexto(p.nome, menuRefeicao))
