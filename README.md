@@ -113,8 +113,8 @@ aparelho é a fonte da verdade; a conta é backup e continuidade entre aparelhos
   derivadas do **Everkinetic**, sob
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). O crédito também aparece no
   app, em Configurações → Sobre.
-- **Alimentos**: valores da **TACO** (4ª edição, NEPA/UNICAMP, 2011) onde ela existe, e médias de
-  referência no resto.
+- **Alimentos**: 12 itens com valores da **TACO** (4ª edição, NEPA/UNICAMP, 2011) e 74 marcados como
+  média de referência; nos demais a fonte não está registrada (o app avisa na ficha).
 - **Séries por músculo**: o peso de meia série pro músculo secundário vem de Pelland, Remmert,
   Robinson, Hinson e Zourdos, *Sports Medicine* 2026;56:481–505. Detalhes e ressalvas em
   [docs/catalogos.md](docs/catalogos.md#músculos-secundários).

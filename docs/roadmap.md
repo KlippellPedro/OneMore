@@ -47,6 +47,9 @@ Escolhas deliberadas da versão atual, que podem ser revistas:
 - **Ciclo de carbo**: meta diferente em dia de treino e de descanso.
 - **Janela alimentar** (jejum intermitente).
 - **Micronutrientes.**
+- **Fonte dos alimentos.** Só 86 dos 249 declaram fonte (12 da TACO e 74 "valor médio"); nos
+  outros 163 a ficha diz que a fonte não está registrada. Conferir cada um contra a TACO e
+  registrar a fonte. Ver [Catálogos](catalogos.md#alimentos).
 
 ## Social e treinador
 
@@ -71,6 +74,11 @@ Escolhas deliberadas da versão atual, que podem ser revistas:
 
 ## Dívida técnica
 
+- **Licença do repositório e aviso das ilustrações.** O repositório é público e não tem
+  `LICENSE`. As ilustrações são adaptações (otimizadas) de material **CC BY-SA 4.0**: o
+  crédito está no app e no README, mas falta um aviso junto dos arquivos
+  (`public/exercicios/`) dizendo que foram modificadas e que continuam sob a mesma licença.
+  Escolher a licença do código é decisão do dono do projeto.
 - **Datas soltas em `social/cartao.ts`.** Depois da divisão de `src/lib/` em subpastas
   ([Arquitetura](arquitetura.md#srclib-regras-e-clientes)) ficou à vista que `dieta/` (`balanco`,
   `compras`, `semanaDieta`, `tendencia`) e `sync/textoSync` dependem do `social/` só pra usar
