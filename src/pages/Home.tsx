@@ -207,6 +207,11 @@ export default function Home() {
           <MacroMini nome="Gordura" atual={total.gord} meta={perfil.metaGord} cor="#9b7fc7" />
         </div>
       </Card>
+      {/* comer fora do plano acontece: um toque da Inicio ate o lancamento */}
+      <Link to="/dieta?outra=1"
+        className="mt-2 flex items-center justify-center gap-2 min-h-11 rounded-xl border border-dashed border-line text-[12.5px] font-semibold text-muted active:bg-surface-2">
+        <Icone nome="mais" tamanho={14} />Comi outra coisa
+      </Link>
     </Secao>
   )
 

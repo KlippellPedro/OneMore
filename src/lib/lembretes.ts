@@ -3,6 +3,7 @@ import { n0, n1, mesmoTexto } from './format'
 import { temPush, temConta, inscricaoAtual, ligarPush, enviarAgenda, type AvisoPush } from './push'
 import type { ConfigLembretes, Lembrete, Perfil, PlanoRefeicao } from '../db/types'
 import { temDiarioGlicemia } from './saude'
+import { marcaDaRefeicao } from './opcoes'
 
 /**
  * Lembretes do celular: agua, refeicao, treino e glicemia.
@@ -273,7 +274,10 @@ export async function aindaVale(l: Lembrete): Promise<{ vale: boolean; corpo: st
 
   if (l.tipo === 'refeicao') {
     const doDia = await db.dieta.where('data').equals(l.data).toArray()
-    return { vale: !doDia.some(r => mesmoTexto(r.refeicao, l.ref ?? '')), corpo: l.corpo }
+    if (doDia.some(r => mesmoTexto(r.refeicao, l.ref ?? ''))) return { vale: false, corpo: l.corpo }
+    // "pulei" e "comi outra coisa no lugar" resolvem a refeicao do mesmo jeito que comer
+    const marcas = await db.marcasDieta.where('data').equals(l.data).toArray()
+    return { vale: !marcaDaRefeicao(marcas, l.ref ?? ''), corpo: l.corpo }
   }
 
   if (l.tipo === 'treino') {

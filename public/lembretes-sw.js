@@ -110,7 +110,13 @@ async function avaliar(bd, l) {
 
   if (l.tipo === 'refeicao') {
     const doDia = (await ler(bd, 'dieta')).filter(r => r.data === l.data)
-    return doDia.some(r => semAcento(r.refeicao) === semAcento(l.ref)) ? null : l.corpo
+    if (doDia.some(r => semAcento(r.refeicao) === semAcento(l.ref))) return null
+    // "pulei" e "comi outra coisa no lugar" resolvem a refeicao como comer (lib/opcoes.ts).
+    // `ler` devolve [] se o banco ainda e de uma versao sem a tabela
+    const chave = semAcento(l.ref)
+    const marcada = (await ler(bd, 'marcasDieta')).some(m =>
+      m.data === l.data && m.alvo !== '_dia' && m.estado !== 'fechado' && semAcento(m.alvo) === chave)
+    return marcada ? null : l.corpo
   }
 
   if (l.tipo === 'treino') {

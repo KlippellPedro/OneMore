@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { db, hoje, diaMais, restaurarLinhas, apagarLinhas } from '../db'
 import { textoDoDia } from '../lib/dietas'
 import { compartilharTexto } from '../lib/arquivo'
@@ -11,12 +11,14 @@ import {
 import {
   registrarAlimento, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
   marcarRefeicao, desmarcarRefeicao, desfazerLancamento,
+  type ResultadoLancamento, type DestinoLancamento,
 } from '../lib/acoes'
 import {
   marcaDaRefeicao, pendentesDaRefeicao, foraDasRefeicoes, agruparLancamentos, idDaMarca, ALIMENTO_RAPIDO,
   REFEICAO_EXTRA, type GrupoDeLancamentos,
 } from '../lib/opcoes'
-import { SheetComiOutraCoisa } from '../components/SheetComiOutraCoisa'
+import { SheetComiOutraCoisa, type TotalLancado } from '../components/SheetComiOutraCoisa'
+import { CartaoImpacto, type DadosImpacto } from '../components/CartaoImpacto'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
 import { SheetSubstituir, type AlvoTroca } from '../components/Substituicoes'
 import { SheetMetas } from '../components/SheetMetas'
@@ -63,6 +65,26 @@ export default function Dieta() {
   /** Menu "mais" de uma refeicao (pulei, comi outra coisa no lugar, voltar ao plano). */
   const [menuRefeicao, setMenuRefeicao] = useState<string | null>(null)
   const [grupoAberto, setGrupoAberto] = useState<GrupoDeLancamentos | null>(null)
+  /** O ultimo "comi outra coisa": mostra o impacto no dia e na semana e deixa desfazer. */
+  const [impacto, setImpacto] = useState<{
+    r: ResultadoLancamento; destino: DestinoLancamento; dados: DadosImpacto
+  } | null>(null)
+
+  /**
+   * O atalho do icone do app ("Comi outra coisa") e o botao da Inicio abrem a Dieta com
+   * ?outra=1. Abre a sheet uma vez e limpa o parametro: senao voltar pra Dieta abriria de
+   * novo. O ref segura o StrictMode, que roda o efeito duas vezes em desenvolvimento.
+   */
+  const [params, setParams] = useSearchParams()
+  const pediuOutra = params.get('outra') === '1'
+  const atendido = useRef(false)
+  useEffect(() => {
+    if (!pediuOutra) { atendido.current = false; return }
+    if (atendido.current) return
+    atendido.current = true
+    setParams({}, { replace: true })
+    setOutra({ noLugar: null })
+  }, [pediuOutra, setParams])
   const [refeicaoAlvo, setRefeicaoAlvo] = useState<string | null>(null)
   /** Trava do "comi a refeicao": um toque, um lancamento. */
   const lancando = useRef(false)
@@ -228,16 +250,26 @@ export default function Dieta() {
 
   /** Depois de lancar o que comeu fora do plano: avisa e deixa desfazer tudo de uma vez. */
   async function aoLancar(
-    r: Parameters<typeof desfazerLancamento>[0], destino: { tipo: 'extra' } | { tipo: 'lugar'; refeicao: string },
-    soma: { kcal: number }, nome: string,
+    r: ResultadoLancamento, destino: DestinoLancamento, soma: TotalLancado, nome: string,
   ) {
     const ganhos = await checarMetasDoDia(data)
     ganhos.forEach(celebrar)
-    toast(`${nome} lançado`, 'ok', `${n0(soma.kcal)} kcal ${destino.tipo === 'lugar' ? `no lugar de ${destino.refeicao}` : 'fora do plano'}`, {
-      rotulo: 'Desfazer', fazer: () => {
-        desfazerLancamento(r, data, destino.tipo === 'lugar' ? destino.refeicao : undefined)
+    // o cartao mostra a conta do dia e da semana e ja traz o Desfazer
+    setImpacto({
+      r, destino,
+      dados: {
+        nome, adicionado: { kcal: soma.kcal, carb: soma.carb },
+        onde: destino.tipo === 'lugar' ? `no lugar de ${destino.refeicao}` : 'fora do plano',
       },
     })
+  }
+
+  async function desfazerDoImpacto() {
+    if (!impacto) return
+    const { r, destino } = impacto
+    setImpacto(null)
+    await desfazerLancamento(r, data, destino.tipo === 'lugar' ? destino.refeicao : undefined)
+    toast('Lançamento desfeito', 'ok')
   }
 
   /** O dia em texto, pro nutricionista ou pra guardar. */
@@ -587,6 +619,9 @@ export default function Dieta() {
       <SheetComiOutraCoisa aberto={!!outra} fechar={() => setOutra(null)} data={data}
         refeicoes={planos.filter(p => p.itens.length > 0).map(p => p.nome)}
         noLugarInicial={outra?.noLugar} onLancado={(r, destino, total, nome) => aoLancar(r, destino, total, nome)} />
+
+      <CartaoImpacto dados={impacto?.dados ?? null} data={data}
+        fechar={() => setImpacto(null)} onDesfazer={desfazerDoImpacto} />
 
       {/* menu de uma refeicao: o que fazer quando o dia nao seguiu o plano */}
       <Sheet aberto={!!menuRefeicao} fechar={() => setMenuRefeicao(null)} titulo={menuRefeicao ?? ''}>

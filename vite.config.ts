@@ -72,7 +72,10 @@ export default defineConfig({
             icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
-            name: 'Dieta de hoje', short_name: 'Dieta', url: './#/dieta',
+            // ?outra=1 abre a Dieta ja no "Comi outra coisa" (Dieta.tsx). Fica no lugar
+            // do atalho da Dieta de hoje: o Android mostra no maximo 4 atalhos e a Dieta
+            // e o que esse atalho abre de qualquer jeito
+            name: 'Comi outra coisa', short_name: 'Comi outra coisa', url: './#/dieta?outra=1',
             icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }],
           },
           {

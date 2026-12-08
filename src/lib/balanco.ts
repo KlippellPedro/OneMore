@@ -115,7 +115,9 @@ export function impactoDoLancamento(e: EntradaImpacto): Impacto {
     const semReg = s.diasSemRegistro > 0
       ? `, com ${s.diasSemRegistro} ${s.diasSemRegistro === 1 ? 'dia' : 'dias'} sem registro`
       : ''
-    linhas.push(`Semana: ${sinal} de ${n0(Math.abs(s.saldo))} kcal até agora (≈ ${s.saldo >= 0 ? '−' : '+'}${kg(s.kg)} kg)${semReg}.`)
+    // saldo pequeno vira "perto de 0 kg": "−0,0 kg" nao diz nada e parece erro
+    const emKg = Math.abs(s.kg) < 0.05 ? '≈ 0 kg' : `≈ ${s.saldo >= 0 ? '−' : '+'}${kg(s.kg)} kg`
+    linhas.push(`Semana: ${sinal} de ${n0(Math.abs(s.saldo))} kcal até agora (${emKg})${semReg}.`)
   }
 
   return { titulo, linhas, difMeta, difGasto }

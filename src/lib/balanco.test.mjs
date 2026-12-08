@@ -109,3 +109,13 @@ test('impacto: dia dentro de 25 kcal da meta conta como "na meta"', () => {
   })
   assert.match(i.linhas[0], /na meta/)
 })
+
+test('impactoDoLancamento: saldo da semana perto de zero nao vira "-0,0 kg"', () => {
+  const r = impactoDoLancamento({
+    adicionado: { kcal: 300, carb: 40 }, totalDoDia: 2400, meta: 2300, gasto: 2850, objetivo: 'cutting',
+    semana: { saldo: 251, diasComRegistro: 1, diasSemRegistro: 0, kg: 251 / 7700 },
+  })
+  const semana = r.linhas.find(l => l.startsWith('Semana'))
+  assert.ok(semana.includes('≈ 0 kg'), semana)
+  assert.ok(!semana.includes('−0,0'), semana)
+})
