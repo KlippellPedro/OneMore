@@ -1,6 +1,6 @@
 import type { Alimento } from '../db/types'
-import { macrosDe, type Macros } from './nutricao'
-import { mesmoTexto } from './format'
+import { macrosDe, type Macros } from './nutricao.ts'
+import { mesmoTexto } from './format.ts'
 
 /**
  * "Não tenho esse alimento agora - o que como no lugar?"

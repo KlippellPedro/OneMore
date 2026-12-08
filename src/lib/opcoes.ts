@@ -1,4 +1,4 @@
-import type { ItemRefeicao, MarcaDieta, RegistroDieta } from '../db/types'
+import type { ItemRefeicao, MarcaDieta, ModoOpcoes, OpcaoRefeicao, RegistroDieta } from '../db/types'
 import { semAcento } from './format.ts'
 import { pendentesDoPlano } from './nutricao.ts'
 
@@ -173,4 +173,79 @@ export function deSempre(registros: RegistroDieta[], desde: string, limite = 6):
   return [...combos.values()]
     .sort((a, b) => b.vezes - a.vezes || (a.ultima < b.ultima ? 1 : a.ultima > b.ultima ? -1 : 0))
     .slice(0, Math.max(0, limite))
+}
+
+/* ------------------------------------------------------------------ */
+/* Opcoes da refeicao: qual vale hoje                                  */
+/* ------------------------------------------------------------------ */
+
+const MS_DIA = 86400000
+const partes = (data: string) => data.split('-').map(Number) as [number, number, number]
+
+/** Dias corridos de 2020-01-01 ate a data (YYYY-MM-DD). Em UTC, pra nao mudar com fuso nem horario de verao. */
+export function diasDesde2020(data: string): number {
+  const [a, m, d] = partes(data)
+  return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(2020, 0, 1)) / MS_DIA)
+}
+
+/** 0 = domingo ... 6 = sabado, da data YYYY-MM-DD. */
+export function diaDaSemana(data: string): number {
+  const [a, m, d] = partes(data)
+  return new Date(Date.UTC(a, m - 1, d)).getUTCDay()
+}
+
+export interface OpcaoDoDia {
+  /** null = o padrao da refeicao. */
+  opcao: OpcaoRefeicao | null
+  itens: ItemRefeicao[]
+}
+
+/**
+ * Qual forma da refeicao vale numa data, conforme o modo dela:
+ * - padrao (ou sem opcoes): sempre o padrao;
+ * - alternar: rodizio, com o padrao contando como uma das formas
+ *   (`opcoes[dias desde 2020 % (n + 1)]`). Deterministico: os dois aparelhos
+ *   mostram a mesma coisa no mesmo dia, e dois dias seguidos nunca repetem;
+ * - dias: a opcao marcada pro dia da semana; dia sem opcao fica com o padrao.
+ */
+export function opcaoDoDia(
+  refeicao: { itens: ItemRefeicao[]; opcoes?: OpcaoRefeicao[]; modo?: ModoOpcoes },
+  data: string,
+): OpcaoDoDia {
+  const opcoes = refeicao.opcoes ?? []
+  const padrao: OpcaoDoDia = { opcao: null, itens: refeicao.itens }
+  if (!opcoes.length || !refeicao.modo || refeicao.modo === 'padrao') return padrao
+  if (refeicao.modo === 'alternar') {
+    const i = diasDesde2020(data) % (opcoes.length + 1)
+    return i === 0 ? padrao : { opcao: opcoes[i - 1], itens: opcoes[i - 1].itens }
+  }
+  const dia = diaDaSemana(data)
+  const hoje = opcoes.find(o => o.dias?.includes(dia))
+  return hoje ? { opcao: hoje, itens: hoje.itens } : padrao
+}
+
+/**
+ * Liga ou desliga um dia da semana numa opcao. O mesmo dia nao fica em duas
+ * opcoes: ao ligar, ele sai das outras (a que ganha o dia e a escolhida agora).
+ */
+export function comDiaDaOpcao(opcoes: OpcaoRefeicao[], opcaoId: string, dia: number, ligado: boolean): OpcaoRefeicao[] {
+  const comDias = (o: OpcaoRefeicao, dias: number[]): OpcaoRefeicao => {
+    const { dias: _antigos, ...resto } = o
+    return dias.length ? { ...resto, dias } : resto
+  }
+  return opcoes.map(o => {
+    const atuais = o.dias ?? []
+    if (o.id === opcaoId) {
+      const sem = atuais.filter(d => d !== dia)
+      return comDias(o, ligado ? [...sem, dia].sort((a, b) => a - b) : sem)
+    }
+    return ligado && atuais.includes(dia) ? comDias(o, atuais.filter(d => d !== dia)) : o
+  })
+}
+
+/** Uma opcao nova, copiando os itens. O nome e aparado e cortado em 60 letras. */
+export function novaOpcao(
+  nome: string, itens: ItemRefeicao[], origem: OpcaoRefeicao['origem'], id: string, agora: number,
+): OpcaoRefeicao {
+  return { id, nome: nome.trim().slice(0, 60) || 'Opção', itens: itens.map(i => ({ ...i })), origem, criadoEm: agora }
 }

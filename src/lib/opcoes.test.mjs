@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   REFEICAO_EXTRA, ALVO_DIA, idDaMarca, marcaDaRefeicao, pendentesDaRefeicao, refeicaoResolvida,
   foraDasRefeicoes, agruparLancamentos, horaValida, deSempre,
+  diasDesde2020, diaDaSemana, opcaoDoDia, comDiaDaOpcao, novaOpcao,
 } from './opcoes.ts'
 
 const item = (alimentoId, gramas = 100) => ({ alimentoId, qtd: 1, medida: 'g', gramas })
@@ -153,4 +154,70 @@ test('deSempre: desempata pelo mais recente, respeita o limite e trata "so sei a
   assert.equal(r[0].vezes, 2)
   assert.deepEqual(r.slice(1).map(c => c.itens[0].alimentoId), ['b', 'c'])
   assert.deepEqual(deSempre(regs, '2026-12-01', 0), [])
+})
+
+/* ---------- opcoes da refeicao: qual vale hoje ---------- */
+
+const opc = (id, extra = {}) => ({ id, nome: 'Opção ' + id, itens: [item('x' + id)], origem: 'minha', criadoEm: 1, ...extra })
+
+test('diasDesde2020 e diaDaSemana: datas conhecidas, em UTC', () => {
+  assert.equal(diasDesde2020('2020-01-01'), 0)
+  assert.equal(diasDesde2020('2020-03-01'), 60, '2020 e bissexto: jan 31 + fev 29')
+  assert.equal(diasDesde2020('2021-01-01'), 366)
+  assert.equal(diaDaSemana('2020-01-01'), 3, 'quarta')
+  assert.equal(diaDaSemana('2026-12-06'), 0, 'domingo')
+  assert.equal(diaDaSemana('2026-12-08'), 2, 'terca')
+})
+
+test('opcaoDoDia: sem opcoes ou no modo padrao, e sempre o padrao', () => {
+  const padrao = [item('arroz')]
+  assert.deepEqual(opcaoDoDia({ itens: padrao }, '2026-12-08'), { opcao: null, itens: padrao })
+  assert.equal(opcaoDoDia({ itens: padrao, opcoes: [opc('a')], modo: 'padrao' }, '2026-12-08').opcao, null)
+  assert.equal(opcaoDoDia({ itens: padrao, opcoes: [opc('a')] }, '2026-12-08').opcao, null, 'modo ausente = padrao')
+  assert.equal(opcaoDoDia({ itens: padrao, opcoes: [], modo: 'alternar' }, '2026-12-08').opcao, null)
+})
+
+test('opcaoDoDia alternar: rodizio com o padrao contando como uma das formas, e dois dias seguidos nunca repetem', () => {
+  const r = { itens: [item('padrao')], opcoes: [opc('a'), opc('b')], modo: 'alternar' }
+  const dias = Array.from({ length: 9 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`)
+  const ids = dias.map(d => opcaoDoDia(r, d).opcao?.id ?? 'padrao')
+  for (let i = 1; i < ids.length; i++) assert.notEqual(ids[i], ids[i - 1], `${dias[i]} repetiu o dia anterior`)
+  assert.deepEqual(ids.slice(0, 3), ids.slice(3, 6), 'periodo de 3 (padrao + 2 opcoes)')
+  assert.deepEqual([...new Set(ids)].sort(), ['a', 'b', 'padrao'])
+  // a mesma data da sempre a mesma resposta
+  assert.deepEqual(opcaoDoDia(r, '2026-12-05'), opcaoDoDia(r, '2026-12-05'))
+})
+
+test('opcaoDoDia dias: a opcao marcada pro dia da semana, e o resto do padrao', () => {
+  const r = { itens: [item('padrao')], opcoes: [opc('ter', { dias: [2] }), opc('fim', { dias: [0, 6] })], modo: 'dias' }
+  assert.equal(opcaoDoDia(r, '2026-12-08').opcao.id, 'ter')     // terca
+  assert.equal(opcaoDoDia(r, '2026-12-06').opcao.id, 'fim')     // domingo
+  assert.equal(opcaoDoDia(r, '2026-12-12').opcao.id, 'fim')     // sabado
+  assert.equal(opcaoDoDia(r, '2026-12-09').opcao, null)          // quarta: padrao
+  assert.deepEqual(opcaoDoDia(r, '2026-12-09').itens, r.itens)
+  assert.deepEqual(opcaoDoDia(r, '2026-12-08').itens, r.opcoes[0].itens)
+})
+
+test('comDiaDaOpcao: o mesmo dia nao fica em duas opcoes e dia vazio some do objeto', () => {
+  const base = [opc('a', { dias: [1, 2] }), opc('b'), opc('c', { dias: [2] })]
+  const r = comDiaDaOpcao(base, 'b', 2, true)
+  assert.deepEqual(r.map(o => o.dias), [[1], [2], undefined], 'terca saiu de a e c, e foi pra b')
+  assert.ok(!('dias' in r[2]), 'sem dias nao deixa campo vazio')
+  const sem = comDiaDaOpcao(r, 'b', 2, false)
+  assert.ok(!('dias' in sem[1]))
+  assert.deepEqual(comDiaDaOpcao(base, 'b', 5, true)[1].dias, [5])
+  assert.deepEqual(comDiaDaOpcao(base, 'a', 4, true)[0].dias, [1, 2, 4], 'fica em ordem')
+  assert.deepEqual(base[0].dias, [1, 2], 'nao mexe no original')
+})
+
+test('novaOpcao: copia os itens, apara o nome e nao fica sem nome', () => {
+  const itens = [item('arroz')]
+  const o = novaOpcao('  Macarrão com carne  ', itens, 'sugestao', 'o1', 99)
+  assert.equal(o.nome, 'Macarrão com carne')
+  assert.equal(o.origem, 'sugestao')
+  assert.equal(o.criadoEm, 99)
+  o.itens[0].gramas = 1
+  assert.equal(itens[0].gramas, 100)
+  assert.equal(novaOpcao('   ', itens, 'minha', 'o2', 1).nome, 'Opção')
+  assert.equal(novaOpcao('x'.repeat(100), itens, 'minha', 'o3', 1).nome.length, 60)
 })

@@ -35,6 +35,13 @@ export interface Slot {
   gramas?: number
   /** Porcao minima, pra nao gerar "50 g de frango". */
   min?: number
+  /**
+   * Porcao maxima da proteina: sem isso, uma refeicao com uma fonte so de
+   * proteina (so ovo) cresce ate comer as calorias todas e zera o carboidrato.
+   * O que a proteina nao entrega fica faltando, e o filtro de quem sugere
+   * ve isso. O plano do dia nao usa.
+   */
+  max?: number
 }
 
 export interface Modelo {
@@ -187,7 +194,7 @@ function escalarModelo(
     const d = porGrama(alimentos.get(s.alimento)!, 'prot')
     if (d <= 0) continue
     const proporcional = (faltaProt * ((s.peso ?? 1) / pesosProt)) / d
-    registrar(s, arredondar(Math.max(s.min ?? 0, proporcional), 'proteina'))
+    registrar(s, arredondar(Math.min(s.max ?? Infinity, Math.max(s.min ?? 0, proporcional)), 'proteina'))
   }
 
   /* 3. gordura: completa a meta descontando o que ja veio ------------ */

@@ -1,5 +1,5 @@
 import type { Alimento, Perfil } from '../db/types'
-import { marcadoresDe, MARCADORES, type Marcador } from '../db/marcadores'
+import { marcadoresDe, MARCADORES, type Marcador } from '../db/marcadores.ts'
 
 /**
  * Restricoes alimentares: o que a pessoa marcou que precisa evitar.
