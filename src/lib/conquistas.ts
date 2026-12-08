@@ -30,6 +30,8 @@ export interface StatsConquista {
   diasAgua: number
   /** Refeicoes anotadas (uma por refeicao do dia, nao por alimento). */
   refeicoes: number
+  /** Dias que a pessoa fechou dizendo "registrei tudo" (marca `_dia` fechado). */
+  diasFechados: number
   /** Treinos comecados entre 4h e 7h. */
   madrugadas: number
   /** Treinos comecados depois das 21h (ou antes das 4h). */
@@ -136,6 +138,8 @@ export const CONQUISTAS: Conquista[] = [
   c('a30', 'dieta', 'Oásis', '30 dias batendo a meta de água', 'gota', 450, s => s.diasAgua, 30),
   c('r50', 'dieta', 'Diário Fiel', 'Anote 50 refeições', 'prancheta', 150, s => s.refeicoes, 50),
   c('r300', 'dieta', 'Cronista da Dieta', 'Anote 300 refeições', 'prancheta', 700, s => s.refeicoes, 300),
+  c('f7', 'dieta', 'Diário Honesto', 'Feche 7 dias registrando tudo, inclusive o que fugiu do plano', 'calendario', 150, s => s.diasFechados, 7),
+  c('f30', 'dieta', 'Livro Aberto', 'Feche 30 dias registrando tudo, inclusive o que fugiu do plano', 'calendario', 600, s => s.diasFechados, 30),
 
   /* -------- variedade e corpo -------- */
   c('ex10', 'variedade', 'Curioso', 'Treine 10 exercícios diferentes', 'bussola', 80, s => s.exerciciosDistintos, 10),

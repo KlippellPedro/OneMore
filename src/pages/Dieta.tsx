@@ -7,10 +7,10 @@ import {
   usePerfil, useMapaAlimentos, usePlanos, useAguaDoDia, useGlicemiaDoDia, useRegistrosDoDia, useMarcasDoDia,
 } from '../state/hooks'
 import {
-  totalDoDia, macrosDe, macrosDoRegistro, somaMacros, ZERO, type Macros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
+  totalDoDia, macrosDe, macrosDoRegistro, macrosDosItens, somaMacros, ZERO, type Macros, nomeMedida, pendentesDoPlano } from '../lib/nutricao'
 import {
   registrarAlimento, removerRegistro, removerRefeicaoDoDia, checarMetasDoDia, addAgua, removerGlicemia,
-  marcarRefeicao, desmarcarRefeicao, desfazerLancamento,
+  marcarRefeicao, desmarcarRefeicao, desfazerLancamento, fecharDia, reabrirDia,
   type ResultadoLancamento, type DestinoLancamento,
 } from '../lib/acoes'
 import {
@@ -20,6 +20,8 @@ import {
 import { SheetComiOutraCoisa, type TotalLancado } from '../components/SheetComiOutraCoisa'
 import { CartaoImpacto, type DadosImpacto } from '../components/CartaoImpacto'
 import { SheetOpcoes } from '../components/SheetOpcoes'
+import { SheetFecharDia, type RefeicaoPendente } from '../components/SheetFecharDia'
+import { CartaoSemana } from '../components/CartaoSemana'
 import { SeletorAlimento, SheetQuantidade } from '../components/SeletorAlimento'
 import { SheetSubstituir, type AlvoTroca } from '../components/Substituicoes'
 import { SheetMetas } from '../components/SheetMetas'
@@ -38,6 +40,7 @@ import type { Substituto } from '../lib/substituicoes'
 import { LIMITE_SODIO_OMS } from '../lib/nutricao'
 import { restricoesDoPerfil, conflitos, textoConflito } from '../lib/restricoes'
 import { previsao } from '../lib/objetivo'
+import { marcaDoDia } from '../lib/semanaDieta'
 import type { Marcador } from '../db/marcadores'
 import { useGestos } from '../lib/ponteiro'
 import { temDiarioGlicemia } from '../lib/saude'
@@ -67,6 +70,8 @@ export default function Dieta() {
   /** Menu "mais" de uma refeicao (pulei, comi outra coisa no lugar, voltar ao plano). */
   const [menuRefeicao, setMenuRefeicao] = useState<string | null>(null)
   const [grupoAberto, setGrupoAberto] = useState<GrupoDeLancamentos | null>(null)
+  /** Sheet "Fechar o dia". Some enquanto outra sheet (outra coisa, opcoes) esta aberta por cima e volta depois. */
+  const [fechando, setFechando] = useState(false)
   /** Refeicao cuja sheet de opcoes (padrao, minhas opcoes, sugestoes) esta aberta. */
   const [opcoesDe, setOpcoesDe] = useState<{ nome: string; rascunho?: ItemRefeicao[] } | null>(null)
   /** O ultimo "comi outra coisa": mostra o impacto no dia e na semana e deixa desfazer. */
@@ -131,19 +136,27 @@ export default function Dieta() {
   const foraDoPlano = foraDasRefeicoes(registros, nomesRefeicao)
   const gruposFora = agruparLancamentos(foraDoPlano)
 
-  /** Refeicao do plano ainda pendente mais proxima do horario atual - só pra destacar na lista. */
+  /** O que do plano ainda nao tem resposta hoje: nao foi comido e nao foi pulado nem trocado. */
+  const pendentesDoDia = planos.flatMap(p => {
+    const regs = registros.filter(r => mesmoTexto(r.refeicao, p.nome))
+    // a forma de hoje (rodizio ou o que ja foi lancado), nao so o padrao
+    const f = formaDaRefeicao(p, regs, data)
+    if (!f.itens.length) return []
+    const faltam = pendentesDaRefeicao(f.itens, regs, marcaDaRefeicao(marcas, p.nome))
+    return faltam.length ? [{ plano: p, faltam }] : []
+  })
+  const refeicoesPendentes: RefeicaoPendente[] = pendentesDoDia.map(({ plano, faltam }) => ({
+    nome: plano.nome, horario: plano.horario, itens: faltam.length,
+    kcal: macrosDosItens(faltam, mapa).kcal, temOpcoes: !!plano.opcoes?.length,
+  }))
+  const diaFechado = !!marcaDoDia(marcas, data)
+
+  /** Refeicao do plano ainda pendente mais proxima do horario atual - so pra destacar na lista. */
   const proximaNome = (() => {
-    if (!ehHoje || !planos.length) return null
-    const pendentes = planos.filter(p => {
-      const regs = registros.filter(r => mesmoTexto(r.refeicao, p.nome))
-      // a forma de hoje (rodizio ou o que ja foi lancado), nao so o padrao
-      const f = formaDaRefeicao(p, regs, data)
-      return f.itens.length > 0 && pendentesDaRefeicao(f.itens, regs, marcaDaRefeicao(marcas, p.nome)).length > 0
-    })
-    if (!pendentes.length) return null
+    if (!ehHoje || !pendentesDoDia.length) return null
     const agora = new Date()
     const minAgora = agora.getHours() * 60 + agora.getMinutes()
-    const comDif = pendentes.map(p => {
+    const comDif = pendentesDoDia.map(({ plano: p }) => {
       const [h, m] = p.horario.split(':').map(Number)
       return { p, diff: (h * 60 + m) - minAgora }
     })
@@ -319,6 +332,26 @@ export default function Dieta() {
     setImpacto(null)
     await desfazerLancamento(r, data, destino.tipo === 'lugar' ? destino.refeicao : undefined)
     toast('Lançamento desfeito', 'ok')
+  }
+
+  /** "Fechei o dia": diz que registrou tudo. Vale XP (uma vez, so hoje), mesmo acima da meta. */
+  async function fecharODia() {
+    const { antes, ganho } = await fecharDia(data, perfil.metaKcal)
+    setFechando(false)
+    vibrar([20, 40, 20])
+    if (ganho) celebrar(ganho)
+    toast('Dia fechado', 'ok', ganho ? 'Dia registrado: tudo anotado' : undefined, {
+      rotulo: 'Desfazer', fazer: () => {
+        if (antes) restaurarLinhas('marcasDieta', [antes])
+        else reabrirDia(data)
+      },
+    })
+  }
+
+  async function reabrirODia() {
+    const antes = await reabrirDia(data)
+    setFechando(false)
+    if (antes) toast('Dia reaberto', 'ok', undefined, { rotulo: 'Desfazer', fazer: () => { restaurarLinhas('marcasDieta', [antes]) } })
   }
 
   /** O dia em texto, pro nutricionista ou pra guardar. */
@@ -582,6 +615,39 @@ export default function Dieta() {
           <Btn className="w-full mb-4" onClick={copiarOntem}>Copiar tudo de ontem</Btn>
         )}
 
+        {/* o fim do dia: resolver o que ficou pendente e dizer que anotou tudo */}
+        {(registros.length > 0 || marcas.length > 0) && (
+          diaFechado ? (
+            <button onClick={() => setFechando(true)}
+              className="w-full flex items-center gap-3 p-3.5 mb-3 rounded-2xl border border-good/35 bg-good/10 text-left active:bg-good/20">
+              <span className="w-9 h-9 shrink-0 rounded-xl bg-good/20 text-good flex items-center justify-center">
+                <Icone nome="check" tamanho={18} />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[13.5px] font-bold">Dia fechado</span>
+                <span className="block text-[11.5px] text-muted">Tudo anotado. Toque pra rever ou reabrir.</span>
+              </span>
+            </button>
+          ) : (
+            <button onClick={() => setFechando(true)}
+              className="w-full flex items-center gap-3 p-3.5 mb-3 rounded-2xl border border-line bg-surface text-left active:bg-surface-2">
+              <span className="w-9 h-9 shrink-0 rounded-xl bg-surface-2 text-muted flex items-center justify-center">
+                <Icone nome="lua" tamanho={18} />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[13.5px] font-bold">Fechar o dia</span>
+                <span className="block text-[11.5px] text-muted leading-snug">
+                  {refeicoesPendentes.length > 0
+                    ? `${refeicoesPendentes.length} ${refeicoesPendentes.length === 1 ? 'refeição sem resposta' : 'refeições sem resposta'}. Resolva e diga que anotou tudo.`
+                    : 'Tudo resolvido. Diga que anotou tudo e o dia entra na semana.'}
+                </span>
+              </span>
+            </button>
+          )
+        )}
+
+        <CartaoSemana data={data} onEscolherDia={setData} />
+
         <Card className="p-4 mb-3 mt-5">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 shrink-0 rounded-xl bg-surface-2 flex items-center justify-center text-muted">
@@ -689,6 +755,16 @@ export default function Dieta() {
             onComer={(itens, opcao) => { if (p) { setOpcoesDe(null); void comerForma(p, itens, opcao) } }} />
         )
       })()}
+
+      <SheetFecharDia aberto={fechando && !outra && !opcoesDe && !impacto} fechar={() => setFechando(false)}
+        titulo={ehHoje ? 'Hoje' : dataCurta(data)} total={total.kcal} meta={perfil.metaKcal}
+        pendentes={refeicoesPendentes} fechado={diaFechado}
+        onComerPlano={nome => { const p = planos.find(x => mesmoTexto(x.nome, nome)); if (p) void comer(p) }}
+        onOpcoes={nome => setOpcoesDe({ nome })}
+        onOutraCoisa={nome => setOutra({ noLugar: nome })}
+        onPular={nome => { void pular(nome) }}
+        onAlgoAMais={() => setOutra({ noLugar: null })}
+        onFechar={() => { void fecharODia() }} onReabrir={() => { void reabrirODia() }} />
 
       <SheetComiOutraCoisa aberto={!!outra} fechar={() => setOutra(null)} data={data}
         refeicoes={planos.filter(p => p.itens.length > 0).map(p => p.nome)}

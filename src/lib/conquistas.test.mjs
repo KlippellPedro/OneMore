@@ -8,7 +8,7 @@ import {
 /** Estatisticas zeradas, com o que o teste quiser por cima. */
 const stats = (extra = {}) => ({
   treinos: 0, series: 0, volumeTotal: 0, streak: 0, melhorStreak: 0, diasDieta: 0, prs: 0, nivel: 1,
-  exerciciosDistintos: 0, pesosRegistrados: 0, diasProteina: 0, diasAgua: 0, refeicoes: 0,
+  exerciciosDistintos: 0, pesosRegistrados: 0, diasProteina: 0, diasAgua: 0, refeicoes: 0, diasFechados: 0,
   madrugadas: 0, noites: 0, maiorVolumeTreino: 0, maiorSeriesTreino: 0, maxDiasNaSemana: 0,
   treinouEmFeriado: 0, ...extra,
 })

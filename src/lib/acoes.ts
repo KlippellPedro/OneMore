@@ -16,7 +16,7 @@ import { MAX_OPCOES } from './pacotes'
 import { darXP, reconstruirGamificacao, XP, type GanhoXP } from './xp'
 import { macrosDe, totalDoDia, diaBatido, paraGramas } from './nutricao'
 import { problemaNaGlicemia } from './glicemia'
-import { REFEICAO_EXTRA, ALIMENTO_RAPIDO, idDaMarca, horaValida } from './opcoes'
+import { REFEICAO_EXTRA, ALIMENTO_RAPIDO, ALVO_DIA, idDaMarca, horaValida } from './opcoes'
 
 /* ------------------------------------------------------------------ */
 /* TREINO                                                              */
@@ -502,6 +502,31 @@ export async function marcarRefeicao(
   // restaurarLinhas, e nao put: tambem tira a lapide de uma marca desfeita antes
   await restaurarLinhas('marcasDieta', [{ id, data, alvo: refeicao, estado, atualizadoEm: Date.now() }])
   return antes
+}
+
+/**
+ * "Fechei o dia": a pessoa diz que registrou tudo. Grava a marca do dia com a meta
+ * de agora (a semana usa a da epoca) e paga o XP "Dia registrado" - uma vez por dia,
+ * so pro dia de hoje, e mesmo acima da meta: o que premia e anotar, nao comer pouco.
+ * Devolve a marca de antes (pro Desfazer) e o XP, se pagou.
+ */
+export async function fecharDia(
+  data: string, metaKcal: number,
+): Promise<{ antes?: MarcaDieta; ganho: GanhoXP | null }> {
+  const id = idDaMarca(data, ALVO_DIA)
+  const antes = await db.marcasDieta.get(id)
+  await restaurarLinhas('marcasDieta', [{
+    id, data, alvo: ALVO_DIA, estado: 'fechado', metaKcal: Math.round(metaKcal), atualizadoEm: Date.now(),
+  }])
+  if (data !== hoje()) return { antes, ganho: null }
+  const jaDados = await db.xp.where('data').equals(data).toArray()
+  if (jaDados.some(e => e.tipo === 'dia')) return { antes, ganho: null }
+  return { antes, ganho: await darXP('dia', 'Dia registrado', XP.DIA_REGISTRADO) }
+}
+
+/** Reabre o dia (tira a marca de fechado) e devolve a que existia. O XP ja pago fica. */
+export async function reabrirDia(data: string): Promise<MarcaDieta | undefined> {
+  return desmarcarRefeicao(data, ALVO_DIA)
 }
 
 /** Tira a marca (volta a refeicao a ser pendente) e devolve a que existia. */

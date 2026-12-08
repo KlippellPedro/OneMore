@@ -31,6 +31,8 @@ export const XP = {
   REFEICAO: 5,
   DIETA_OK: 50,
   PROTEINA_OK: 30,
+  /** Fechar o dia dizendo que registrou tudo. Vale mesmo acima da meta: o que premia e anotar. */
+  DIA_REGISTRADO: 25,
   AGUA_OK: 15,
   PESO: 15,
 } as const
@@ -155,7 +157,7 @@ export async function coletarStats(
   perfil?: Perfil, sessoesConcluidas?: Sessao[],
 ): Promise<StatsConquista> {
   const p = perfil ?? await getPerfil()
-  const [sessoes, prs, diasDieta, diasProteina, diasAgua, refeicoes, corpo] = await Promise.all([
+  const [sessoes, prs, diasDieta, diasProteina, diasAgua, refeicoes, corpo, diasFechados] = await Promise.all([
     sessoesConcluidas ?? db.sessoes.where('concluida').equals(1).toArray(),
     db.xp.where('tipo').equals('pr').count(),
     db.xp.where('tipo').equals('dieta').count(),
@@ -163,6 +165,8 @@ export async function coletarStats(
     db.xp.where('tipo').equals('agua').count(),
     db.xp.where('tipo').equals('refeicao').count(),
     db.corpo.toArray(),
+    // a tabela de marcas e pequena (uma linha por refeicao resolvida), sem indice por alvo
+    db.marcasDieta.filter(m => m.alvo === '_dia' && m.estado === 'fechado').count(),
   ])
 
   // treino fechado sem nenhuma serie de trabalho (de antes de concluirSessao
@@ -184,6 +188,7 @@ export async function coletarStats(
     diasProteina,
     diasAgua,
     refeicoes,
+    diasFechados,
     madrugadas: t.madrugadas,
     noites: t.noites,
     maiorVolumeTreino: t.maiorVolumeTreino,
