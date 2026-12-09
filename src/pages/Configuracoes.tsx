@@ -83,7 +83,9 @@ export default function Configuracoes() {
 }
 
 function SheetSobre({ aberto, fechar }: { aberto: boolean; fechar: () => void }) {
-  const versao = new Date(__COMPILADO_EM__).toLocaleDateString('pt-BR')
+  // com a hora: dois deploys no mesmo dia precisam ser distinguíveis (é como a pessoa confere
+  // que o app já pegou a versão nova)
+  const versao = new Date(__COMPILADO_EM__).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
   const link = 'underline inline-block py-1'
   return (
     <Sheet aberto={aberto} fechar={fechar} titulo="Sobre o OneMore">

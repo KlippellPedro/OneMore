@@ -74,7 +74,11 @@ equipamento compartilham o vídeo quando a execução-base é a mesma.
 As figuras de execução são de **Bryl Lim**
 ([workout-guide](https://github.com/bryllim/workout-guide)), derivadas do **Everkinetic**,
 sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). O crédito aparece em
-**Configurações → Sobre o OneMore** (a licença exige) e está em `CREDITO_IMAGENS`.
+**Configurações → Sobre o OneMore** (a licença exige) e está em `CREDITO_IMAGENS`. Junto dos
+arquivos, `public/exercicios/LICENCA.txt` diz que são adaptações (o que o
+`scripts/otimizar-svg.mjs` muda) e que seguem sob a mesma licença; o `esquema.test.mjs`
+confere que o aviso continua lá. O **código** é MIT ([LICENSE](../LICENSE)): a licença das
+figuras não passa pra ele, nem a dele pras figuras.
 
 - Ficam em `public/exercicios/<slug>-1.svg` e `-2.svg` (dois quadros, início e fim do
   movimento), em média 6 KB cada.

@@ -71,11 +71,6 @@ Escolhas deliberadas da versão atual, que podem ser revistas:
 
 ## Dívida técnica
 
-- **Licença do repositório e aviso das ilustrações.** O repositório é público e não tem
-  `LICENSE`. As ilustrações são adaptações (otimizadas) de material **CC BY-SA 4.0**: o
-  crédito está no app e no README, mas falta um aviso junto dos arquivos
-  (`public/exercicios/`) dizendo que foram modificadas e que continuam sob a mesma licença.
-  Escolher a licença do código é decisão do dono do projeto.
 - **Dia em texto, em dois lugares.** `db/index.ts` tem `isoDia`, `diaMais` e `diffDias`; as
   mesmas contas (`paraIso`, `maisDias`) vivem em `lib/app/datas.ts`, que não depende do
   Dexie. Fundir os dois (e escolher um nome só) toca dezenas de arquivos sem ganho de

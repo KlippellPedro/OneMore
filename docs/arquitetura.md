@@ -57,6 +57,7 @@ organizado assim.
 ```
 .
 ├── README.md             vitrine do projeto
+├── LICENSE               licença do código (MIT); as ilustrações têm a delas
 ├── docs/                 documentação (este índice: docs/README.md)
 ├── src/                  o app (PWA)
 ├── servidor.js           ponto de entrada do servidor (site + API)

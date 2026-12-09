@@ -126,8 +126,10 @@ test('toda ilustracao do mapa existe em public/, no caminho que o app pede', () 
 
   // Sem arquivo sobrando: ilustracao que nenhum exercicio usa so pesa no cache.
   const esperados = new Set(slugs.flatMap(s => [1, 2].map(q => `${s}-${q}.svg`)))
-  const sobrando = io.readdirSync(new URL(`${pasta}/`, publico)).filter(arq => !esperados.has(arq))
+  // o aviso de licenca (CC BY-SA) e o unico arquivo que nao e desenho e tem que ficar junto deles
+  const sobrando = io.readdirSync(new URL(`${pasta}/`, publico)).filter(arq => !esperados.has(arq) && arq !== 'LICENCA.txt')
   assert.deepEqual(sobrando, [], 'arquivos em public/exercicios que o mapa nao usa')
+  assert.ok(io.existsSync(new URL(`${pasta}/LICENCA.txt`, publico)), 'falta o aviso de licenca das ilustracoes')
 })
 
 /**

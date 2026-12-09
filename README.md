@@ -107,6 +107,14 @@ aparelho é a fonte da verdade; a conta é backup e continuidade entre aparelhos
 
 ---
 
+## Licença
+
+- **Código**: [MIT](LICENSE).
+- **Ilustrações dos exercícios** (`public/exercicios/`): **não** são MIT. São adaptações do
+  Everkinetic sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), e o aviso
+  com o que foi modificado está em [`public/exercicios/LICENCA.txt`](public/exercicios/LICENCA.txt).
+- **Fonte Inter**: [SIL Open Font License 1.1](https://openfontlicense.org/).
+
 ## Créditos
 
 - **Ilustrações de execução** dos exercícios: [Bryl Lim](https://github.com/bryllim/workout-guide),

@@ -1,0 +1,45 @@
+ILUSTRAÇÕES DE EXECUÇÃO DOS EXERCÍCIOS
+=======================================
+
+Os arquivos .svg desta pasta são ADAPTAÇÕES de figuras do projeto Everkinetic
+(https://github.com/everkinetic/data), na versão reunida por Bryl Lim no
+workout-guide (https://github.com/bryllim/workout-guide).
+
+Elas continuam sob a licença Creative Commons Atribuição-CompartilhaIgual 4.0
+Internacional (CC BY-SA 4.0):
+
+  https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br
+
+Isso quer dizer que você pode copiar, redistribuir e adaptar as figuras, até
+para fins comerciais, desde que:
+
+  - dê o crédito (Everkinetic, via Bryl Lim, com o link da licença);
+  - indique se fez mudanças;
+  - distribua o que você fizer a partir delas sob a MESMA licença (CC BY-SA 4.0).
+
+O crédito é do Everkinetic e de Bryl Lim; isto não significa que eles apoiem o
+OneMore.
+
+
+O QUE O ONEMORE MUDOU
+---------------------
+
+As figuras originais pesam de 15 a 100 KB. Cada uma passou pelo script
+scripts/otimizar-svg.mjs, deste repositório, que só enxuga o arquivo:
+
+  - arredonda as coordenadas para números inteiros;
+  - passa o caminho para coordenadas relativas;
+  - troca curvas que na prática são retas por retas;
+  - troca curvas cúbicas que cabem numa quadrática por quadráticas;
+  - descarta manchinhas de poucos pixels, que a 512 px quase não aparecem.
+
+O desenho em si não foi refeito: não há diferença visível. Alguns exercícios
+parecidos usam o mesmo arquivo (o id do exercício aponta para o movimento mais
+próximo que a fonte tem).
+
+
+ESCOPO
+------
+
+Esta licença vale só para as figuras desta pasta. O código do OneMore está sob a
+licença MIT (arquivo LICENSE, na raiz do repositório).

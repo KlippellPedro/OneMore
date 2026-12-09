@@ -107,6 +107,11 @@ detectar, **recarrega sozinho quando é seguro** (logo ao abrir ou ao voltar pro
   está em `src/lib/app/atualizacaoRegra.ts`.
 - Na primeira abertura depois de um deploy, o celular ainda pode mostrar a versão antiga
   **uma vez** (é ela que baixa a nova); na seguinte já vem a nova.
+- **Arrastar a tela pra baixo não recarrega**: o app desliga o "puxar pra atualizar" do
+  navegador (`overscroll-behavior-y: none` em `src/index.css`), então não adianta tentar e
+  também não é preciso. Pra forçar, feche o app (tire da lista de recentes) e abra de novo.
+- Pra **conferir qual versão está rodando**: Configurações → Sobre o OneMore mostra a data e
+  a hora do build (a mesma `versao` que vai nos relatos de erro).
 
 ## Erros em produção
 
