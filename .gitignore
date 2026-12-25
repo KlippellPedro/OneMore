@@ -32,3 +32,17 @@ dev-dist
 *.njsproj
 *.sln
 *.sw?
+
+
+# Configurações locais de assistentes de IA
+.claude/
+CLAUDE.md
+AGENTS.md
+.antigravityrules
+.cursor/
+.cursorrules
+GEMINI.md
+.github/muse-instructions.md
+.aider.conf.yml
+.continue/
+.windsurfrules
