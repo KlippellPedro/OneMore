@@ -10,6 +10,19 @@ O app já nasce montado pra você: um questionário de cinco telas monta o **per
 programa de treino da semana e o cardápio** calculado nelas. Ele não abre num formulário em
 branco.
 
+👉 **Use o app:** [onemore.discloud.app](https://onemore.discloud.app/)
+
+## Telas
+
+![Tela de entrada do OneMore, com login por e-mail ou uso só neste aparelho](docs/screenshots/entrada.png)
+
+*Tela de entrada: dá pra usar só neste aparelho, sem conta e sem internet — a conta serve pra
+backup e sincronização entre aparelhos.*
+
+<img src="docs/screenshots/onboarding.png" alt="Primeira tela do questionário inicial do OneMore (Sobre você), no celular" width="320">
+
+*O questionário inicial no celular, que monta perfil, metas, treino e cardápio.*
+
 ---
 
 ## O que tem dentro
